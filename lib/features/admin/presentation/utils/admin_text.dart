@@ -1,6 +1,6 @@
 import 'package:flutter/widgets.dart';
 
-/// نص ثنائي اللغة (عربي / إنجليزي) يُستخدم في بيانات الأدمن التجريبية.
+/// Bilingual text (Arabic / English) used in the admin demo data.
 typedef Bi = ({String ar, String en});
 
 extension BiText on Bi {

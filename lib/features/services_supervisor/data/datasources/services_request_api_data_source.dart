@@ -55,8 +55,8 @@ class ServicesRemoteRequest {
   }
 }
 
-/// طلبات الخدمات لمشرف الخدمات من `api/SupervisorForSR`.
-/// تصنيف فني حقيقي يقدر المشرف ينقل له الطلب.
+/// A real technical category the supervisor can move the request to (service
+/// requests from `api/SupervisorForSR`).
 class ServicesCategoryOption {
   const ServicesCategoryOption({
     required this.id,

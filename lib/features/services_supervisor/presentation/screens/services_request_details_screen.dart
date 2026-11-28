@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:barwah_app/core/widgets/full_data_view.dart';
-import 'package:barwah_app/core/widgets/motion.dart';
 import 'package:barwah_app/features/services_supervisor/data/datasources/services_request_api_data_source.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/app_snack_bar.dart';
@@ -12,8 +11,9 @@ import 'package:barwah_app/features/services_supervisor/domain/entities/service_
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
-
-enum _ServiceCategory { maintenance, electrical, moving }
+import 'package:barwah_app/features/services_supervisor/presentation/widgets/request_details/request_details_parts.dart';
+import 'package:barwah_app/features/services_supervisor/presentation/widgets/request_details/request_details_request_header.dart';
+import 'package:barwah_app/features/services_supervisor/presentation/widgets/request_details/request_details_service_work_card.dart';
 
 class ServicesRequestDetailsScreen extends StatefulWidget {
   final String reference;
@@ -33,14 +33,16 @@ class ServicesRequestDetailsScreen extends StatefulWidget {
   final String initialCategory;
   final Future<bool> Function() onConfirm;
 
-  /// عند الربط بالسيرفر: يرسل طلب التوضيح لصاحب الطلب.
+  /// When connected to the server: sends the clarification request to the
+  /// requester.
   final Future<bool> Function(String message)? onRequestInfo;
 
-  /// عند الربط بالسيرفر: التصنيفات الحقيقية وحفظ التصنيف.
+  /// When connected to the server: the real categories and saving the category.
   final Future<List<ServicesCategoryOption>> Function()? loadCategoryOptions;
   final Future<bool> Function(int subCategoryId)? onSaveCategory;
 
-  /// عند الربط بالسيرفر: مسار "كل البيانات" (الطلب + العميل + مقدّم الخدمة).
+  /// When connected to the server: the "all data" path (request + customer +
+  /// service provider).
   final String? fullDataPath;
 
   const ServicesRequestDetailsScreen({
@@ -75,7 +77,7 @@ class ServicesRequestDetailsScreen extends StatefulWidget {
 class _ServicesRequestDetailsScreenState
     extends State<ServicesRequestDetailsScreen> {
   final _additionalInfoController = TextEditingController();
-  _ServiceCategory? _selectedCategory;
+  RequestDetailsServiceCategory? _selectedCategory;
   ServiceProvider? _selectedProvider;
   bool _requiresPhotos = false;
   bool _isEvening = true;
@@ -85,7 +87,7 @@ class _ServicesRequestDetailsScreenState
   @override
   void initState() {
     super.initState();
-    _selectedCategory = _ServiceCategory.values.byName(widget.initialCategory);
+    _selectedCategory = RequestDetailsServiceCategory.values.byName(widget.initialCategory);
     _selectedProvider = widget.assignedProvider;
     ReviewTimer.open('service', widget.reference);
     _loadCategoryOptions();
@@ -167,11 +169,11 @@ class _ServicesRequestDetailsScreenState
               ),
               const SizedBox(height: 14),
             ],
-            ScrollFx(child: _requestHeader(l10n, isArabic)),
+            ScrollFx(child: RequestDetailsRequestHeader(l10n: l10n, isArabic: isArabic, requestedAt: widget.requestedAt, reference: widget.reference, provider: widget.provider, service: widget.service, icon: widget.icon, openContact: _openContact, phone: widget.phone)),
             const SizedBox(height: 14),
-            ScrollFx(child: _costCard(l10n)),
+            ScrollFx(child: RequestDetailsCostCard(l10n: l10n, price: widget.price, diagnosticFee: widget.diagnosticFee, workFee: widget.workFee)),
             const SizedBox(height: 14),
-            ScrollFx(child: _serviceWorkCard(l10n)),
+            ScrollFx(child: RequestDetailsServiceWorkCard(l10n: l10n, description: widget.description, location: widget.location, photoUrls: widget.photoUrls)),
             const SizedBox(height: 14),
             ScrollFx(child: _additionalInfoCard(l10n)),
             const SizedBox(height: 14),
@@ -206,246 +208,22 @@ class _ServicesRequestDetailsScreenState
     );
   }
 
-  Widget _requestHeader(AppLocalizations l10n, bool isArabic) {
-    return _DetailCard(
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        widget.requestedAt,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 10,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 4),
-                    MotionIcon(
-                      Icons.access_time,
-                      color: AppColors.textSecondary,
-                      size: 13,
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 5),
-              _Pill(
-                label: l10n.servicesUnderReview,
-                background: AppColors.infoBorder,
-                foreground: AppColors.infoDark,
-              ),
-              const SizedBox(width: 7),
-              _Pill(
-                label: '#${widget.reference}',
-                background: AppColors.primaryDark,
-                foreground: Colors.white,
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      widget.provider,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AppColors.ink,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      widget.service,
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  gradient: AppColors.blueFill,
-                  border: AppColors.blueEdge,
-                  boxShadow: AppColors.blueGlow,
-                  color: AppColors.primaryDark,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: MotionIcon(widget.icon, color: Colors.white, size: 25),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: _ContactButton(
-                  label: l10n.servicesCallPhone,
-                  icon: Icons.call_outlined,
-                  onTap: () => _openContact(
-                    Uri(scheme: 'tel', path: widget.phone),
-                    l10n,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _ContactButton(
-                  label: l10n.servicesContactWhatsApp,
-                  icon: Icons.chat_outlined,
-                  onTap: () => _openContact(
-                    Uri.https(
-                      'wa.me',
-                      widget.phone.replaceAll(RegExp(r'[^0-9]'), ''),
-                    ),
-                    l10n,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _serviceWorkCard(AppLocalizations l10n) {
-    return _DetailCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _SectionTitle(
-            icon: Icons.home_repair_service_outlined,
-            title: l10n.servicesRequestWorkDetailsTitle,
-          ),
-          const SizedBox(height: 10),
-          Text(
-            widget.description,
-            style: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 13,
-              height: 1.6,
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              MotionIcon(
-                Icons.location_on_outlined,
-                color: AppColors.infoDark,
-                size: 19,
-              ),
-              const SizedBox(width: 7),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      l10n.servicesRequestLocationLabel,
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 11,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      widget.location,
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          if (widget.photoUrls.isNotEmpty) ...[
-            const SizedBox(height: 14),
-            Text(
-              l10n.servicesRequestPhotosTitle,
-              style: TextStyle(
-                color: AppColors.ink,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            const SizedBox(height: 8),
-            SizedBox(
-              height: 110,
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                itemCount: widget.photoUrls.length,
-                separatorBuilder: (_, __) => const SizedBox(width: 8),
-                itemBuilder: (context, index) => ClipRRect(
-                  borderRadius: BorderRadius.circular(12),
-                  child: Image.network(
-                    widget.photoUrls[index],
-                    width: 130,
-                    height: 110,
-                    fit: BoxFit.cover,
-                    errorBuilder: (_, __, ___) => Container(
-                      width: 130,
-                      height: 110,
-                      color: AppColors.surfaceLight,
-                      alignment: Alignment.center,
-                      child: MotionIcon(
-                        Icons.broken_image_outlined,
-                        color: AppColors.textMuted,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ] else ...[
-            const SizedBox(height: 12),
-            Text(
-              l10n.servicesRequestNoPhotos,
-              style: TextStyle(
-                color: AppColors.textMuted,
-                fontSize: 11,
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   Widget _assignmentCard(AppLocalizations l10n, bool isArabic) {
     final matchingProviders = serviceProviders.where((provider) {
       final category = switch (provider.category) {
-        ServiceProviderCategory.maintenance => _ServiceCategory.maintenance,
-        ServiceProviderCategory.electrical => _ServiceCategory.electrical,
-        ServiceProviderCategory.moving => _ServiceCategory.moving,
+        ServiceProviderCategory.maintenance => RequestDetailsServiceCategory.maintenance,
+        ServiceProviderCategory.electrical => RequestDetailsServiceCategory.electrical,
+        ServiceProviderCategory.moving => RequestDetailsServiceCategory.moving,
         ServiceProviderCategory.plumbing => null,
       };
       return category == _selectedCategory && provider.available;
     }).toList();
 
-    return _DetailCard(
+    return RequestDetailsDetailCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SectionTitle(
+          RequestDetailsSectionTitle(
             icon: Icons.person_add_alt_1_outlined,
             title: l10n.servicesRequestAssignmentTitle,
           ),
@@ -464,7 +242,7 @@ class _ServicesRequestDetailsScreenState
                 ? _selectedProvider
                 : null,
             isExpanded: true,
-            decoration: _fieldDecoration(),
+            decoration: requestDetailsFieldDecoration(),
             hint: Text(l10n.servicesRequestChooseProvider),
             items: [
               for (final provider in matchingProviders)
@@ -529,97 +307,12 @@ class _ServicesRequestDetailsScreenState
     );
   }
 
-  Widget _costCard(AppLocalizations l10n) {
-    return _DetailCard(
-      child: Column(
-        children: [
-          _SectionTitle(
-            icon: Icons.payments_outlined,
-            title: l10n.servicesEstimatedCost,
-            trailing: _Pill(
-              label: l10n.servicesApprovedEstimate,
-              background: AppColors.infoBorder,
-              foreground: AppColors.infoDark,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceLight,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    l10n.servicesEstimatedCostTotal,
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 11,
-                    ),
-                  ),
-                ),
-                MotionIcon(
-                  Icons.request_quote_outlined,
-                  color: AppColors.infoDark,
-                  size: 18,
-                ),
-                const SizedBox(width: 7),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    CountText(
-                      widget.price,
-                      style: TextStyle(
-                        color: AppColors.ink,
-                        fontSize: 23,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    Text(
-                      l10n.servicesCurrency,
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 10,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 11),
-          Row(
-            children: [
-              Expanded(
-                child: _CostBreakdown(
-                  label: l10n.servicesInspectionFee,
-                  amount: widget.diagnosticFee,
-                  currency: l10n.servicesCurrency,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _CostBreakdown(
-                  label: l10n.servicesLaborAndPartsFee,
-                  amount: widget.workFee,
-                  currency: l10n.servicesCurrency,
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _additionalInfoCard(AppLocalizations l10n) {
-    return _DetailCard(
+    return RequestDetailsDetailCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SectionTitle(
+          RequestDetailsSectionTitle(
             icon: Icons.bookmark_added_outlined,
             title: l10n.servicesRequestMoreInfoTitle,
           ),
@@ -696,14 +389,14 @@ class _ServicesRequestDetailsScreenState
   }
 
   Widget _classificationCard(AppLocalizations l10n) {
-    return _DetailCard(
+    return RequestDetailsDetailCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _SectionTitle(
+          RequestDetailsSectionTitle(
             icon: Icons.tune,
             title: l10n.servicesEditClassification,
-            trailing: _Pill(
+            trailing: RequestDetailsPill(
               label: l10n.servicesCurrentClassification,
               background: AppColors.surfaceLight,
               foreground: AppColors.infoDark,
@@ -722,7 +415,7 @@ class _ServicesRequestDetailsScreenState
             DropdownButtonFormField<int>(
               initialValue: _selectedOptionId,
               isExpanded: true,
-              decoration: _fieldDecoration(),
+              decoration: requestDetailsFieldDecoration(),
               items: [
                 for (final option in _categoryOptions)
                   DropdownMenuItem(value: option.id, child: Text(option.name)),
@@ -732,21 +425,21 @@ class _ServicesRequestDetailsScreenState
             const SizedBox(height: 10),
           ],
           if (_categoryOptions.isEmpty)
-          DropdownButtonFormField<_ServiceCategory>(
+          DropdownButtonFormField<RequestDetailsServiceCategory>(
             initialValue: _selectedCategory,
             isExpanded: true,
-            decoration: _fieldDecoration(),
+            decoration: requestDetailsFieldDecoration(),
             items: [
               DropdownMenuItem(
-                value: _ServiceCategory.maintenance,
+                value: RequestDetailsServiceCategory.maintenance,
                 child: Text(l10n.servicesFilterMaintenance),
               ),
               DropdownMenuItem(
-                value: _ServiceCategory.electrical,
+                value: RequestDetailsServiceCategory.electrical,
                 child: Text(l10n.servicesFilterElectrical),
               ),
               DropdownMenuItem(
-                value: _ServiceCategory.moving,
+                value: RequestDetailsServiceCategory.moving,
                 child: Text(l10n.servicesFilterMoving),
               ),
             ],
@@ -764,7 +457,7 @@ class _ServicesRequestDetailsScreenState
           Row(
             children: [
               Expanded(
-                child: _PeriodButton(
+                child: RequestDetailsPeriodButton(
                   selected: !_isEvening,
                   label: l10n.servicesDayPeriod,
                   onTap: () => setState(() => _isEvening = false),
@@ -772,7 +465,7 @@ class _ServicesRequestDetailsScreenState
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: _PeriodButton(
+                child: RequestDetailsPeriodButton(
                   selected: _isEvening,
                   label: l10n.servicesEveningPeriod,
                   onTap: () => setState(() => _isEvening = true),
@@ -794,23 +487,6 @@ class _ServicesRequestDetailsScreenState
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  InputDecoration _fieldDecoration() {
-    return InputDecoration(
-      filled: true,
-      fillColor: AppColors.surfaceLight,
-      prefixIcon: MotionIcon(
-        Icons.assignment_outlined,
-        color: AppColors.infoDark,
-        size: 20,
-      ),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
-      border: OutlineInputBorder(
-        borderSide: BorderSide.none,
-        borderRadius: BorderRadius.circular(12),
       ),
     );
   }
@@ -879,183 +555,5 @@ class _ServicesRequestDetailsScreenState
     if (confirmed != true || !mounted) return;
     final resolved = await widget.onConfirm();
     if (resolved && mounted) Navigator.of(context).pop();
-  }
-}
-
-class _DetailCard extends StatelessWidget {
-  final Widget child;
-
-  const _DetailCard({required this.child});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: child,
-    );
-  }
-}
-
-class _SectionTitle extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final Widget? trailing;
-
-  const _SectionTitle({
-    required this.icon,
-    required this.title,
-    this.trailing,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        MotionIcon(icon, color: AppColors.infoDark, size: 19),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            title,
-            style: TextStyle(
-              color: AppColors.ink,
-              fontSize: 15,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ),
-        if (trailing != null) trailing!,
-      ],
-    );
-  }
-}
-
-class _Pill extends StatelessWidget {
-  final String label;
-  final Color background;
-  final Color foreground;
-
-  const _Pill({
-    required this.label,
-    required this.background,
-    required this.foreground,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: foreground,
-          fontSize: 9,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
-  }
-}
-
-class _ContactButton extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final VoidCallback onTap;
-
-  const _ContactButton({
-    required this.label,
-    required this.icon,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 44,
-      child: FilledButton.icon(
-        onPressed: onTap,
-        icon: MotionIcon(icon, size: 17, color: AppColors.infoDark),
-        label: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
-        style: FilledButton.styleFrom(
-          backgroundColor: AppColors.surfaceLight,
-          foregroundColor: AppColors.textPrimary,
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          textStyle: const TextStyle(fontSize: 12),
-        ),
-      ),
-    );
-  }
-}
-
-class _CostBreakdown extends StatelessWidget {
-  final String label;
-  final String amount;
-  final String currency;
-
-  const _CostBreakdown({
-    required this.label,
-    required this.amount,
-    required this.currency,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      '$label: $amount $currency',
-      style: TextStyle(
-        color: AppColors.textSecondary,
-        fontSize: 9,
-      ),
-    );
-  }
-}
-
-class _PeriodButton extends StatelessWidget {
-  final bool selected;
-  final String label;
-  final VoidCallback onTap;
-
-  const _PeriodButton({
-    required this.selected,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 42,
-      child: FilledButton.icon(
-        onPressed: onTap,
-        icon: MotionIcon(
-          selected ? Icons.nightlight_outlined : Icons.wb_sunny_outlined,
-          size: 17,
-        ),
-        label: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 10),
-        ),
-        style: FilledButton.styleFrom(
-          backgroundColor:
-              selected ? AppColors.primaryDark : AppColors.surfaceLight,
-          foregroundColor: selected ? Colors.white : AppColors.textSecondary,
-          padding: const EdgeInsets.symmetric(horizontal: 7),
-        ),
-      ),
-    );
   }
 }

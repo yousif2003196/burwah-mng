@@ -11,13 +11,14 @@ import 'package:barwah_app/features/head_supervisor/presentation/controllers/bos
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_wallet_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/common/boss_state_views.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/profile/profile_cards.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/widgets/profile/profile_security_cards.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/head_supervisor_api_data_source.dart';
 import 'package:barwah_app/features/head_supervisor/data/models/boss_json.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_account.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_add_supervisor_sheet.dart';
 import 'package:barwah_app/features/messaging/presentation/screens/server_notifications_screen.dart';
 
-/// الملف الشخصي والسجل الرقابي: `GET api/BossOfSupervisor/profile`.
+/// The profile and oversight log: `GET api/BossOfSupervisor/profile`.
 class HeadSupervisorProfileScreen extends StatelessWidget {
   final VoidCallback onLogout;
 
@@ -52,7 +53,8 @@ class _ProfileView extends StatelessWidget {
             tooltip: profileText(context, 'الإشعارات', 'Notifications'),
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
-                // إشعارات السيرفر الحقيقية (تصعيدات، ردود المالية على السحب...).
+                // Real server notifications (escalations, finance replies to
+                // withdrawals...).
                 builder: (_) => ServerNotificationsScreen(
                   title: profileText(context, 'الإشعارات', 'Notifications'),
                 ),
@@ -102,7 +104,8 @@ class _ProfileBodyState extends State<_ProfileBody> {
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// ينفذ طلب على السيرفر ويعرض رسالته، ويعيد تحميل الملف بعد النجاح.
+  /// Runs a server request, shows its message, and reloads the profile on
+  /// success.
   Future<void> _run(Future<String> Function(HeadSupervisorApiDataSource api) call,
       {required String fallback}) async {
     if (_busy) return;
@@ -279,11 +282,11 @@ class _ProfileBodyState extends State<_ProfileBody> {
     await Navigator.of(context).push<void>(
       MaterialPageRoute<void>(builder: (_) => const HeadSupervisorWalletScreen()),
     );
-    // الرصيد في الملف الشخصي يتغير بعد أي عملية صرف.
+    // The balance in the profile changes after any payout.
     await cubit.load();
   }
 
-  /// كل إجراءات رئيس المشرفين من السيرفر (`me/activity`).
+  /// All the head of supervisors' actions from the server (`me/activity`).
   Future<List<BossAuditLog>> _loadAllActivity() async {
     if (!HeadSupervisorApiDataSource.canUse) return profile.recentAuditLogs;
     final rows = await sl<HeadSupervisorApiDataSource>().myActivity(take: 150);
@@ -379,7 +382,8 @@ class _ProfileBodyState extends State<_ProfileBody> {
           child: ProfileWalletCard(
               profile: profile, onOpen: () => _showWallet(context)),
         ),
-        // إعلانات VIP، الفروع، النطاقات، والإشعارات العامة اتنقلوا لتبويب "المزيد".
+        // VIP ads, branches, ranges and general notifications moved to the
+        // "more" tab.
         const SizedBox(height: 18),
         ScrollFx(
           child: ProfileSectionHeading(

@@ -8,8 +8,9 @@ import 'package:barwah_app/features/products/data/datasources/product_promotion_
 import 'package:barwah_app/features/products/presentation/screens/vip_banners_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 
-/// إعلانات VIP في بنر الرئيسية: رئيس المشرفين يحدد عدد الأماكن ويدير البنرات.
-/// مشرفا المنتجات ووصلني يرون العدد فقط.
+/// VIP ads in the home banner: the head of supervisors sets the number of slots
+/// and manages the banners. The products and Wasalny supervisors only see the
+/// count.
 class HeadSupervisorVipScreen extends StatefulWidget {
   const HeadSupervisorVipScreen({super.key});
 

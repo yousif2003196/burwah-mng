@@ -7,8 +7,9 @@ import 'package:barwah_app/features/merchants/data/models/merchant_model.dart';
 import 'package:barwah_app/features/merchants/data/models/supervisor_stats_model.dart';
 import 'package:barwah_app/features/merchants/domain/entities/merchant_entity.dart';
 
-/// التجار الحقيقيون (مطاعم / بقالة / أكل بيتي) من `api/supervisor/merchant`.
-/// الكيان القديم بيتملي من رد السيرفر عشان الشاشات تفضل زي ما هي.
+/// Real merchants (restaurants / grocery / home food) from
+/// `api/supervisor/merchant`. The old entity is filled from the server response
+/// so the screens stay as they are.
 class MerchantsApiDataSource implements MerchantsDataSource {
   static const _egp = 'ج.م';
 
@@ -112,7 +113,8 @@ class MerchantsApiDataSource implements MerchantsDataSource {
       'pending' => MerchantStatus.underAudit,
       'info' => MerchantStatus.updateRequired,
       'suspended' || 'rejected' => MerchantStatus.temporarilySuspended,
-      // مفيش حاجة اسمها تاجر موثق: كل التجار فئة واحدة.
+      // There's no such thing as a verified merchant: all merchants are one
+      // category.
       _ => MerchantStatus.active,
     };
     final suspended = status == 'suspended' || status == 'rejected';

@@ -13,28 +13,29 @@ import 'package:barwah_app/features/products/presentation/screens/product_escala
 import 'package:barwah_app/features/products/presentation/screens/product_supervisor_complaints_screen.dart';
 import 'package:barwah_app/features/support/data/datasources/support_inbox_api_data_source.dart';
 
-/// عدّادات تبويب الشكاوى عند مشرف المنتجات (بيستخدمها الشريط السفلي كمان).
+/// Complaints tab counters for the products supervisor (also used by the bottom
+/// bar).
 class ProductComplaintsCounts {
   const ProductComplaintsCounts({this.complaints = 0, this.escalations = 0, this.auctions = 0});
 
-  /// شكاوى العملاء المفتوحة.
+  /// Open customer complaints.
   final int complaints;
 
-  /// التصعيدات اللي رئيس المشرفين رجّعها للمشرف.
+  /// Escalations the head of supervisors returned to the supervisor.
   final int escalations;
 
-  /// بلاغات المزادات اللي لسه بانتظار القرار.
+  /// Auction reports still awaiting a decision.
   final int auctions;
 
   int get total => complaints + escalations + auctions;
 
-  /// آخر قيمة (الشريط السفلي بيسمعها).
+  /// The latest value (the bottom bar listens to it).
   static final ValueNotifier<ProductComplaintsCounts> current =
       ValueNotifier(const ProductComplaintsCounts());
 
   static bool _loading = false;
 
-  /// بيحمّل العدّادات من السيرفر (الحساب الحقيقي بس).
+  /// Loads the counters from the server (real accounts only).
   static Future<void> refresh() async {
     if (!AuthSession.isSignedIn || _loading) return;
     _loading = true;
@@ -69,8 +70,8 @@ class ProductComplaintsCounts {
   }
 }
 
-/// تبويب "الشكاوى" عند مشرف المنتجات: شكاوى العملاء، والتصعيدات، وبلاغات المزادات
-/// (نفس الشاشات الموجودة، معروضة جوه التبويب).
+/// The products supervisor's "complaints" tab: customer complaints, escalations
+/// and auction reports (the existing screens, shown inside the tab).
 class ProductComplaintsHubScreen extends StatefulWidget {
   const ProductComplaintsHubScreen({super.key});
 
@@ -127,7 +128,8 @@ class _ProductComplaintsHubScreenState extends State<ProductComplaintsHubScreen>
             ),
           ),
           Expanded(
-            // IndexedStack: كل قسم بيحتفظ بفلاتره ومكانه لما ترجعله.
+            // IndexedStack: each section keeps its filters and position when
+            // you return to it.
             child: IndexedStack(
               index: _section,
               children: const [

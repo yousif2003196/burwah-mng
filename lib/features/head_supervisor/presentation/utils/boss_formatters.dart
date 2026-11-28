@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/core/utils/currency_formatter.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 
-/// "منذ X" بالعربي أو الإنجليزي. تاريخ غير معروف يعرض "—".
+/// "X ago" in Arabic or English. An unknown date shows "—".
 String bossElapsed(BuildContext context, DateTime? date) {
   if (date == null) return '—';
   final minutes = DateTime.now().difference(date).inMinutes;
@@ -24,7 +24,7 @@ String bossElapsed(BuildContext context, DateTime? date) {
       arabic: 'منذ $days يوم', english: '$days day(s) ago');
 }
 
-/// "اليوم" أو "منذ X يوم".
+/// "Today" or "X days ago".
 String bossDayLabel(BuildContext context, DateTime? date) {
   if (date == null) return '—';
   final days = DateTime.now().difference(date).inDays;
@@ -34,7 +34,7 @@ String bossDayLabel(BuildContext context, DateTime? date) {
           arabic: 'منذ $days يوم', english: '$days days ago');
 }
 
-/// تاريخ ووقت مختصر: `20/11/2026 03:30`.
+/// Short date and time: `20/11/2026 03:30`.
 String bossDateTime(DateTime? date) {
   if (date == null) return '—';
   String two(int value) => value.toString().padLeft(2, '0');
@@ -42,7 +42,7 @@ String bossDateTime(DateTime? date) {
       '${two(date.hour)}:${two(date.minute)}';
 }
 
-/// "اليوم 03:30" أو "20/11 03:30".
+/// "Today 03:30" or "20/11 03:30".
 String bossShortTime(BuildContext context, DateTime? date) {
   if (date == null) return '—';
   final now = DateTime.now();

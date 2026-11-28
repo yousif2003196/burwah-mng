@@ -4,20 +4,23 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' as intl;
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:barwah_app/core/widgets/motion.dart';
 import 'package:barwah_app/core/localization/app_locale_controller.dart';
 import 'package:barwah_app/core/theme/app_theme_switcher.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchant_supervisor_local_store.dart';
 import 'package:barwah_app/features/merchants/domain/entities/merchant_supervisor_audit_event.dart';
-import 'package:barwah_app/features/merchants/presentation/screens/supervised_merchants_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/widgets/merchant_complaints_entry.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_supervisor_wallet_screen.dart';
+import 'package:barwah_app/features/services_supervisor/presentation/widgets/services_wallet/services_wallet_parts.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_supervisor_account_screen.dart';
+import 'package:barwah_app/features/merchants/presentation/widgets/merchant_profile/merchant_profile_audit_history.dart';
+import 'package:barwah_app/features/merchants/presentation/widgets/merchant_profile/merchant_profile_authorization_card.dart';
+import 'package:barwah_app/features/merchants/presentation/widgets/merchant_profile/merchant_profile_parts.dart';
+import 'package:barwah_app/features/merchants/presentation/widgets/merchant_profile/merchant_profile_profile_summary.dart';
 
 class MerchantProfileScreen extends StatefulWidget {
   final VoidCallback onLogout;
@@ -34,9 +37,8 @@ class MerchantProfileScreen extends StatefulWidget {
 }
 
 class _MerchantProfileScreenState extends State<MerchantProfileScreen> {
-  static const _storageKey = 'merchant_profile_data_v1';
 
-  _MerchantProfileData _data = const _MerchantProfileData();
+  MerchantProfileMerchantProfileData _data = const MerchantProfileMerchantProfileData();
   List<MerchantSupervisorAuditEvent> _auditEvents = const [];
   bool _isLoading = true;
   bool _isSaving = false;
@@ -84,10 +86,10 @@ class _MerchantProfileScreenState extends State<MerchantProfileScreen> {
   Future<void> _load() async {
     try {
       final preferences = await SharedPreferences.getInstance();
-      final encoded = preferences.getString(_storageKey);
+      final encoded = preferences.getString(merchantProfileStorageKey);
       final loaded = encoded == null
-          ? const _MerchantProfileData()
-          : _MerchantProfileData.fromJson(
+          ? const MerchantProfileMerchantProfileData()
+          : MerchantProfileMerchantProfileData.fromJson(
               jsonDecode(encoded) as Map<String, dynamic>,
             );
       if (!mounted) return;
@@ -127,7 +129,7 @@ class _MerchantProfileScreenState extends State<MerchantProfileScreen> {
     try {
       final preferences = await SharedPreferences.getInstance();
       final saved = await preferences.setString(
-        _storageKey,
+        merchantProfileStorageKey,
         jsonEncode(next.toJson()),
       );
       if (!saved) {
@@ -159,7 +161,8 @@ class _MerchantProfileScreenState extends State<MerchantProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
-    // الحساب الحقيقي: كل البيانات من السيرفر. الصفحة دي للوضع التجريبي بس.
+    // Real account: all data comes from the server. This page is for demo mode
+    // only.
     if (AuthSession.isSignedIn) {
       return MerchantSupervisorAccountScreen(onLogout: widget.onLogout);
     }
@@ -173,41 +176,28 @@ class _MerchantProfileScreenState extends State<MerchantProfileScreen> {
         body: ListView(
           padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
           children: [
-            ScrollFx(child: _buildProfileSummary(l10n)),
+            ScrollFx(child: MerchantProfileProfileSummary(l10n: l10n, onSupervisedMerchantsTap: widget.onSupervisedMerchantsTap)),
             const SizedBox(height: 16),
-            ScrollFx(child: _buildSectionHeading(
+            ScrollFx(child: merchantProfileSectionHeading(
               l10n.merchantProfileDocumentsTitle,
               Icons.circle,
               AppColors.primaryDark,
             )),
             const SizedBox(height: 8),
-            ScrollFx(child: _buildAuthorizationCard(l10n)),
+            ScrollFx(child: MerchantProfileAuthorizationCard(l10n: l10n, showDocumentDetails: _showDocumentDetails)),
             const SizedBox(height: 8),
-            ScrollFx(child: _buildDocumentTile(
-              l10n,
-              icon: Icons.menu_book_outlined,
-              title: l10n.merchantProfileGovernanceGuide,
-              subtitle: l10n.merchantProfileGuideSubtitle,
-              trailing: '2025',
-              id: 'GUIDE-2025',
-            )),
+            ScrollFx(child: MerchantProfileDocumentTile(l10n: l10n, icon: Icons.menu_book_outlined, title: l10n.merchantProfileGovernanceGuide, subtitle: l10n.merchantProfileGuideSubtitle, trailing: '2025', id: 'GUIDE-2025', showDocumentDetails: _showDocumentDetails)),
             const SizedBox(height: 8),
-            ScrollFx(child: _buildDocumentTile(
-              l10n,
-              icon: Icons.gavel_outlined,
-              title: l10n.merchantProfileDelegationDocument,
-              subtitle: l10n.merchantProfileDelegationSubtitle,
-              id: 'DEL-SUP-4092',
-            )),
+            ScrollFx(child: MerchantProfileDocumentTile(l10n: l10n, icon: Icons.gavel_outlined, title: l10n.merchantProfileDelegationDocument, subtitle: l10n.merchantProfileDelegationSubtitle, id: 'DEL-SUP-4092', showDocumentDetails: _showDocumentDetails)),
             const SizedBox(height: 18),
-            ScrollFx(child: _buildSectionHeading(
+            ScrollFx(child: merchantProfileSectionHeading(
               l10n.merchantProfileFieldPermissions,
               Icons.circle,
               AppColors.info,
               trailing: l10n.merchantProfileUpdatedAutomatically,
             )),
             const SizedBox(height: 8),
-            ScrollFx(child: _buildPreferences(l10n)),
+            ScrollFx(child: MerchantProfilePreferences(l10n: l10n, data: _data, isLoading: _isLoading, isSaving: _isSaving, loadError: _loadError, updatePreference: _updatePreference, load: _load)),
             const SizedBox(height: 8),
             OutlinedButton.icon(
               key: const ValueKey('merchant_profile_change_settings'),
@@ -255,7 +245,7 @@ class _MerchantProfileScreenState extends State<MerchantProfileScreen> {
               ),
             )),
             const SizedBox(height: 18),
-            ScrollFx(child: _buildSectionHeading(
+            ScrollFx(child: merchantProfileSectionHeading(
               l10n.merchantProfileSecurityAudit,
               Icons.circle,
               AppColors.textMuted,
@@ -272,18 +262,18 @@ class _MerchantProfileScreenState extends State<MerchantProfileScreen> {
               ),
             )),
             const SizedBox(height: 8),
-            ScrollFx(child: _buildAuditHistory(l10n)),
+            ScrollFx(child: MerchantProfileAuditHistory(l10n: l10n, auditEvents: _auditEvents, auditError: _auditError, data: _data, showAllAuditEvents: _showAllAuditEvents)),
             const SizedBox(height: 18),
             ScrollFx(child: const MerchantComplaintsEntry()),
             const SizedBox(height: 18),
-            ScrollFx(child: _buildSectionHeading(
+            ScrollFx(child: merchantProfileSectionHeading(
               l10n.merchantProfileFinancialWallet,
               Icons.account_balance_wallet_outlined,
               AppColors.info,
               trailing: l10n.merchantProfileJustUpdated,
             )),
             const SizedBox(height: 8),
-            ScrollFx(child: _buildWalletCard(l10n)),
+            ScrollFx(child: MerchantProfileWalletCard(l10n: l10n, openWallet: _openWallet)),
             const SizedBox(height: 14),
             SizedBox(
               height: 48,
@@ -321,458 +311,6 @@ class _MerchantProfileScreenState extends State<MerchantProfileScreen> {
       ),
     );
     if (confirmed == true && mounted) widget.onLogout();
-  }
-
-  Widget _buildProfileSummary(AppLocalizations l10n) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 62,
-                    height: 62,
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceHighlight,
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.cardBorder),
-                    ),
-                    child: MotionIcon(
-                      Icons.person,
-                      size: 38,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  Positioned(
-                    bottom: -5,
-                    left: -5,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        gradient: AppColors.blueFill,
-                        boxShadow: AppColors.blueGlow,
-                        color: AppColors.primaryDark,
-                        shape: BoxShape.circle,
-                        border: Border.fromBorderSide(
-                          BorderSide(color: Colors.white, width: 2),
-                        ),
-                      ),
-                      child: const MotionIcon(
-                        Icons.verified,
-                        size: 13,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      l10n.merchantProfileName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: TextStyle(
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 17,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      l10n.merchantProfileRegion,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.end,
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 11,
-                      ),
-                    ),
-                    const SizedBox(height: 7),
-                    Wrap(
-                      alignment: WrapAlignment.end,
-                      spacing: 6,
-                      runSpacing: 5,
-                      children: [
-                        _pill(
-                          l10n.merchantProfileSupervisorId,
-                          AppColors.surfaceLight,
-                          AppColors.info,
-                          icon: Icons.badge_outlined,
-                        ),
-                        _pill(
-                          l10n.merchantProfileActive,
-                          AppColors.surfaceLight,
-                          AppColors.info,
-                          icon: Icons.circle,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Expanded(
-                child: _profileMetric(
-                  icon: Icons.campaign_outlined,
-                  value: '142',
-                  label: l10n.merchantProfileMonthlyAds,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _profileMetric(
-                  icon: Icons.storefront_outlined,
-                  value: '18',
-                  label: l10n.merchantProfileStores,
-                  onTap: () {
-                    widget.onSupervisedMerchantsTap?.call();
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (_) => const SupervisedMerchantsScreen(),
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _profileMetric({
-    required IconData icon,
-    required String value,
-    required String label,
-    VoidCallback? onTap,
-  }) {
-    return Material(
-      color: AppColors.background,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 62),
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          child: Column(
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  MotionIcon(icon, size: 14, color: AppColors.info),
-                  const SizedBox(width: 5),
-                  CountText(
-                    value,
-                    style: TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 17,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  if (onTap != null) ...[
-                    const SizedBox(width: 4),
-                    MotionIcon(Icons.arrow_forward_ios,
-                        size: 10, color: AppColors.info),
-                  ],
-                ],
-              ),
-              Text(
-                label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 11,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildSectionHeading(
-    String title,
-    IconData icon,
-    Color color, {
-    String? trailing,
-  }) {
-    return Row(
-      children: [
-        MotionIcon(icon, size: 9, color: color),
-        const SizedBox(width: 5),
-        Expanded(
-          child: Text(
-            title,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: AppColors.ink,
-              fontWeight: FontWeight.bold,
-              fontSize: 14,
-            ),
-          ),
-        ),
-        if (trailing != null) ...[
-          const SizedBox(width: 8),
-          Text(
-            trailing,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: AppColors.info, fontSize: 11),
-          ),
-        ],
-      ],
-    );
-  }
-
-  Widget _buildAuthorizationCard(AppLocalizations l10n) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              _documentIcon(Icons.assignment_ind_outlined),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    Text(
-                      l10n.merchantProfileAuthorizationCard,
-                      textAlign: TextAlign.end,
-                      style: TextStyle(
-                        color: AppColors.ink,
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      l10n.merchantProfileValidUntil,
-                      textAlign: TextAlign.end,
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 11,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Wrap(
-                      alignment: WrapAlignment.end,
-                      spacing: 6,
-                      runSpacing: 5,
-                      children: [
-                        _pill(
-                          l10n.merchantProfileActive,
-                          AppColors.surfaceLight,
-                          AppColors.info,
-                          icon: Icons.circle,
-                        ),
-                        _pill(
-                          'PDF',
-                          AppColors.infoBorder,
-                          AppColors.ink,
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              IconButton.filledTonal(
-                tooltip: l10n.merchantProfileOpenDocument,
-                onPressed: () => _showDocumentDetails(l10n, 'AUTH-SUP-4092'),
-                icon: const MotionIcon(Icons.download_outlined, size: 18),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: () => _showDocumentDetails(l10n, 'AUTH-SUP-4092'),
-                  icon: const MotionIcon(Icons.visibility_outlined, size: 16),
-                  label: Text(
-                    l10n.merchantProfileOpenDocument,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primaryDark,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDocumentTile(
-    AppLocalizations l10n, {
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required String id,
-    String? trailing,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Row(
-        children: [
-          _documentIcon(icon),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: TextStyle(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 12,
-                  ),
-                ),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          if (trailing != null) ...[
-            const SizedBox(width: 4),
-            _pill(trailing, AppColors.surfaceHighlight, AppColors.textSecondary),
-          ],
-          const SizedBox(width: 4),
-          TextButton(
-            onPressed: () => _showDocumentDetails(l10n, id),
-            style: TextButton.styleFrom(
-              padding: const EdgeInsets.symmetric(horizontal: 4),
-              minimumSize: const Size(0, 36),
-              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              visualDensity: VisualDensity.compact,
-            ),
-            child: Text(l10n.merchantProfileOpenDocument),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _documentIcon(IconData icon) {
-    return Container(
-      width: 40,
-      height: 40,
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: MotionIcon(icon, color: AppColors.ink, size: 21),
-    );
-  }
-
-  Widget _buildPreferences(AppLocalizations l10n) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Column(
-        children: [
-          _preferenceRow(
-            icon: Icons.access_time,
-            title: l10n.merchantProfileAvailability,
-            subtitle: l10n.merchantProfileAvailabilitySubtitle,
-            value: _data.fieldAvailability,
-            onChanged: _isLoading || _isSaving || _loadError != null
-                ? null
-                : (value) => _updatePreference(
-                      setting: 'fieldAvailability',
-                      value: value,
-                    ),
-            toggleKey: const ValueKey('merchant_profile_availability_toggle'),
-          ),
-          Divider(height: 1, color: AppColors.surfaceHighlight),
-          _preferenceRow(
-            icon: Icons.campaign_outlined,
-            title: l10n.merchantProfileDirectNotifications,
-            subtitle: l10n.merchantProfileNotificationsSubtitle,
-            value: _data.directAdNotifications,
-            onChanged: _isLoading || _isSaving || _loadError != null
-                ? null
-                : (value) => _updatePreference(
-                      setting: 'directAdNotifications',
-                      value: value,
-                    ),
-            toggleKey: const ValueKey('merchant_profile_notifications_toggle'),
-          ),
-          if (_loadError != null) ...[
-            Divider(height: 1, color: AppColors.surfaceHighlight),
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text(l10n.merchantProfileLoadError),
-              trailing: TextButton(
-                onPressed: _load,
-                child: Text(l10n.merchantProfileRetry),
-              ),
-            ),
-          ],
-        ],
-      ),
-    );
   }
 
   Future<void> _showSettingsSheet(AppLocalizations l10n) {
@@ -825,7 +363,7 @@ class _MerchantProfileScreenState extends State<MerchantProfileScreen> {
             Expanded(
               child: ListView(
                 children: [
-                  ScrollFx(child: _buildPreferences(l10n)),
+                  ScrollFx(child: MerchantProfilePreferences(l10n: l10n, data: _data, isLoading: _isLoading, isSaving: _isSaving, loadError: _loadError, updatePreference: _updatePreference, load: _load)),
                   const SizedBox(height: 8),
                   ScrollFx(child: Card(
                     color: AppColors.surface,
@@ -852,154 +390,6 @@ class _MerchantProfileScreenState extends State<MerchantProfileScreen> {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _preferenceRow({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required bool value,
-    required ValueChanged<bool>? onChanged,
-    required Key toggleKey,
-  }) {
-    return Row(
-      children: [
-        _documentIcon(icon),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                title,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.end,
-                style: TextStyle(
-                  color: AppColors.ink,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 12,
-                ),
-              ),
-              Text(
-                subtitle,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.end,
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 11,
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(width: 6),
-        Switch(
-          key: toggleKey,
-          value: value,
-          onChanged: onChanged,
-          activeTrackColor: AppColors.info,
-        ),
-      ],
-    );
-  }
-
-  Widget _buildAuditHistory(AppLocalizations l10n) {
-    final latestEvent = _auditEvents.isEmpty ? null : _auditEvents.first;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.merchantProfileLatestActivities,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          if (_auditError != null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text(
-                l10n.merchantAuditLoadError,
-                style: TextStyle(
-                  color: AppColors.danger,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-          if (_data.activities.isEmpty && latestEvent == null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: Text(
-                l10n.merchantProfileNoLocalActivity,
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 12,
-                ),
-              ),
-            ),
-          if (latestEvent != null) ...[
-            Divider(height: 1, color: AppColors.surfaceHighlight),
-            InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: () => _showAllAuditEvents(l10n),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: _activity(
-                  icon: Icons.fact_check_outlined,
-                  title: latestEvent.action,
-                  subtitle: [
-                    latestEvent.subject,
-                    if (latestEvent.details.isNotEmpty) latestEvent.details,
-                  ].join(' · '),
-                  time: intl.DateFormat.yMd(l10n.localeName)
-                      .add_jm()
-                      .format(latestEvent.occurredAt),
-                ),
-              ),
-            ),
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: TextButton.icon(
-                onPressed: () => _showAllAuditEvents(l10n),
-                icon: const MotionIcon(Icons.history, size: 16),
-                label: Text(l10n.localeName.startsWith('ar')
-                    ? 'عرض كل الحركات'
-                    : 'View all activity'),
-              ),
-            ),
-          ],
-          if (_data.activities.isNotEmpty) ...[
-            Divider(height: 1, color: AppColors.surfaceHighlight),
-            _activity(
-              icon: Icons.settings_outlined,
-              title: l10n.merchantProfilePreferenceUpdated,
-              subtitle:
-                  '${_data.activities.first.setting == 'fieldAvailability' ? l10n.merchantProfileAvailability : l10n.merchantProfileDirectNotifications} · ${_data.activities.first.enabled ? l10n.merchantProfileEnabled : l10n.merchantProfileDisabled}',
-              time: intl.DateFormat.yMd(l10n.localeName)
-                  .add_jm()
-                  .format(_data.activities.first.occurredAt),
-            ),
-          ],
-        ],
       ),
     );
   }
@@ -1062,7 +452,7 @@ class _MerchantProfileScreenState extends State<MerchantProfileScreen> {
                             Divider(height: 1, color: AppColors.surfaceHighlight),
                         itemBuilder: scrollFxItems((context, index) {
                           final activity = _auditEvents[index];
-                          return _activity(
+                          return merchantProfileActivity(
                             icon: Icons.fact_check_outlined,
                             title: activity.action,
                             subtitle: [
@@ -1079,171 +469,6 @@ class _MerchantProfileScreenState extends State<MerchantProfileScreen> {
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _activity({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required String time,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          _documentIcon(icon),
-          const SizedBox(width: 8),
-          Expanded(
-            flex: 5,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                Text(
-                  subtitle,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  textAlign: TextAlign.end,
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              time,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 11,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildWalletCard(AppLocalizations l10n) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(15),
-      onTap: _openWallet,
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: AppColors.cardBorder),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: AppColors.infoLight,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: MotionIcon(
-                Icons.account_balance_wallet_outlined,
-                color: AppColors.info,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text(
-                    l10n.merchantProfileBalanceTitle,
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 11,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  CountText(
-                    '${l10n.merchantProfileBalance} ${l10n.finRequestCurrency}',
-                    style: TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  Text(
-                    l10n.merchantProfileBalanceDetails,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.end,
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 11,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 8),
-            IconButton.filledTonal(
-              tooltip: l10n.merchantProfileWalletDetails,
-              onPressed: _openWallet,
-              icon: const MotionIcon(Icons.arrow_back, size: 18),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _pill(
-    String label,
-    Color background,
-    Color foreground, {
-    IconData? icon,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            MotionIcon(icon, size: 11, color: foreground),
-            const SizedBox(width: 4),
-          ],
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: foreground,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -1284,83 +509,4 @@ class _MerchantProfileScreenState extends State<MerchantProfileScreen> {
       ),
     );
   }
-}
-
-class _MerchantProfileData {
-  final bool fieldAvailability;
-  final bool directAdNotifications;
-  final List<_MerchantProfileActivity> activities;
-
-  const _MerchantProfileData({
-    this.fieldAvailability = false,
-    this.directAdNotifications = false,
-    this.activities = const [],
-  });
-
-  factory _MerchantProfileData.fromJson(Map<String, dynamic> json) {
-    return _MerchantProfileData(
-      fieldAvailability: json['fieldAvailability'] as bool? ?? false,
-      directAdNotifications: json['directAdNotifications'] as bool? ?? false,
-      activities: (json['activities'] as List<dynamic>? ?? const [])
-          .map(
-            (activity) => _MerchantProfileActivity.fromJson(
-              activity as Map<String, dynamic>,
-            ),
-          )
-          .toList(growable: false),
-    );
-  }
-
-  _MerchantProfileData withPreferenceChange({
-    required String setting,
-    required bool value,
-    required DateTime occurredAt,
-  }) {
-    return _MerchantProfileData(
-      fieldAvailability:
-          setting == 'fieldAvailability' ? value : fieldAvailability,
-      directAdNotifications:
-          setting == 'directAdNotifications' ? value : directAdNotifications,
-      activities: [
-        _MerchantProfileActivity(
-          setting: setting,
-          enabled: value,
-          occurredAt: occurredAt,
-        ),
-        ...activities,
-      ].take(100).toList(growable: false),
-    );
-  }
-
-  Map<String, Object?> toJson() => {
-        'fieldAvailability': fieldAvailability,
-        'directAdNotifications': directAdNotifications,
-        'activities': activities.map((activity) => activity.toJson()).toList(),
-      };
-}
-
-class _MerchantProfileActivity {
-  final String setting;
-  final bool enabled;
-  final DateTime occurredAt;
-
-  const _MerchantProfileActivity({
-    required this.setting,
-    required this.enabled,
-    required this.occurredAt,
-  });
-
-  factory _MerchantProfileActivity.fromJson(Map<String, dynamic> json) {
-    return _MerchantProfileActivity(
-      setting: json['setting'] as String,
-      enabled: json['enabled'] as bool,
-      occurredAt: DateTime.parse(json['occurredAt'] as String),
-    );
-  }
-
-  Map<String, Object> toJson() => {
-        'setting': setting,
-        'enabled': enabled,
-        'occurredAt': occurredAt.toIso8601String(),
-      };
 }

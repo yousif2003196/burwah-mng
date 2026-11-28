@@ -21,17 +21,20 @@ import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervi
 import 'package:barwah_app/features/messaging/data/datasources/local_event_store.dart';
 import 'package:barwah_app/features/messaging/domain/entities/local_event.dart';
 
-/// طابور قرارات الأدمن (محلي عبر SharedPreferences مثل بقية المخازن).
+/// The admin decisions queue (local, via SharedPreferences like the other
+/// stores).
 class AdminRequestStore {
   static const _storageKey = 'admin_requests_v1';
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
   final LocalEventStore _events = LocalEventStore();
 
-  /// بادئة معرّف طلبات حذف المشرفين القادمة من السيرفر (`deletion-server-<رقم المشرف>`).
+  /// Id prefix of supervisor deletion requests coming from the server
+  /// (`deletion-server-<supervisor id>`).
   static const serverDeletionPrefix = 'deletion-server-';
 
-  /// بادئة طلبات حذف فروع سوق برواح من السيرفر (`branch-deletion-server-<رقم الفرع>`).
+  /// Id prefix of Berwah market branch deletion requests from the server
+  /// (`branch-deletion-server-<branch id>`).
   static const serverBranchDeletionPrefix = 'branch-deletion-server-';
 
   Future<List<AdminRequest>> getAll() async {
@@ -62,7 +65,8 @@ class AdminRequestStore {
   static bool get _isServerAdmin =>
       AuthSession.isSignedIn && AuthSession.backendRole == 'Admin';
 
-  /// يضيف طلبات حذف فروع سوق برواح المعلقة في السيرفر إلى الطابور.
+  /// Adds the Berwah market branch deletion requests pending on the server to
+  /// the queue.
   Future<void> _mergeServerBranchDeletions(List<AdminRequest> items) async {
     try {
       final requests =
@@ -105,8 +109,9 @@ class AdminRequestStore {
     }
   }
 
-  /// يضيف طلبات حذف المشرفين المعلقة في السيرفر (يرفعها رئيس المشرفين من جهازه)
-  /// إلى الطابور. الفشل لا يوقف عرض الطلبات المحلية.
+  /// Adds the supervisor deletion requests pending on the server (raised by the
+  /// head of supervisors from their device) to the queue. A failure doesn't
+  /// stop the local requests from showing.
   Future<void> _mergeServerDeletions(List<AdminRequest> items) async {
     try {
       final requests =
@@ -134,7 +139,7 @@ class AdminRequestStore {
       }
       if (added.isEmpty) return;
       items.addAll(added);
-      // بدون رفع revision حتى لا تتكرر إعادة التحميل.
+      // Without bumping the revision, so the reload doesn't repeat.
       final preferences = await SharedPreferences.getInstance();
       await preferences.setString(
         _storageKey,
@@ -162,7 +167,7 @@ class AdminRequestStore {
     revision.value++;
   }
 
-  /// يضيف طلبًا جديدًا (لا يكرر نفس المعرّف) ويُشعر الأدمن.
+  /// Adds a new request (never duplicates an id) and notifies the admin.
   Future<void> submit(AdminRequest request) async {
     final items = await getAll();
     if (items.any((item) => item.id == request.id)) return;
@@ -179,7 +184,8 @@ class AdminRequestStore {
     ));
   }
 
-  /// قرار الأدمن: يحفظ الحالة، ينفذ الأثر على الكيان الأصلي، ويُشعر الجهة المرسلة.
+  /// The admin's decision: saves the status, applies the effect to the original
+  /// entity, and notifies the sender.
   Future<void> decide(
     String id,
     AdminRequestStatus status,
@@ -188,7 +194,8 @@ class AdminRequestStore {
     final items = await getAll();
     final index = items.indexWhere((item) => item.id == id);
     if (index < 0 || !items[index].isPending) return;
-    // طلب حذف من السيرفر: القرار يُنفَّذ هناك أولًا، وأي فشل يُرمى للشاشة.
+    // A server deletion request: the decision is executed there first, and any
+    // failure is thrown to the screen.
     if (id.startsWith(serverDeletionPrefix) &&
         status != AdminRequestStatus.frozen) {
       final supervisorId =
@@ -266,8 +273,9 @@ class AdminRequestStore {
     ));
   }
 
-  /// فك تجميد طلب مجمَّد وإعادته لطابور قراراتك (اعتماد / تجميد / رفض).
-  /// لا يعمل إلا على الطلبات المجمَّدة، ويُبلَّغ المرسل بإعادة فتح الطلب.
+  /// Unfreezes a frozen request and returns it to your decisions queue (approve
+  /// / freeze / reject). Only works on frozen requests, and the sender is
+  /// notified that the request was reopened.
   Future<void> unfreeze(String id, {String note = ''}) async {
     final items = await getAll();
     final index = items.indexWhere((item) => item.id == id);
@@ -308,9 +316,11 @@ class AdminRequestStore {
     await _saveAll(items);
   }
 
-  /// أثر قرار الأدمن على تصعيد رئيس المشرفين:
-  /// - قبول/تأييد: يُبلَّغ الحساب المُحيل (المشرف) ويُسجَّل القرار عند الرئيس.
-  /// - إعادة للدراسة: تعود الحالة لطابور الرئيس بملاحظة الأدمن.
+  /// Effect of the admin's decision on a head-of-supervisors escalation:
+  /// - Accept/uphold: the referring account (the supervisor) is notified and
+  /// the decision is recorded for the head.
+  /// - Send back for review: the case returns to the head's queue with the
+  /// admin's note.
   Future<void> _applyEscalation(AdminRequest request) async {
     var actionAr = '';
     var actionEn = '';
@@ -367,7 +377,8 @@ class AdminRequestStore {
       ));
     }
     if (request.status == AdminRequestStatus.frozen) {
-      // تعود الحالة لطابور رئيس المشرفين كطلب جديد بملاحظة الأدمن.
+      // The case returns to the head of supervisors' queue as a new request
+      // with the admin's note.
       await _events.publish(LocalEvent(
         id: 'admin-return-${request.id}-$stamp',
         recipient: 'head',
@@ -383,9 +394,10 @@ class AdminRequestStore {
     }
   }
 
-  /// يفك الحجب/الإخفاء عن إعلانات التاجر المطابق للكود. يعيد عدد الإعلانات.
-  /// ينفّذ الإجراء المطلوب مع التصعيد ويرجع وصفه (عربي، إنجليزي) للإشعار والسجل.
-  /// الصيغ: liftAdBlock | suspendMerchant | compensateMerchant:<مبلغ> | refundCustomer:<مبلغ>
+  /// Runs the action requested with the escalation and returns its description
+  /// (Arabic, English) for the notification and the log.
+  /// Formats: liftAdBlock | suspendMerchant | compensateMerchant:<amount> |
+  /// refundCustomer:<amount>
   Future<(String, String)> _runRequestedAction(AdminRequest request) async {
     final parts = request.requestedAction.split(':');
     final action = parts.first;
@@ -519,7 +531,8 @@ class AdminRequestStore {
     }
   }
 
-  /// سحب رئيس المشرفين: بعد اعتماد الأدمن يصل للمالية للتنفيذ.
+  /// A head-of-supervisors withdrawal: once the admin approves it, it goes to
+  /// finance for execution.
   Future<void> _forwardHeadWithdrawalToFinance(AdminRequest request) async {
     final now = DateTime.now();
     await HeadSupervisorAuditStore().record(
@@ -578,8 +591,9 @@ class AdminRequestStore {
   }
 }
 
-/// يرفع طلبًا اعتمده المشرف المالي إلى طابور الأدمن للمصادقة النهائية.
-/// لا يرمي أخطاء: فشل الإرسال يُسجَّل فقط حتى لا يعطل شاشة المالية.
+/// Forwards a request approved by the finance supervisor to the admin queue for
+/// final sign-off. Never throws: a failed send is only logged so the finance
+/// screen isn't disrupted.
 Future<void> forwardFinanceRequestToAdmin({
   required AdminRequestKind kind,
   required String refId,
@@ -603,7 +617,8 @@ Future<void> forwardFinanceRequestToAdmin({
       refId: refId,
       amount: amount,
       createdAt: DateTime.now(),
-      // مهلة قرار الأدمن: بعدها يظهر الطلب متأخرًا في الأدمن وفي مكتب المالية.
+      // Admin decision deadline: after it, the request shows as overdue for the
+      // admin and on the finance desk.
       deadline: DateTime.now().add(const Duration(hours: 48)),
     ));
   } catch (error, stackTrace) {

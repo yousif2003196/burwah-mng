@@ -1,11 +1,11 @@
 import 'package:barwah_app/features/head_supervisor/domain/entities/boss_status.dart';
 
-/// مؤشرات حقيقية من السيرفر.
+/// Real indicators from the server.
 class BossComplianceMetrics {
   final int managedSupervisors;
   final int activeSupervisors;
 
-  /// إجراءات رئيس المشرفين نفسه في آخر 30 يوم.
+  /// The head of supervisors' own actions in the last 30 days.
   final int decisionsLast30Days;
   final int openComplaints;
   final int openDisputes;
@@ -40,7 +40,7 @@ class BossAuditLog {
 }
 
 class BossSecuritySettings {
-  /// عدد الأجهزة الداخلة على الحساب فعلًا.
+  /// Devices actually signed in to the account.
   final int activeSessionsCount;
   final DateTime? lastPasswordChange;
 
@@ -50,7 +50,7 @@ class BossSecuritySettings {
   });
 }
 
-/// الملف الشخصي والسجل الرقابي من `profile`.
+/// The profile and oversight log from `profile`.
 class BossProfile {
   final int userId;
   final String fullName;

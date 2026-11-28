@@ -1,19 +1,19 @@
 import 'dart:convert';
 
-/// قراءة بيانات حمولة JWT (بدون التحقق من التوقيع، فالتحقق مسؤولية السيرفر).
-///
-/// تُستخدم لمعرفة دور الحساب عندما يرجع `LoginForSupervisor` دورًا عامًا مثل
-/// `Supervisor`، ولمعرفة انتهاء صلاحية التوكن عند استعادة جلسة محفوظة.
+/// Reads the JWT payload without verifying the signature (the server verifies
+/// it).
+/// Used to find the account role when `LoginForSupervisor` returns a generic
+/// role such as `Supervisor`, and to detect an expired token when restoring a
+/// saved session.
 class JwtClaims {
   const JwtClaims._(this._payload);
 
   final Map<String, dynamic> _payload;
 
-  /// مفتاح الدور الذي يضعه ASP.NET Identity في التوكن.
+  /// Role claim key used by ASP.NET Identity.
   static const _aspNetRoleClaim =
       'http://schemas.microsoft.com/ws/2008/06/identity/claims/role';
 
-  /// يرجع `null` لو التوكن ليس JWT صالح الشكل.
   static JwtClaims? tryParse(String token) {
     final parts = token.trim().split('.');
     if (parts.length != 3 || parts[1].isEmpty) return null;
@@ -29,7 +29,6 @@ class JwtClaims {
     }
   }
 
-  /// كل الأدوار المذكورة في التوكن، بالترتيب.
   List<String> get roles {
     final roles = <String>[];
     for (final key in const [_aspNetRoleClaim, 'role', 'roles']) {
@@ -45,7 +44,6 @@ class JwtClaims {
     return roles;
   }
 
-  /// وقت انتهاء الصلاحية من `exp` (ثوانٍ منذ 1970 بتوقيت UTC).
   DateTime? get expiresAt {
     final exp = _payload['exp'];
     final seconds = exp is num ? exp.toInt() : int.tryParse('$exp');

@@ -5,7 +5,8 @@ import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchants_api.dart';
 
-/// آخر طلبات التاجر من السيرفر (رقم الطلب، العميل، الحالة، الدفع، قيمة اللي باعه التاجر فيه).
+/// The merchant's latest orders from the server (order number, customer,
+/// status, payment, and the value of what the merchant sold in it).
 class MerchantOrdersScreen extends StatefulWidget {
   const MerchantOrdersScreen({super.key, required this.merchantId, required this.merchantName});
 

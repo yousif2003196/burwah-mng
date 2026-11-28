@@ -86,14 +86,6 @@ class _PersonalWithdrawalMethodsScreenState
         _ => _copy('بيانات غير صحيحة', 'Invalid data'),
       };
 
-  PaymentMethodInput _inputFrom(PaymentMethod m) => PaymentMethodInput(
-        type: m.type,
-        walletProvider: m.walletProvider,
-        holderName: m.holderName,
-        bankName: m.type == PaymentMethodType.iban ? m.providerName : '',
-        identifier: m.identifier,
-      );
-
   Future<void> _editMethod([PaymentMethod? existing]) async {
     final formKey = GlobalKey<FormState>();
     var type = existing?.type ?? PaymentMethodType.iban;

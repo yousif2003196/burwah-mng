@@ -14,7 +14,7 @@ Future<void> showWithdrawalRequestDetailsSheet(
   WithdrawalRequestEntity request,
 ) {
   // طلبات السحب الحقيقية من السيرفر (srv-wd-ID) بيبدأ وقت مراجعتها من فتحها.
-  if ('${request.id}'.startsWith('srv-wd-')) ReviewTimer.open('withdrawal', request.id);
+  if (request.id.startsWith('srv-wd-')) ReviewTimer.open('withdrawal', request.id);
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,

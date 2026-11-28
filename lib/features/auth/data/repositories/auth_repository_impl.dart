@@ -17,10 +17,9 @@ import 'package:barwah_app/features/auth/domain/entities/user_role.dart';
 import 'package:barwah_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/head_supervisor_roster_store.dart';
 
-/// تسجيل الدخول عن طريق السيرفر فقط. لا توجد حسابات محلية أو تجريبية.
-///
-/// الجلسة تُحفظ بين مرات التشغيل: التوكنات في [AuthTokenStore] (تخزين آمن)،
-/// وبيانات الحساب غير الحساسة في [SessionUserStore].
+/// Server-only sign-in; there are no local or demo accounts.
+/// The session persists across launches: tokens in [AuthTokenStore] (secure
+/// storage) and the non-sensitive account data in [SessionUserStore].
 class AuthRepositoryImpl implements AuthRepository {
   final AdminSecurityStore adminSecurity;
   final HeadAccountStore headAccounts;
@@ -42,8 +41,9 @@ class AuthRepositoryImpl implements AuthRepository {
         tokenStore = tokenStore ?? AuthTokenStore(),
         userStore = userStore ?? SessionUserStore();
 
-  /// الجلسة المحلية تُمسح أولًا فيخرج المستخدم فورًا حتى لو السيرفر لا يرد،
-  /// ثم تُلغى جلسة هذا الجهاز في السيرفر بالتوكن الذي كان مستخدمًا.
+  /// The local session is cleared first so the user is signed out immediately
+  /// even if the server doesn't respond; then this device's server session is
+  /// revoked with the token that was in use.
   @override
   Future<void> logout() async {
     final accessToken = AuthSession.accessToken?.trim() ?? '';
@@ -53,7 +53,8 @@ class AuthRepositoryImpl implements AuthRepository {
     if (accessToken.isNotEmpty) await _revokeServerSession(accessToken);
   }
 
-  /// فشل الإلغاء في السيرفر لا يعيد الجلسة محليًا؛ التوكن ينتهي وحده.
+  /// A failed server revoke doesn't restore the local session; the token
+  /// expires on its own.
   Future<void> _revokeServerSession(String accessToken) async {
     try {
       await api.logout(accessToken: accessToken);
@@ -107,7 +108,6 @@ class AuthRepositoryImpl implements AuthRepository {
       );
       return Right(entity);
     } on ApiLoginRejected catch (rejected) {
-      // الحساب غير مصرّح له، أو البيانات خاطئة.
       return Left(AuthFailure(rejected.message));
     }
   }
@@ -131,9 +131,10 @@ class AuthRepositoryImpl implements AuthRepository {
           backendRole == null ||
           role == null ||
           _cannotRenew(tokens.accessToken, tokens.refreshToken)) {
-        // جلسة ناقصة (توكنات باقية في Keychain بعد إعادة التثبيت مثلًا)، أو دور
-        // لم يعد مسموحًا له، أو توكن منتهٍ بلا توكن تجديد: نمسح الباقي ونبدأ من
-        // شاشة الدخول.
+        // Incomplete session (e.g. tokens left in the Keychain after a
+        // reinstall), a role that is no longer allowed, or an expired token
+        // with no refresh token: clear what's left and start from the login
+        // screen.
         await _forgetSavedSession();
         return const Right(null);
       }
@@ -160,15 +161,15 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  /// توكن منتهٍ يُجدَّد عند أول 401 بواسطة `AuthRefreshInterceptor`؛ بدون توكن
-  /// تجديد لا فائدة من استعادته.
+  /// An expired token is refreshed on the first 401 by
+  /// `AuthRefreshInterceptor`; without a refresh token there's no point
+  /// restoring it.
   bool _cannotRenew(String accessToken, String refreshToken) {
     if (refreshToken.trim().isNotEmpty) return false;
     final claims = JwtClaims.tryParse(accessToken);
     return claims != null && claims.isExpiredAt(DateTime.now());
   }
 
-  /// يبدأ الجلسة في الذاكرة ويرجع كيان المستخدم.
   UserEntity _startSession({
     required String accessToken,
     required String refreshToken,
@@ -191,8 +192,8 @@ class AuthRepositoryImpl implements AuthRepository {
     );
   }
 
-  /// فشل الحفظ لا يُفشل الدخول: تبقى الجلسة صالحة حتى إغلاق التطبيق، ويُطلب
-  /// الدخول مرة أخرى بعدها.
+  /// A failed save doesn't fail the sign-in: the session stays valid until the
+  /// app closes, and the user signs in again after that.
   Future<void> _saveSession({
     required String accessToken,
     required String refreshToken,
@@ -210,8 +211,8 @@ class AuthRepositoryImpl implements AuthRepository {
     }
   }
 
-  /// مسح أي جزء من الجلسة المحفوظة يكفي لمنع استعادتها، لذلك يُحاول الاثنين
-  /// كلٌّ على حدة.
+  /// Clearing either part of the saved session is enough to prevent restoring
+  /// it, so both are attempted independently.
   Future<void> _forgetSavedSession() async {
     try {
       await userStore.clear();

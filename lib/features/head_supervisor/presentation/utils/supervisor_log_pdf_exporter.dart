@@ -2,7 +2,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 
-/// سطر واحد في تقرير سجل المشرف.
+/// One row of the supervisor log report.
 class SupervisorLogPdfRow {
   const SupervisorLogPdfRow({
     required this.time,
@@ -17,9 +17,10 @@ class SupervisorLogPdfRow {
   final String details;
 }
 
-/// يبني تقرير PDF عربي لسجل إجراءات مشرف ويفتح مشاركة/حفظ الملف.
+/// Builds an Arabic PDF report of a supervisor's action log and opens
+/// share/save.
 abstract final class SupervisorLogPdfExporter {
-  /// يرجع `false` لو المستخدم قفل نافذة المشاركة.
+  /// Returns `false` when the user closes the share sheet.
   static Future<bool> share({
     required String supervisorName,
     required String supervisorId,
@@ -27,7 +28,8 @@ abstract final class SupervisorLogPdfExporter {
     required String filterLabel,
     required List<SupervisorLogPdfRow> rows,
   }) async {
-    // خط Cairo من Google Fonts (بيتحمّل مرة ويتخزن) عشان الحروف العربي تظهر صح.
+    // The Cairo font from Google Fonts (downloaded once and cached) so Arabic
+    // letters render correctly.
     final regular = await PdfGoogleFonts.cairoRegular();
     final bold = await PdfGoogleFonts.cairoBold();
     final theme = pw.ThemeData.withFont(base: regular, bold: bold);

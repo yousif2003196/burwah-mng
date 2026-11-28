@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/theme/app_colors.dart';
-import 'package:barwah_app/core/theme/app_palette.dart';
 import 'package:barwah_app/core/widgets/app_snack_bar.dart';
 import 'package:barwah_app/features/admin/data/datasources/admin_managed_account_store.dart';
 import 'package:barwah_app/features/admin/data/datasources/admin_request_store.dart';
@@ -12,6 +11,7 @@ import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_extra_widgets.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_head_form_sheet.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/head_supervisor_audit_store.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/head_supervisor_roster_store.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_audit_record.dart';
@@ -20,7 +20,8 @@ import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_su
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_edit_permissions_sheet.dart';
 import 'package:barwah_app/features/messaging/data/datasources/local_event_store.dart';
 import 'package:barwah_app/features/messaging/domain/entities/local_event.dart';
-import 'package:barwah_app/core/widgets/motion_icon.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_users/admin_head_card.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_users/admin_users_widgets.dart';
 
 class AdminUsersScreen extends StatefulWidget {
   const AdminUsersScreen({super.key});
@@ -395,25 +396,13 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     }
   }
 
-  static String _onOff(bool value) => value ? 'مسموح' : 'ممنوع';
-
   Future<void> _editSupervisor(HeadSupervisorRecord item) async {
     final draft = await showModalBottomSheet<HeadSupervisorPermissionsDraft>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => HeadSupervisorEditPermissionsSheet(
-        supervisorId: item.id,
-        name: item.name,
-        department: item.department,
-        area: item.area,
-        city: item.city,
-        reviewAds: item.reviewAds,
-        hideAds: item.hideAds,
-        avatar: item.avatar,
-        avatarColor: item.color,
-      ),
+      builder: (_) => HeadSupervisorEditPermissionsSheet(supervisor: item),
     );
     if (!mounted || draft == null) return;
     try {
@@ -437,8 +426,8 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         title: 'تعديل صلاحيات مشرف بقرار الأدمن',
         details: 'المنفذ: الأدمن. القسم: ${item.department} ← ${draft.department}. '
             'النطاق: ${item.area}/${item.city} ← ${draft.area}/${draft.city}. '
-            'مراجعة الإعلانات: ${_onOff(item.reviewAds)} ← ${_onOff(draft.reviewAds)}. '
-            'إخفاء الإعلانات: ${_onOff(item.hideAds)} ← ${_onOff(draft.hideAds)}.',
+            'مراجعة الإعلانات: ${adminOnOffLabel(item.reviewAds)} ← ${adminOnOffLabel(draft.reviewAds)}. '
+            'إخفاء الإعلانات: ${adminOnOffLabel(item.hideAds)} ← ${adminOnOffLabel(draft.hideAds)}.',
         department: draft.department,
         occurredAt: now,
       ));
@@ -485,7 +474,8 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
       final managedStore = AdminManagedAccountStore();
       final now = DateTime.now();
       if (managedStore.manages(item.id)) {
-        // حساب يديره الأدمن وحده: لا يُسجَّل في سجل رئيس المشرفين.
+        // An account managed by the admin alone: not recorded in the head of
+        // supervisors' log.
         await managedStore.setSuspended(item.id, nowSuspended, reason);
       } else {
         final roster = HeadSupervisorRosterStore();
@@ -547,82 +537,11 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
-      builder: (sheetContext) {
-        Widget line(IconData icon, String text) => Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Row(children: [
-                MotionIcon(icon, size: 16, color: AppColors.info),
-                const SizedBox(width: 8),
-                Expanded(child: Text(text, style: const TextStyle(fontSize: 12.5))),
-              ]),
-            );
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(item.name,
-                  style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.ink)),
-              const SizedBox(height: 4),
-              Text('${item.department} • ${item.id}',
-                  style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
-              const SizedBox(height: 14),
-              if (item.email.isNotEmpty) line(Icons.alternate_email, item.email),
-              if (item.phone.isNotEmpty) line(Icons.phone_outlined, item.phone),
-              line(Icons.place_outlined, '${item.city} • ${item.area}'),
-              line(
-                  Icons.fact_check_outlined,
-                  adminText(sheetContext,
-                      ar: 'مراجعة الإعلانات: ${_onOff(item.reviewAds)} • الإخفاء: ${_onOff(item.hideAds)}',
-                      en: 'Review ads: ${item.reviewAds ? 'on' : 'off'} • Hide ads: ${item.hideAds ? 'on' : 'off'}')),
-              if (item.deletionPending)
-                line(Icons.delete_outline,
-                    adminText(sheetContext,
-                        ar: 'طلب حذف معلّق: ${item.deletionReason}',
-                        en: 'Pending deletion request: ${item.deletionReason}')),
-              if (item.suspended && item.suspensionReason.isNotEmpty)
-                line(Icons.pause_circle_outline, item.suspensionReason),
-              const SizedBox(height: 10),
-              if (!AdminManagedAccountStore().manages(item.id) &&
-                  !item.deletionPending) ...[
-                SizedBox(
-                  width: double.infinity,
-                  height: 46,
-                  child: AdminPrimaryButton(
-                    label: adminText(sheetContext,
-                        ar: 'تعديل القسم والنطاق', en: 'Edit department & area'),
-                    color: AppColors.primaryDark,
-                    outlined: true,
-                    onPressed: () {
-                      Navigator.pop(sheetContext);
-                      _editSupervisor(item);
-                    },
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
-              SizedBox(
-                width: double.infinity,
-                height: 46,
-                child: AdminPrimaryButton(
-                  label: item.suspended
-                      ? adminText(sheetContext, ar: 'إعادة تفعيل المشرف', en: 'Reactivate supervisor')
-                      : adminText(sheetContext, ar: 'إيقاف المشرف', en: 'Suspend supervisor'),
-                  color: item.suspended ? AppColors.successDark : AppColors.dangerDark,
-                  onPressed: () {
-                    Navigator.pop(sheetContext);
-                    _toggleSupervisor(item);
-                  },
-                ),
-              ),
-            ],
-          ),
-        );
-      },
+      builder: (_) => AdminSupervisorSheet(
+        item: item,
+        onEdit: () => _editSupervisor(item),
+        onToggleSuspension: () => _toggleSupervisor(item),
+      ),
     );
   }
 
@@ -701,40 +620,11 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     final heads = _filteredHeads;
     return AdminPage(
       children: [
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: AdminKpiCard(
-                  icon: Icons.verified_user_outlined,
-                  tag: adminText(context, ar: 'الكادر الإشرافي النشط', en: 'Active supervisory staff'),
-                  tagTone: AdminTone.success,
-                  value: '${_supervisors.where((item) => !item.suspended).length}',
-                  caption: adminText(context, ar: 'مشرفاً نشطا', en: 'active'),
-                  valueColor: AppColors.ink,
-                  note: adminText(context,
-                      ar: 'من أصل ${_supervisors.length} مشرف',
-                      en: 'of ${_supervisors.length} supervisors'),
-                  noteColor: AppColors.successDark,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: AdminKpiCard(
-                  icon: Icons.payments_outlined,
-                  tag: adminText(context, ar: 'رؤساء المشرفين النشطون', en: 'Active heads'),
-                  tagTone: AdminTone.info,
-                  value: '$_activeHeads',
-                  caption: adminText(context, ar: 'من ${_heads.length} حساب', en: 'of ${_heads.length} accounts'),
-                  note: adminText(context,
-                      ar: 'قرارات الأدمن اليوم: $_decidedToday',
-                      en: "Admin decisions today: $_decidedToday"),
-                  noteColor: AppColors.successDark,
-                ),
-              ),
-            ],
-          ),
+        AdminUsersKpiRow(
+          supervisors: _supervisors,
+          heads: _heads,
+          activeHeads: _activeHeads,
+          decidedToday: _decidedToday,
         ),
         const SizedBox(height: 14),
         AdminSegmentedTabs(
@@ -748,36 +638,10 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
           onChanged: (i) => setState(() => _tab = i),
         ),
         const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: AdminSearchField(
-                hint: adminText(context,
-                    ar: 'ابحث بالاسم، رقم الهاتف، أو كود المشرف...',
-                    en: 'Search by name, phone, or supervisor code...'),
-                onChanged: (v) => setState(() => _query = v),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Material(
-              color: AppColors.surface,
-              borderRadius: BorderRadius.circular(14),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () => setState(() => _sortByName = !_sortByName),
-                child: Container(
-                  width: 46,
-                  height: 46,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: MotionIcon(Icons.sort_by_alpha_rounded,
-                      color: _sortByName ? AppColors.info : AppColors.ink),
-                ),
-              ),
-            ),
-          ],
+        AdminUsersSearchRow(
+          sortByName: _sortByName,
+          onQueryChanged: (v) => setState(() => _query = v),
+          onToggleSort: () => setState(() => _sortByName = !_sortByName),
         ),
         const SizedBox(height: 10),
         if (_tab == 0) ...[
@@ -792,40 +656,19 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
             onSelected: (i) => setState(() => _filter = i),
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            height: 52,
-            child: FilledButton.icon(
-              onPressed: _addHead,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primaryDark,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16)),
-              ),
-              icon: const MotionIcon(Icons.add_circle_outline,
-                  color: AppPalette.teal34D399),
-              label: Text(
-                adminText(context,
-                    ar: 'إضافة رئيس مشرفين جديد', en: 'Add new head supervisor'),
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
+          AdminAddAccountButton(
+            icon: Icons.add_circle_outline,
+            label: adminText(context,
+                ar: 'إضافة رئيس مشرفين جديد', en: 'Add new head supervisor'),
+            onPressed: _addHead,
           ),
           const SizedBox(height: 12),
           if (_loading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 30),
-              child: Center(child: CircularProgressIndicator()),
-            )
+            const AdminListLoading()
           else if (heads.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 30),
-              child: Center(
-                child: Text(adminText(context, ar: 'لا توجد نتائج', en: 'No results'),
-                    style: TextStyle(color: AppColors.textSecondary)),
-              ),
-            ),
+            const AdminNoResults(),
           for (final head in heads) ...[
-            _HeadCard(
+            AdminHeadCard(
               head: head,
               supervisorsCount: _supervisorsCount,
               onEdit: () => _editHead(head),
@@ -834,54 +677,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
             ),
             const SizedBox(height: 12),
           ],
-          AdminCard(
-            color: AppColors.infoLight,
-            borderColor: AppColors.infoBorder,
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.info.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: MotionIcon(Icons.shield_outlined, color: AppColors.info),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        adminText(context,
-                            ar: 'سجل مراجعة الصلاحيات النشطة',
-                            en: 'Active permissions review log'),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 12.5,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.ink),
-                      ),
-                      Text(
-                        adminText(context,
-                            ar: 'تصدير قائمة رؤساء المشرفين والمشرفين التنفيذيين',
-                            en: 'Export heads and executive supervisors'),
-                        style: TextStyle(
-                            fontSize: 10.5, color: AppColors.textSecondary),
-                      ),
-                    ],
-                  ),
-                ),
-                TextButton.icon(
-                  onPressed: _exportAccounts,
-                  icon: const MotionIcon(Icons.download_rounded, size: 15),
-                  label: Text(adminText(context, ar: 'تصدير تقرير', en: 'Export')),
-                ),
-              ],
-            ),
-          ),
+          AdminExportAccountsCard(onExport: _exportAccounts),
         ] else ...[
           AdminFilterBar(
             labels: [
@@ -894,23 +690,11 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
             onSelected: (i) => setState(() => _supFilter = i),
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            height: 52,
-            child: FilledButton.icon(
-              onPressed: _addSupervisor,
-              style: FilledButton.styleFrom(
-                backgroundColor: AppColors.primaryDark,
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16)),
-              ),
-              icon: const MotionIcon(Icons.person_add_alt_1_outlined,
-                  color: AppPalette.teal34D399),
-              label: Text(
-                adminText(context,
-                    ar: 'إضافة مشرف تنفيذي', en: 'Add executive supervisor'),
-                style: const TextStyle(fontWeight: FontWeight.bold),
-              ),
-            ),
+          AdminAddAccountButton(
+            icon: Icons.person_add_alt_1_outlined,
+            label: adminText(context,
+                ar: 'إضافة مشرف تنفيذي', en: 'Add executive supervisor'),
+            onPressed: _addSupervisor,
           ),
           const SizedBox(height: 12),
           AdminSectionTitle(
@@ -919,270 +703,15 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
             trailing: '${_filteredSupervisors.length}',
           ),
           if (_loading)
-            const Padding(
-              padding: EdgeInsets.symmetric(vertical: 30),
-              child: Center(child: CircularProgressIndicator()),
-            )
+            const AdminListLoading()
           else if (_filteredSupervisors.isEmpty)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 30),
-              child: Center(
-                child: Text(adminText(context, ar: 'لا توجد نتائج', en: 'No results'),
-                    style: TextStyle(color: AppColors.textSecondary)),
-              ),
-            ),
+            const AdminNoResults(),
           for (final item in _filteredSupervisors) ...[
-            AdminListRow(
-              icon: Icons.person_outline,
-              color: adminToneColor(item.deletionPending
-                  ? AdminTone.warning
-                  : item.suspended
-                      ? AdminTone.danger
-                      : AdminTone.success),
-              title: item.name,
-              subtitle: '${item.department} • ${item.id}',
-              trailing: AdminChip(
-                label: item.deletionPending
-                    ? adminText(context, ar: 'حذف معلّق', en: 'Deletion pending')
-                    : item.suspended
-                        ? adminText(context, ar: 'موقوف', en: 'Suspended')
-                        : adminText(context, ar: 'نشط', en: 'Active'),
-                tone: item.deletionPending
-                    ? AdminTone.warning
-                    : item.suspended
-                        ? AdminTone.danger
-                        : AdminTone.success,
-              ),
-              onTap: () => _openSupervisor(item),
-            ),
+            AdminSupervisorRow(item: item, onTap: () => _openSupervisor(item)),
             const SizedBox(height: 8),
           ],
         ],
       ],
-    );
-  }
-}
-
-class _HeadCard extends StatelessWidget {
-  final HeadAccountRecord head;
-  final int supervisorsCount;
-  final VoidCallback onEdit;
-  final VoidCallback onToggle;
-  final VoidCallback onDelete;
-
-  const _HeadCard({
-    required this.head,
-    required this.supervisorsCount,
-    required this.onEdit,
-    required this.onToggle,
-    required this.onDelete,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final tone = head.suspended ? AdminTone.danger : AdminTone.success;
-    final avatarText =
-        head.id.length >= 3 ? head.id.substring(head.id.length - 3) : head.id;
-    final permissions = head.permissions
-        .map((item) => adminText(context, ar: item.labelAr, en: item.labelEn))
-        .join(' • ');
-    return AdminCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              CircleAvatar(
-                radius: 26,
-                backgroundColor: AppColors.surfaceLight,
-                child: Text(
-                  avatarText,
-                  style: TextStyle(
-                      fontWeight: FontWeight.bold, color: AppColors.ink),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      head.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 14,
-                        fontWeight: FontWeight.bold,
-                        color: AppColors.ink,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${adminText(context, ar: 'رئيس مشرفين', en: 'Head of supervisors')} • ${head.sector}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: head.suspended
-                            ? AppColors.textSecondary
-                            : AppColors.successDark,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              AdminChip(
-                label: head.suspended
-                    ? adminText(context, ar: 'موقوف', en: 'Suspended')
-                    : adminText(context, ar: 'نشط', en: 'Active'),
-                tone: tone,
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(
-              color: AppColors.infoLight,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: [
-                    MotionIcon(Icons.tag, size: 14, color: AppColors.textSecondary),
-                    Flexible(
-                      child: Text(head.id,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 11, fontWeight: FontWeight.bold)),
-                    ),
-                    const Spacer(),
-                    if (head.phone.isNotEmpty) ...[
-                      Flexible(
-                        child: Text(head.phone,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textDirection: TextDirection.ltr,
-                            style: const TextStyle(
-                                fontSize: 11, fontWeight: FontWeight.bold)),
-                      ),
-                      const SizedBox(width: 4),
-                      MotionIcon(Icons.phone, size: 14, color: AppColors.info),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    MotionIcon(Icons.alternate_email, size: 15, color: AppColors.info),
-                    const SizedBox(width: 5),
-                    Expanded(
-                      child: Text(head.email,
-                          textDirection: TextDirection.ltr,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontSize: 11.5)),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 6),
-                Row(
-                  children: [
-                    MotionIcon(Icons.groups_2_outlined, size: 15, color: AppColors.info),
-                    const SizedBox(width: 5),
-                    Expanded(
-                      child: Text(
-                        adminText(context,
-                            ar: 'المشرفون في النظام: $supervisorsCount',
-                            en: 'Supervisors in the system: $supervisorsCount'),
-                        style: const TextStyle(fontSize: 11.5),
-                      ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          AdminInfoBox(
-            icon: head.suspended
-                ? Icons.warning_amber_rounded
-                : Icons.verified_outlined,
-            title: head.suspended
-                ? adminText(context, ar: 'سبب الإيقاف:', en: 'Suspension reason:')
-                : adminText(context,
-                    ar: 'القطاع: ${head.sector}\nالصلاحيات:',
-                    en: 'Sector: ${head.sector}\nPermissions:'),
-            body: head.suspended
-                ? head.suspensionReason
-                : (permissions.isEmpty
-                    ? adminText(context,
-                        ar: 'لا توجد صلاحيات ممنوحة بعد.', en: 'No permissions granted yet.')
-                    : permissions),
-            tone: head.suspended ? AdminTone.danger : AdminTone.info,
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                flex: 3,
-                child: AdminPrimaryButton(
-                  label: head.suspended
-                      ? adminText(context, ar: 'إعادة التفعيل', en: 'Reactivate')
-                      : adminText(context, ar: 'تعديل الصلاحيات', en: 'Edit permissions'),
-                  color: head.suspended ? AppColors.dangerDark : AppColors.primaryDark,
-                  onPressed: head.suspended ? onToggle : onEdit,
-                ),
-              ),
-              const SizedBox(width: 8),
-              PopupMenuButton<int>(
-                tooltip: adminText(context, ar: 'المزيد', en: 'More'),
-                onSelected: (value) {
-                  switch (value) {
-                    case 0:
-                      onToggle();
-                    case 1:
-                      onEdit();
-                    default:
-                      onDelete();
-                  }
-                },
-                itemBuilder: (_) => [
-                  if (!head.suspended)
-                    PopupMenuItem(
-                      value: 0,
-                      child: Text(adminText(context, ar: 'إيقاف الحساب', en: 'Suspend account')),
-                    ),
-                  if (head.suspended)
-                    PopupMenuItem(
-                      value: 1,
-                      child: Text(adminText(context, ar: 'تعديل البيانات', en: 'Edit details')),
-                    ),
-                  PopupMenuItem(
-                    value: 2,
-                    child: Text(
-                      adminText(context, ar: 'حذف الحساب', en: 'Delete account'),
-                      style: TextStyle(color: AppColors.dangerDark),
-                    ),
-                  ),
-                ],
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.cardBorder),
-                  ),
-                  child: const MotionIcon(Icons.more_vert, size: 18),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

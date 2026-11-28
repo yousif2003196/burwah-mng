@@ -3,8 +3,8 @@ import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/features/wasalny_supervisor/data/datasources/wasalny_ads_data_source.dart';
 import 'package:barwah_app/features/wasalny_supervisor/domain/entities/wasalny_ad.dart';
 
-/// إعلانات المستعمل الحقيقية من `api/SupervisorUsed`.
-/// حالة "طُلب تعديل" محفوظة على السيرفر (editRequested) فبتفضل ظاهرة بعد إعادة الفتح.
+/// Real used-goods ads from `api/SupervisorUsed`. The "edit requested" state is
+/// stored on the server (editRequested), so it stays visible after reopening.
 class WasalnyAdsApiDataSource implements WasalnyAdsDataSource {
   WasalnyAdsApiDataSource({required this.apiConsumer});
 
@@ -60,7 +60,7 @@ class WasalnyAdsApiDataSource implements WasalnyAdsDataSource {
     );
   }
 
-  /// تواريخ السيرفر UTC من غير "Z".
+  /// Server dates are UTC without a "Z".
   static DateTime? _utc(Object? raw) {
     final text = '${raw ?? ''}'.trim();
     if (text.isEmpty || text == 'null') return null;

@@ -20,8 +20,9 @@ class AuthCubit extends Cubit<AuthState> {
         _restoreSessionUseCase = restoreSessionUseCase,
         super(AuthInitial());
 
-  /// يستعيد الجلسة المحفوظة عند بدء التشغيل ويرجع صاحبها، أو null لو لا توجد
-  /// جلسة صالحة فتظهر شاشة الدخول. سبب الفشل يُسجَّل في المستودع.
+  /// Restores the saved session at startup and returns its user, or null when
+  /// there's no valid session (the login screen is shown). The failure reason
+  /// is logged in the repository.
   Future<UserEntity?> restoreSession() async {
     final result = await _restoreSessionUseCase();
     final user = result.getOrElse(() => null);

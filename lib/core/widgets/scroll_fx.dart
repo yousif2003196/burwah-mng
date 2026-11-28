@@ -3,28 +3,31 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
-/// حركة مرتبطة بالسكرول (scroll-driven) بدون أي rebuild:
-///  • العنصر الداخل من أسفل الشاشة يظهر تدريجياً (تلاشٍ ناعم + صعود خفيف).
-///  • العنصر الخارج من أعلى الشاشة يخفت ويصغر قليلاً على مسافة طويلة، فلا
-///    يظهر حدّ حاد. الحافتان ثابتتان عند بداية الشاشة ونهايتها، سواء ظهر
-///    الشريطان العلوي والسفلي أم اختفيا.
-///  • تتحدد الحالة من موضع العنصر الفعلي داخل الـ viewport أثناء الرسم، لذلك
-///    تتبع إصبع المستخدم بالضبط وتعمل بنفس الاتجاه عند السكرول للأعلى.
-///
-/// الأداء:
-///  • لا setState ولا AnimationController؛ كل شيء داخل مرحلة الـ paint.
-///  • لا يُعاد رسم إلا العناصر القريبة من الحافتين (تقدير رياضي بسيط).
-///  • الطبقات (opacity/transform) لا تُنشأ إلا للعنصر الواقع فعلاً في الحافة.
-///  • لا تبدأ الحركة قبل أول سكرول حقيقي، فلا تتأثر الشاشة عند فتحها.
-///  • تتعطل تلقائياً عند إيقاف الحركات من إعدادات الجهاز، أو خارج قائمة
-///    رأسية، أو في القوائم المعكوسة.
+/// Scroll-driven motion with no rebuilds:
+/// • An item entering from the bottom of the screen fades in and rises
+/// slightly.
+/// • An item leaving at the top fades and shrinks slightly over a long distance
+/// so there's no hard edge. Both edges are fixed at the start and end of the
+/// viewport, whether or not the top and bottom bars are shown.
+/// • The state comes from the item's actual position in the viewport during
+/// paint, so it tracks the finger exactly and works the same when scrolling up.
+/// Performance:
+/// • No setState and no AnimationController; everything happens in the paint
+/// phase.
+/// • Only items near the two edges are repainted (a simple estimate).
+/// • Layers (opacity/transform) are only created for an item actually at an
+/// edge.
+/// • Nothing moves before the first real scroll, so opening a screen isn't
+/// affected.
+/// • Disabled automatically when animations are turned off in the device
+/// settings, outside a vertical list, or in reversed lists.
 class ScrollFx extends SingleChildRenderObjectWidget {
   const ScrollFx({super.key, super.child, this.enabled = true});
 
   final bool enabled;
 
-  /// أقرب قائمة رأسية قابلة للسكرول فعلاً (نتجاوز القوائم المعطّلة
-  /// `NeverScrollableScrollPhysics` المتداخلة داخل صفحة قابلة للسكرول).
+  /// The nearest vertical list that can actually scroll (skips nested
+  /// `NeverScrollableScrollPhysics` lists inside a scrollable page).
   static ScrollableState? _find(BuildContext context) {
     var s = Scrollable.maybeOf(context, axis: Axis.vertical);
     while (s != null && s.widget.physics is NeverScrollableScrollPhysics) {
@@ -53,7 +56,7 @@ class ScrollFx extends SingleChildRenderObjectWidget {
   }
 }
 
-/// يلفّ كل عناصر قائمة بـ [ScrollFx] (للاستخدام اليدوي).
+/// Wraps every list item in [ScrollFx] (for manual use).
 List<Widget> scrollFxAll(Iterable<Widget> children) =>
     [for (final c in children) ScrollFx(child: c)];
 
@@ -66,13 +69,15 @@ class _RenderScrollFx extends RenderProxyBox {
     _position = _safePosition(scrollable);
   }
 
-  // لكل ScrollPosition: نقطة البداية، وهل بدأ السكرول الفعلي.
+  // Per ScrollPosition: the starting offset, and whether real scrolling has
+  // started.
   static final Expando<double> _origin = Expando<double>('scrollFxOrigin');
   static final Expando<bool> _moved = Expando<bool>('scrollFxMoved');
 
   static const double _armDistance = 1;
   static const double _margin = 64;
-  // ارتفاع منطقة الدخول عند الحافة السفلية، ومنطقة الخروج عند الحافة العلوية.
+  // Height of the entry zone at the bottom edge and the exit zone at the top
+  // edge.
   static const double _zone = 150;
   static const double _exitZone = 150;
 
@@ -85,7 +90,8 @@ class _RenderScrollFx extends RenderProxyBox {
   double _viewport = 0;
   bool _fxActive = true;
   Matrix4? _matrix;
-  // هل ظهر هذا العنصر بالفعل على الشاشة (فلا يُخفَّت وهو معروض)؟
+  // Whether this item has already been shown on screen (so it's never faded
+  // while visible).
   bool? _entered;
 
   static ScrollPosition? _safePosition(ScrollableState? s) {
@@ -138,8 +144,8 @@ class _RenderScrollFx extends RenderProxyBox {
     return false;
   }
 
-  // من غير طبقة منفصلة لكل كارت: التأثير بقى تحريك وتصغير على الـ canvas بس
-  // (من غير شفافية)، فمفيش saveLayer ولا طبقات زيادة وإنت بتسحب.
+  // No separate layer per card: the effect is only translate and scale on the
+  // canvas (no opacity), so dragging creates no saveLayer or extra layers.
   @override
   bool get alwaysNeedsCompositing => false;
 
@@ -155,8 +161,9 @@ class _RenderScrollFx extends RenderProxyBox {
     super.detach();
   }
 
-  // أثناء السكرول: نقدّر موضع العنصر الجديد من آخر موضع مقيس، ولا نعيد الرسم
-  // إلا إذا كان قريباً من إحدى الحافتين (أو كان عليه تأثير يجب أن يزول).
+  // While scrolling, estimate the item's new position from the last measured
+  // one, and repaint only when it is near an edge (or has an effect that must
+  // be cleared).
   void _onScroll() {
     if (!attached || !hasSize) return;
     final pos = _position;
@@ -172,7 +179,8 @@ class _RenderScrollFx extends RenderProxyBox {
       return;
     }
     final y = lastY - (pos.pixels - _lastPixels);
-    // الحافتان ثابتتان عند بداية الـ viewport ونهايته (لا تتأثران بالشريطين).
+    // The edges are fixed at the start and end of the viewport (the bars don't
+    // affect them).
     final nearEnter =
         y > _viewport - _zone - _margin && y < _viewport + _margin;
     final nearExit = y < _exitZone + _margin && y > -size.height - _margin;
@@ -228,8 +236,9 @@ class _RenderScrollFx extends RenderProxyBox {
     _lastPixels = pos.pixels;
     _viewport = vp;
 
-    // أول قياس: العنصر المعروض أصلاً يُعدّ «ظاهراً» فلا يُخفَّت أبداً؛ أما
-    // العنصر الذي يأتي من تحت الحافة فيُعاد تشغيل دخوله كل مرة يخرج فيها.
+    // First measurement: an item already on screen counts as shown and is never
+    // faded; an item coming from below the edge replays its entry every time it
+    // leaves.
     if (y > vp) {
       _entered = false;
     } else {
@@ -242,7 +251,7 @@ class _RenderScrollFx extends RenderProxyBox {
       return;
     }
 
-    // دخول: تلاشٍ ناعم مع صعود خفيف على مسافة _zone فوق الحافة السفلية.
+    // Entry: a soft fade with a slight rise over _zone above the bottom edge.
     var enter = 1.0;
     if (_entered != true) {
       final t = ((vp - y) / _zone).clamp(0.0, 1.0);
@@ -250,11 +259,12 @@ class _RenderScrollFx extends RenderProxyBox {
       enter = t;
     }
 
-    // خروج: يُقاس بمركز العنصر على مسافة طويلة من الحافة العلوية، فلا ينقطع
-    // العنصر فجأة عند عبوره الحافة.
+    // Exit: measured from the item's center over a long distance from the top
+    // edge, so the item doesn't cut off abruptly when crossing it.
     final cy = y + h / 2;
-    // عند أول القائمة لا يُخفَّت شيء: التأثير يتدرّج مع المسافة المقطوعة فقط،
-    // فلا يظهر أول عنصر باهتاً وهو في مكانه الطبيعي.
+    // Nothing is faded at the top of the list: the effect scales with the
+    // distance scrolled, so the first item never looks dim in its natural
+    // place.
     final travelled =
         ((pos.pixels - pos.minScrollExtent) / 90).clamp(0.0, 1.0);
     final out = ((_exitZone - cy) / (_exitZone + h / 2 + 20)).clamp(0.0, 1.0) *
@@ -271,15 +281,16 @@ class _RenderScrollFx extends RenderProxyBox {
       context.paintChild(c, offset);
       return;
     }
-    // الشفافية اتشالت (كانت أغلى حاجة في الرسم)؛ الدخول/الخروج بالتحريك والتصغير.
+    // Opacity was removed (it was the most expensive part of painting); entry
+    // and exit use translate and scale only.
     if (alpha <= 0.001 && enter <= 0.001) {
-      // لسه تحت الحافة خالص: يترسم عادي من غير تأثير.
+      // Still fully below the edge: paint normally with no effect.
       _fxActive = false;
       context.paintChild(c, offset);
       return;
     }
 
-    // المفصلة: أعلى العنصر للدخول، أسفله للخروج.
+    // Pivot: the item's top for entry, its bottom for exit.
     final pivotY = out > (1 - enter) ? h : 0.0;
     final m = Matrix4.identity()
       ..translateByDouble(w / 2, pivotY + dy, 0, 1)
@@ -296,7 +307,7 @@ class _RenderScrollFx extends RenderProxyBox {
   }
 }
 
-/// يلفّ `itemBuilder` لقائمة بـ [ScrollFx] لكل عنصر.
+/// Wraps a list `itemBuilder` so each item gets [ScrollFx].
 IndexedWidgetBuilder scrollFxItems(IndexedWidgetBuilder builder) =>
     (BuildContext context, int index) =>
         ScrollFx(child: builder(context, index));

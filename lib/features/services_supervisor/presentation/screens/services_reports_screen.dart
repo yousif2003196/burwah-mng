@@ -11,7 +11,8 @@ import 'package:barwah_app/core/widgets/motion_icon.dart';
 
 enum _Period { today, week, month, all, custom }
 
-/// أرقام تقارير مشرف الخدمات كما يحسبها السيرفر من سجله الرقابي وطلبات الخدمات.
+/// Services supervisor report figures as the server computes them from its
+/// oversight log and the service requests.
 class ServicesReportMetrics {
   final int reviewed;
   final int approved;
@@ -117,7 +118,7 @@ class ServicesReportLog {
         title: '${j['title'] ?? ''}',
         reason: '${j['reason'] ?? ''}',
         supervisor: '${j['supervisorName'] ?? ''}',
-        // تواريخ السيرفر UTC من غير "Z".
+        // Server dates are UTC without a "Z".
         at: DateTime.tryParse(() {
               final t = '${j['at'] ?? ''}'.trim();
               return t.isEmpty || t.endsWith('Z') || RegExp(r'[+-]\d\d:?\d\d$').hasMatch(t) ? t : '${t}Z';

@@ -13,11 +13,11 @@ class HeadSupervisorDraft {
   final bool reviewAds;
   final bool hideAds;
 
-  /// نطاق الإشراف.
+  /// Supervision area.
   final String governorate;
   final String city;
 
-  /// كلمة مرور دخول المشرف التي يحددها رئيس المشرفين.
+  /// The supervisor's sign-in password set by the head of supervisors.
   final String password;
 
   const HeadSupervisorDraft({
@@ -41,8 +41,9 @@ class HeadSupervisorAddSupervisorSheet extends StatefulWidget {
       _HeadSupervisorAddSupervisorSheetState();
 }
 
-/// نفس سياسة كلمة المرور في السيرفر (Identity): 9 أحرف على الأقل، حرف كبير
-/// وحرف صغير ورمز. يرجع `null` لو مقبولة.
+/// Same password policy as the server (Identity): at least 9 characters, an
+/// uppercase letter, a lowercase letter and a symbol. Returns `null` when
+/// accepted.
 String? supervisorPasswordError(BuildContext context, String value) {
   if (value.length < 9 ||
       !value.contains(RegExp(r'[A-Z]')) ||

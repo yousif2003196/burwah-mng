@@ -3,18 +3,20 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/admin/domain/entities/head_account.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
-import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-/// نموذج إضافة/تعديل رئيس مشرفين. يرجع السجل بعد التحقق من الحقول.
+/// Add/edit form for a head of supervisors. Returns the record after validating
+/// the fields.
 class AdminHeadFormSheet extends StatefulWidget {
   final HeadAccountRecord? initial;
   final String newId;
 
-  /// رؤساء المشرفين الآخرون (للتحقق من تكرار البريد وتنبيه تشابه القطاعات).
+  /// The other heads of supervisors (to check duplicate emails and warn about
+  /// overlapping sectors).
   final List<HeadAccountRecord> otherHeads;
 
-  /// بريدات مستخدمة في حسابات أخرى (مشرفون تنفيذيون...).
+  /// Emails used by other accounts (executive supervisors...).
   final Set<String> otherEmails;
 
   const AdminHeadFormSheet({
@@ -76,7 +78,7 @@ class _AdminHeadFormSheetState extends State<AdminHeadFormSheet> {
     super.dispose();
   }
 
-  /// أرقام الهاتف المقبولة: 8 إلى 15 رقمًا مع السماح بـ + والمسافات والشرطة.
+  /// Accepted phone numbers: 8 to 15 digits, allowing +, spaces and dashes.
   static bool _validPhone(String value) {
     if (value.isEmpty) return true;
     if (!RegExp(r'^[+0-9\s\-()]+$').hasMatch(value)) return false;
@@ -84,7 +86,7 @@ class _AdminHeadFormSheetState extends State<AdminHeadFormSheet> {
     return digits >= 8 && digits <= 15;
   }
 
-  /// أرقام الهاتف العربية (٠١٢) تتحول إلى إنجليزية.
+  /// Arabic-Indic digits are converted to Western digits.
   static String _westernDigits(String input) {
     const arabic = '٠١٢٣٤٥٦٧٨٩';
     final buffer = StringBuffer();
@@ -152,7 +154,7 @@ class _AdminHeadFormSheetState extends State<AdminHeadFormSheet> {
     );
   }
 
-  /// رؤساء نشطون آخرون يشاركون أحد الأقسام المختارة (تنبيه فقط).
+  /// Other active heads sharing one of the chosen sections (a warning only).
   List<String> get _overlaps {
     final result = <String>[];
     for (final head in widget.otherHeads) {

@@ -3,19 +3,16 @@ import 'package:flutter/services.dart';
 
 import 'package:barwah_app/core/theme/app_colors.dart';
 
-/// إطار الشريط العلوي العائم: نفس لغة الشريط السفلي (حواف دائرية، حدّ رفيع،
-/// ظل ناعم، وهوامش جانبية) مع احترام الـ status bar.
-///
-/// الارتفاع الكلي الذي يحتله = الارتفاع الذي يعطيه الأب (مثلاً
-/// `kToolbarHeight + topInset`)، والسطح العائم يأخذ ما تبقّى بعد الهوامش.
+/// Frame of the floating top bar, matching the bottom bar (rounded corners,
+/// hairline border, soft shadow, side margins) while respecting the status bar.
+/// Its total height is what the parent gives it (e.g. `kToolbarHeight +
+/// topInset`); the floating surface takes what's left after the margins.
 class FloatingBarFrame extends StatelessWidget {
   final Widget child;
   final double radius;
 
-  /// الفراغ فوق وتحت السطح العائم.
   static const double verticalGap = 4;
 
-  /// الهامش الجانبي (نفس هامش الشريط السفلي).
   static const double horizontalGap = 12;
 
   const FloatingBarFrame({super.key, required this.child, this.radius = 24});

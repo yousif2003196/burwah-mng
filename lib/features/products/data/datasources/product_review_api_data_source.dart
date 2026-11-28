@@ -7,15 +7,14 @@ import 'package:barwah_app/features/products/data/datasources/product_review_dat
 import 'package:barwah_app/features/products/data/models/product_review_model.dart';
 import 'package:barwah_app/features/products/domain/entities/product_review.dart';
 
-/// مصدر بيانات مراجعة الإعلانات من واجهة Berwah (قسم SupervisorForAd).
-///
+/// Ads review data source from the Berwah API (SupervisorForAd section).
 /// - GET  api/SupervisorForAd/ads?status=Pending|Approved|Rejected|Suspended
-/// - GET  api/SupervisorForAd/ad/{id} (التفاصيل الكاملة: المواصفات والكمية)
-/// - POST api/SupervisorForAd/reject/{id} و hide/{id} (السبب يصل لصاحب الإعلان)
-/// - POST api/SupervisorForAd/update-ad-status/{id} بجسم { "status": n }
-///
-/// الحالات: 0 معلّق، 1 معتمد، 2 مرفوض، 3 موقوف.
-/// تعديل الإعلان يبقى محليًا حتى يرجّع الباك إند معرّف التصنيف.
+/// - GET  api/SupervisorForAd/ad/{id} (full details: specs and quantity)
+/// - POST api/SupervisorForAd/reject/{id} and hide/{id} (the reason reaches the
+/// ad owner)
+/// - POST api/SupervisorForAd/update-ad-status/{id} with body { "status": n }
+/// Statuses: 0 pending, 1 approved, 2 rejected, 3 suspended. Editing an ad
+/// stays local until the backend returns the category id.
 class ProductReviewApiDataSource implements ProductReviewDataSource {
   ProductReviewApiDataSource({
     required this.apiConsumer,
@@ -30,10 +29,11 @@ class ProductReviewApiDataSource implements ProductReviewDataSource {
   final Map<String, ProductReviewModel> _cache = {};
   final Map<String, ({int category, int sub})> _categoryIds = {};
 
-  /// عدد الصفحات المحمّلة لكل حالة (تحميل المزيد بيزوّدها).
+  /// Pages loaded per status ("load more" increases it).
   final Map<String, int> _pages = {};
 
-  /// الحالة اللي آخر صفحة فيها كانت كاملة (يعني فيه أقدم منها على السيرفر).
+  /// Statuses whose last page was full (meaning older items exist on the
+  /// server).
   final Map<String, bool> _hasMore = {};
 
   static String _statusKey(ProductReviewStatus status) => switch (status) {
@@ -45,7 +45,7 @@ class ProductReviewApiDataSource implements ProductReviewDataSource {
 
   bool hasMore(ProductReviewStatus status) => _hasMore[_statusKey(status)] ?? false;
 
-  /// يزوّد صفحة للحالة دي؛ القائمة الجديدة بتيجي مع التحديث الجاي.
+  /// Adds a page for this status; the new list arrives with the next refresh.
   void addPage(ProductReviewStatus status) {
     final key = _statusKey(status);
     _pages[key] = (_pages[key] ?? 1) + 1;
@@ -104,7 +104,8 @@ class ProductReviewApiDataSource implements ProductReviewDataSource {
     if (data is! Map<String, dynamic>) {
       throw const FormatException('ad/{id}: data must be an object.');
     }
-    // ما لا يرجع في رد التفاصيل (التصنيف ووقت الإرسال) يُؤخذ من نسخة القائمة.
+    // Whatever the details response lacks (category and submission time) comes
+    // from the list copy.
     final review = _fromJson(data, fallback: _cache[id]);
     _cache[review.id] = review;
     if (data['categoryId'] is num) {
@@ -136,7 +137,8 @@ class ProductReviewApiDataSource implements ProductReviewDataSource {
       var ids = _categoryIds[review.id];
       final newCategory = review.categoryId;
       if (ids != null && newCategory != null && newCategory != ids.category) {
-        // تغيّر التصنيف: نختار أول تصنيف فرعي له حتى يبقى الإعلان متسقًا.
+        // Category changed: pick its first subcategory so the ad stays
+        // consistent.
         final sub = await categories?.firstSubCategoryId(newCategory);
         ids = (category: newCategory, sub: sub ?? 0);
       }
@@ -169,7 +171,7 @@ class ProductReviewApiDataSource implements ProductReviewDataSource {
     return review;
   }
 
-  /// "١٬٥٠٠ ج.م" أو "EGP 1,500.50" → 1500.5
+  /// Parses an Arabic- or English-formatted price ("EGP 1,500.50" → 1500.5).
   static double? _parsePrice(String text) {
     const arabic = '٠١٢٣٤٥٦٧٨٩';
     final buffer = StringBuffer();
@@ -393,7 +395,8 @@ class ProductReviewApiDataSource implements ProductReviewDataSource {
   }
 }
 
-/// رفض من السيرفر برسالته العربية (مثلًا "صلاحية المراجعة موقوفة من رئيس المشرفين").
+/// A server rejection with its Arabic message (e.g. "review permission
+/// suspended by the head of supervisors").
 class ProductReviewApiFailure implements Exception {
   const ProductReviewApiFailure(this.message);
   final String message;

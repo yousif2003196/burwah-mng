@@ -19,7 +19,7 @@ class MerchantsLoaded extends MerchantsState {
   final List<MerchantEntity> filteredMerchants;
   final MerchantStatus? activeStatusFilter;
   final String searchQuery;
-  final int selectedFilterIndex; // 0: الكل, 1: نشط وموثق, 2: قيد التدقيق, 3: تحديث بيانات, 4: معلق مؤقتاً
+  final int selectedFilterIndex; // 0: all, 1: active and verified, 2: under audit, 3: data update, 4: temporarily suspended
 
   const MerchantsLoaded({
     required this.stats,

@@ -4,7 +4,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:barwah_app/features/auth/data/models/session_user_model.dart';
 
-/// بيانات حساب الجلسة الحالية غير الحساسة (بدون توكنات) في SharedPreferences.
+/// Non-sensitive data of the current session account (no tokens), kept in
+/// SharedPreferences.
 class SessionUserStore {
   static const _key = 'auth_session_user_v1';
 
@@ -14,7 +15,6 @@ class SessionUserStore {
     if (!ok) throw StateError('Could not save the session user.');
   }
 
-  /// يرجع null لو لا توجد جلسة محفوظة.
   Future<SessionUserModel?> load() async {
     final prefs = await SharedPreferences.getInstance();
     final encoded = prefs.getString(_key);

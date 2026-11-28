@@ -37,7 +37,8 @@ class RealtimeChatMessage {
   final DateTime createdAt;
 }
 
-/// اتصال SignalR واحد بالباك إند (`/notificationHub`) طول ما المشرف مسجل دخول.
+/// One SignalR connection to the backend (`/notificationHub`) while a
+/// supervisor is signed in.
 class RealtimeHub {
   RealtimeHub._();
   static final RealtimeHub instance = RealtimeHub._();
@@ -50,7 +51,8 @@ class RealtimeHub {
   final _notifications = StreamController<RealtimeNotification>.broadcast();
   final _chats = StreamController<RealtimeChatMessage>.broadcast();
 
-  /// عدد الإشعارات الجديدة اللي وصلت لايف ولسه مفتحتش شاشة الإشعارات.
+  /// New notifications received live since the notifications screen was last
+  /// opened.
   final ValueNotifier<int> unread = ValueNotifier<int>(0);
 
   Stream<RealtimeNotification> get notifications => _notifications.stream;

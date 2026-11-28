@@ -5,7 +5,7 @@ import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_account.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/market_branch.dart';
 
-/// فروع سوق برواح من السيرفر (`api/BrowahBranches`).
+/// Berwah market branches from the server (`api/BrowahBranches`).
 class MarketBranchesApiDataSource {
   MarketBranchesApiDataSource({required this.apiConsumer});
 
@@ -38,7 +38,7 @@ class MarketBranchesApiDataSource {
     ];
   }
 
-  /// ينشئ الفرع وحساب التاجر الجديد الخاص به.
+  /// Creates the branch and its new merchant account.
   Future<void> createBranch(MarketBranchDraft draft) => _send(() => apiConsumer.post<Object>(
         ApiEndpoints.marketBranches,
         data: {
@@ -52,13 +52,12 @@ class MarketBranchesApiDataSource {
         () => apiConsumer.put<Object>(ApiEndpoints.marketBranch(id), data: _fields(draft)),
       );
 
-  /// يرفع طلب الحذف للأدمن؛ الفرع يبقى كما هو حتى يعتمده.
+  /// Sends the deletion request to the admin; the branch stays as is until
+  /// approved.
   Future<void> requestDeletion(int id, {String? reason}) => _send(() => apiConsumer.post<Object>(
         ApiEndpoints.marketBranchDeleteRequest(id),
         data: {'note': reason},
       ));
-
-  // ── الأدمن ──
 
   Future<List<MarketBranchDeletionRequest>> getDeletionRequests() async {
     final rows = await _getList(ApiEndpoints.marketBranchDeletionRequests);
@@ -86,7 +85,7 @@ class MarketBranchesApiDataSource {
         ),
       );
 
-  /// محافظات ومدن مصر بأرقامها (تُحمَّل مرة واحدة).
+  /// Egypt governorates and cities with their ids (loaded once).
   Future<List<EgyptGovernorate>> getPlaces() async {
     final cached = _places;
     if (cached != null) return cached;
@@ -125,7 +124,8 @@ class MarketBranchesApiDataSource {
     return [for (final row in data.whereType<Map>()) Map<String, dynamic>.from(row)];
   }
 
-  /// رسالة السيرفر (`message` أو أول خطأ تحقق) تُرمى كـ [HeadSupervisorApiRejection].
+  /// The server message (`message` or the first validation error) is thrown as
+  /// [HeadSupervisorApiRejection].
   Future<Response<Object>> _send(Future<Response<Object>> Function() call) async {
     try {
       return await call();

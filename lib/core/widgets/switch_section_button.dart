@@ -4,7 +4,8 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 
-/// زر "تبديل القسم" في الشريط العلوي للأقسام؛ يظهر لحساب الأدمن فقط.
+/// The "switch section" button in a section's top bar; shown for the admin
+/// account only.
 class SwitchSectionButton extends StatelessWidget {
   const SwitchSectionButton({super.key, required this.onPressed});
 

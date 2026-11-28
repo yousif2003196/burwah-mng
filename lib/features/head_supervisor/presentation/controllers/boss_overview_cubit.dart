@@ -9,18 +9,19 @@ import 'package:barwah_app/features/head_supervisor/domain/usecases/get_service_
 import 'package:barwah_app/features/head_supervisor/domain/usecases/get_used_complaint_escalations_usecase.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/controllers/boss_load_state.dart';
 
-/// مصدر عنصر ينتظر قرار رئيس المشرفين.
+/// Source of an item awaiting the head of supervisors' decision.
 enum BossDecisionKind {
   serviceRequest,
   provider,
   usedComplaint,
   merchantComplaint,
 
-  /// تصعيد من مشرف المنتجات الجديدة / التجار / شكاوى الخدمات.
+  /// An escalation from the new products / merchants / services complaints
+  /// supervisors.
   supervisorEscalation,
 }
 
-/// عنصر واحد في "يحتاج قرارك الآن".
+/// One item in "needs your decision now".
 class BossDecisionItem {
   final BossDecisionKind kind;
   final int id;
@@ -37,14 +38,14 @@ class BossDecisionItem {
   });
 }
 
-/// مؤشرات "نظرة عامة" اللي محتاجة قرار رئيس المشرفين.
+/// "Overview" indicators that need the head of supervisors' decision.
 class BossOverviewSnapshot {
-  /// كل اللي مستني قراره: التصعيدات + الشكاوى المفتوحة.
+  /// Everything awaiting their decision: escalations + open complaints.
   final int pendingDecisions;
   final int openComplaints;
   final List<BossDecisionItem> latestItems;
 
-  /// مصادر فشل تحميلها (الباقي ظاهر عادي).
+  /// Sources that failed to load (the rest are shown normally).
   final int failedSources;
 
   const BossOverviewSnapshot({
@@ -57,8 +58,9 @@ class BossOverviewSnapshot {
 
 typedef BossOverviewState = BossLoadState<BossOverviewSnapshot>;
 
-/// يجمع كل اللي مستني قرار رئيس المشرفين من الأقسام:
-/// طلبات خدمات مشبوهة، مقدمي خدمات مرفوعين، شكاوى مستعمل مصعّدة، وشكاوى مفتوحة.
+/// Collects everything awaiting the head of supervisors' decision across
+/// departments: suspicious service requests, raised service providers,
+/// escalated used-goods complaints, and open complaints.
 class BossOverviewCubit extends Cubit<BossOverviewState> {
   BossOverviewCubit({
     required this.getServiceEscalations,
@@ -75,7 +77,7 @@ class BossOverviewCubit extends Cubit<BossOverviewState> {
   final SupervisorEscalationsApi? escalations;
   int _requestId = 0;
 
-  /// عدد العناصر الظاهرة في اللوحة.
+  /// Number of items shown on the dashboard.
   static const visibleItems = 5;
 
   Future<void> load() async {
@@ -143,7 +145,7 @@ class BossOverviewCubit extends Cubit<BossOverviewState> {
         ...result.getOrElse(() => const <BossDecisionItem>[]),
     ];
     final complaints = results[3].getOrElse(() => const <BossDecisionItem>[]);
-    // الأحدث أولًا؛ العناصر من غير تاريخ تيجي بعد المؤرّخة.
+    // Newest first; items without a date come after dated ones.
     all.sort((a, b) {
       final at = a.createdAt, bt = b.createdAt;
       if (at == null && bt == null) return 0;

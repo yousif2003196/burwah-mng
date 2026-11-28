@@ -15,7 +15,7 @@ class AdQuickReviewLoadFailure extends AdQuickReviewState {
 class AdQuickReviewLoaded extends AdQuickReviewState {
   final ProductReview review;
 
-  /// قرار قيد التنفيذ: أزرار القرار معطلة حتى ينتهي.
+  /// A decision in progress: decision buttons are disabled until it ends.
   final bool busy;
 
   const AdQuickReviewLoaded(this.review, {this.busy = false});

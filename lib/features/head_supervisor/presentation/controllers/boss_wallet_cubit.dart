@@ -7,7 +7,6 @@ import 'package:barwah_app/features/head_supervisor/presentation/controllers/bos
 
 typedef BossWalletState = BossLoadState<BossWallet>;
 
-/// محفظة رئيس المشرفين: الرصيد والسجل + طلب الصرف الفوري.
 class BossWalletCubit extends Cubit<BossWalletState> {
   BossWalletCubit({required this.getWallet, required this.requestPayout})
       : super(const BossLoading());
@@ -27,9 +26,9 @@ class BossWalletCubit extends Cubit<BossWalletState> {
     ));
   }
 
-  /// يرسل طلب الصرف ثم يعيد تحميل المحفظة عند النجاح.
-  ///
-  /// الخادم يتحقق من الحد الأدنى والرصيد، ورسالته العربية تعود كما هي.
+  /// Sends the payout request, then reloads the wallet on success.
+  /// The server checks the minimum and the balance, and its Arabic message is
+  /// returned as is.
   Future<BossActionResult<BossPayoutResult>> payout(
     BossPayoutRequest request,
   ) async {

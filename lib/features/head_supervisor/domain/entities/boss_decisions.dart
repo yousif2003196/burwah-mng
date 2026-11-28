@@ -1,4 +1,4 @@
-/// قيم `actionType` في `requests/{id}/reevaluate`.
+/// `actionType` values for `requests/{id}/reevaluate`.
 enum ReevaluateActionType {
   reassign('reassign'),
   explanation('explanation'),
@@ -8,19 +8,22 @@ enum ReevaluateActionType {
   const ReevaluateActionType(this.apiValue);
 }
 
-/// قيم `resolutionType` في `disputes/{orderId}/resolve` (نزاعات التوصيل).
+/// `resolutionType` values for `disputes/{orderId}/resolve` (delivery
+/// disputes).
 enum DisputeResolutionType {
-  /// الطلب اتسلّم: يتصرف للكابتن نصيبه ويتقفل بلاغ العميل.
+  /// The order was delivered: the captain gets their share and the customer's
+  /// report is closed.
   payCaptain('pay_captain'),
 
-  /// الطلب ما اتسلّمش: الكابتن ما ياخدش، والعميل يسترد اللي دفعه إلكترونيًا.
+  /// The order wasn't delivered: the captain gets nothing and the customer is
+  /// refunded what they paid electronically.
   notDelivered('not_delivered');
 
   final String apiValue;
   const DisputeResolutionType(this.apiValue);
 }
 
-/// قيم `summonTopic` في `summon-chat`.
+/// `summonTopic` values for `summon-chat`.
 enum SummonTopic {
   immediateClarification('immediate_clarification'),
   confrontDocuments('confront_documents'),
@@ -30,7 +33,7 @@ enum SummonTopic {
   const SummonTopic(this.apiValue);
 }
 
-/// قيم `decisionType` في `complaints/{id}/decision`.
+/// `decisionType` values for `complaints/{id}/decision`.
 enum ComplaintDecisionType {
   upholdSupervisor('uphold_supervisor'),
   escalateLegalGm('escalate_legal_gm');
@@ -39,10 +42,9 @@ enum ComplaintDecisionType {
   const ComplaintDecisionType(this.apiValue);
 }
 
-/// أقصى طول لنص التوجيه في إعادة المراجعة (حسب التوثيق).
+/// Maximum length of the directive text in a reevaluation (per the API doc).
 const int reevaluateDirectiveMaxLength = 300;
 
-/// بيانات قرار فك الحظر والتحقيق.
 class UnbanInvestigationRequest {
   final bool unbanAdImmediately;
   final bool openFormalInvestigation;
@@ -59,7 +61,6 @@ class UnbanInvestigationRequest {
   });
 }
 
-/// نتيجة بدء محادثة الاستدعاء.
 class SummonChatResult {
   final String message;
   final String chatSessionId;

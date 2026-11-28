@@ -31,7 +31,8 @@ class BossOperationsState {
   }
 }
 
-/// قائمة العمليات الحرجة والنزاعات + قرارات إعادة المراجعة وحسم النزاع.
+/// The critical operations and disputes list, plus reevaluation and dispute
+/// resolution decisions.
 class BossOperationsCubit extends Cubit<BossOperationsState> {
   BossOperationsCubit({
     required this.getOperations,
@@ -46,7 +47,7 @@ class BossOperationsCubit extends Cubit<BossOperationsState> {
 
   Future<void> load() => _fetch(showLoading: true);
 
-  /// تحديث بدون شاشة تحميل (سحب للتحديث / بعد قرار).
+  /// Refresh without a loading screen (pull-to-refresh / after a decision).
   Future<void> refresh() => _fetch(showLoading: false);
 
   Future<void> changeFilter(BossOperationFilter filter) {

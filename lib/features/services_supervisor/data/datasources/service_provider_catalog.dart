@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:barwah_app/features/services_supervisor/domain/entities/service_provider.dart';
 
-/// قابلة للتعديل: تُستبدل بمقدمي الخدمات الحقيقيين بعد تسجيل الدخول.
+/// Mutable: replaced by the real service providers after sign-in.
 final List<ServiceProvider> serviceProviders = <ServiceProvider>[
   ServiceProvider(
     id: 'PRO-1042',

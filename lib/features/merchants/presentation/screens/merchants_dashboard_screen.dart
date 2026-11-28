@@ -24,7 +24,7 @@ import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/core/auth/auth_session.dart';
-import 'package:barwah_app/features/merchants/presentation/screens/merchant_server_escalations_screen.dart';
+import 'package:barwah_app/features/merchants/presentation/widgets/escalations/merchant_server_escalations_button.dart';
 
 class MerchantsDashboardScreen extends StatefulWidget {
   final bool showAppBar;
@@ -49,7 +49,8 @@ class _MerchantsDashboardScreenState extends State<MerchantsDashboardScreen> {
   final TextEditingController _searchController = TextEditingController();
   Map<String, bool> _suspensionOverrides = const {};
 
-  /// الزرار راكب على الشريط السفلي، وبينزل معاه لما الشريط يستخبى بالسكرول.
+  /// The button sits on the bottom bar and moves down with it when the bar
+  /// hides on scroll.
   bool _barVisible = true;
 
   bool _onUserScroll(UserScrollNotification notification) {
@@ -446,7 +447,8 @@ class _MerchantsDashboardScreenState extends State<MerchantsDashboardScreen> {
 
                     if (AuthSession.isSignedIn) ...[
                       const SizedBox(height: 12),
-                      // 1.1 التصعيدات لرئيس المشرفين (من السيرفر).
+                      // 1.1 Escalations to the head of supervisors (from the
+                      // server).
                       const ScrollFx(child: MerchantServerEscalationsButton()),
                     ],
 
@@ -604,12 +606,14 @@ class _MerchantsDashboardScreenState extends State<MerchantsDashboardScreen> {
                 ),
                 ),
 
-                // زرار [ربط تاجر جديد]: عند بداية الشريط السفلي، فوقه على طول،
-                // وبينزل لتحت لما الشريط يستخبى بالسكرول.
+                // The [link new merchant] button: at the start of the bottom
+                // bar, right above it, and moves down when the bar hides on
+                // scroll.
                 AnimatedPositionedDirectional(
                   duration: const Duration(milliseconds: 260),
                   curve: Curves.easeInOut,
-                  // padding السفلي هنا = ارتفاع الشريط السفلي (extendBody في الـ shell).
+                  // The bottom padding here = the bottom bar height (extendBody
+                  // in the shell).
                   bottom: _barVisible
                       ? MediaQuery.paddingOf(context).bottom + 6
                       : MediaQuery.viewPaddingOf(context).bottom + 16,

@@ -43,7 +43,8 @@ class ServicesActivityLog {
   static const _maxEntries = 500;
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
-  /// بعد تسجيل الدخول السجل بيتقرأ من السيرفر (هو اللي بيسجل كل إجراء باسم المشرف).
+  /// After sign-in the log is read from the server (which records every action
+  /// under the supervisor's name).
   Future<List<ServicesActivityEntry>> getAll() async {
     if (AuthSession.isSignedIn) {
       try {
@@ -55,7 +56,8 @@ class ServicesActivityLog {
     return _local();
   }
 
-  /// `GET api/SupervisorForSR/audit-log`. [mine] = إجراءات المشرف الحالي فقط.
+  /// `GET api/SupervisorForSR/audit-log`. [mine] = the current supervisor's
+  /// actions only.
   static Future<List<ServicesActivityEntry>> fetchRemote({
     bool mine = false,
     int pageSize = 100,
@@ -108,7 +110,8 @@ class ServicesActivityLog {
     required String subject,
     String details = '',
   }) async {
-    // السيرفر بيسجل الإجراء بنفسه بعد نجاحه، فمنسجلوش محليًا تاني.
+    // The server records the action itself after it succeeds, so it isn't
+    // recorded locally again.
     if (AuthSession.isSignedIn) return;
     final all = await _local();
     final entries = [

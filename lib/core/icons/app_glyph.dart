@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/theme/app_colors.dart';
 
-/// أيقونات التطبيق المرسومة (ثنائية اللون بتدرج + لمسة لون) وكل واحدة بحركة
-/// تعبّر عن معناها. تُرسم بـ CustomPaint فقط (بدون ملفات خارجية) وتتبع الثيم.
-///
-/// الربط بين أيقونات Material القديمة وهذه الأشكال في `app_glyph_map.dart`،
-/// والتشغيل/الجدولة (أداء، تبويب ظاهر، تقليل الحركة) في `MotionIcon`.
+/// The app's custom-drawn icons (two-tone gradient plus an accent), each with a
+/// motion that matches its meaning. Drawn with CustomPaint only (no asset
+/// files) and theme-aware.
+/// The mapping from Material icons to these shapes is in `app_glyph_map.dart`;
+/// scheduling (performance, visible tab, reduced motion) is in `MotionIcon`.
 enum AppGlyph {
   wallet,
   shield,
@@ -46,7 +46,8 @@ enum AppGlyph {
   subscription,
 }
 
-/// يرسم [glyph] داخل مربع [size]. [progress] = null يعني الشكل الساكن.
+/// Paints [glyph] inside a [size] square. A null [progress] paints the static
+/// shape.
 class AppGlyphPainter extends CustomPainter {
   AppGlyphPainter({
     required this.glyph,
@@ -156,10 +157,10 @@ class AppGlyphPainter extends CustomPainter {
       old.progress != progress;
 }
 
-/// الفرش المشتركة بين كل الأشكال.
-///
-/// في الوضع الأحادي ([mono]، أيقونة بيضاء فوق خلفية ملونة) يُرسم الشكل بلون
-/// واحد والتفاصيل تُفرَّغ (BlendMode.clear) فتظهر الخلفية من خلالها.
+/// Brushes shared by all shapes.
+/// In [mono] mode (a white icon on a colored background) the shape is drawn in
+/// one color and details are cut out (BlendMode.clear) so the background shows
+/// through.
 class _Pens {
   _Pens({
     required Color base,
@@ -224,15 +225,13 @@ class _Pens {
   final Color ink;
 }
 
-// ───────────────────────── أدوات مساعدة ─────────────────────────
-
 double _seg(double t, double a, double b) => ((t - a) / (b - a)).clamp(0.0, 1.0);
 
-/// 0 → 1 → 0 خلال المقطع.
+/// 0 → 1 → 0 across the segment.
 double _hump(double t, double a, double b) =>
     math.sin(math.pi * _seg(t, a, b));
 
-/// اهتزاز يخفت.
+/// A decaying oscillation.
 double _osc(double u, double cycles) =>
     math.sin(2 * math.pi * cycles * u) * (1 - u);
 
@@ -278,8 +277,6 @@ double _keys(double t, List<List<double>> k) {
 }
 
 double _rad(double deg) => deg * math.pi / 180;
-
-// ───────────────────────── الأشكال ─────────────────────────
 
 void _wallet(Canvas c, _Pens p, double t) {
   final drop = Curves.easeOutCubic.transform(_seg(t, 0, 0.6));
@@ -886,7 +883,6 @@ void _subscription(Canvas c, _Pens p, double t) {
   final spin = _rad(90) * Curves.easeInOut.transform(_seg(t, 0.05, 0.85));
   c.drawRRect(_rr(4, 10, 52, 38, 7), p.main);
   c.drawRRect(_rr(4, 10, 52, 10, 5), p.tint);
-  // الترس.
   _xf(c, const Offset(40, 33), () {
     c.drawCircle(const Offset(40, 33), 9, p.tint2);
     for (var i = 0; i < 8; i++) {
@@ -899,7 +895,6 @@ void _subscription(Canvas c, _Pens p, double t) {
     }
     c.drawCircle(const Offset(40, 33), 3.5, p.white);
   }, rot: spin);
-  // العملة (تنقلب).
   final flip = math.cos(2 * math.pi * _seg(t, 0, 0.8)).abs().clamp(0.2, 1.0);
   _xf(c, const Offset(22, 44), () {
     c.drawCircle(const Offset(22, 44), 13, p.acc);
@@ -910,7 +905,6 @@ void _subscription(Canvas c, _Pens p, double t) {
   }, sx: flip);
 }
 
-/// ويدجت مساعد يرسم الشكل بحجم محدد.
 class AppGlyphView extends StatelessWidget {
   const AppGlyphView({
     super.key,
@@ -923,7 +917,6 @@ class AppGlyphView extends StatelessWidget {
   final AppGlyph glyph;
   final double size;
 
-  /// اللون الأساسي (الافتراضي أزرق الهوية).
   final Color? color;
   final Animation<double>? progress;
 

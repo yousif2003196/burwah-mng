@@ -4,10 +4,10 @@ import 'package:barwah_app/features/head_supervisor/data/models/boss_json.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_escalation.dart';
 import 'package:barwah_app/features/services_supervisor/data/datasources/services_request_api_data_source.dart';
 
-/// التصعيدات التي ترفعها أقسام أخرى لرئيس المشرفين:
-/// - طلبات خدمات مشبوهة (`SupervisorForSR` بحالة escalated)
-/// - مزودون (`SupervisorForSR/provider-escalations`)
-/// - شكاوى مستعمل (`SupervisorUsed/complaint-escalations`)
+/// Escalations raised to the head of supervisors by other departments:
+/// - suspicious service requests (`SupervisorForSR` with status escalated)
+/// - providers (`SupervisorForSR/provider-escalations`)
+/// - used-goods complaints (`SupervisorUsed/complaint-escalations`)
 class HeadEscalationsRemoteDataSource {
   HeadEscalationsRemoteDataSource({
     required this.apiConsumer,

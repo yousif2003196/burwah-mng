@@ -1,4 +1,5 @@
-/// تقرير أداء مشرف الإعلانات لفترة (اليوم / الأسبوع / الشهر / الكل / مخصص).
+/// Ads supervisor performance report for a period (today / week / month / all /
+/// custom).
 class ProductReport {
   const ProductReport({
     required this.reviewed,
@@ -26,22 +27,25 @@ class ProductReport {
   final double approvalRate;
   final double rejectionRate;
 
-  /// متوسط وقت المراجعة بالدقائق (null لو مفيش قرارات في الفترة).
+  /// Average review time in minutes (null when there are no decisions in the
+  /// period).
   final double? averageMinutes;
 
-  /// متوسط وقت مراجعة المشرف نفسه (من فتحه للإعلان لحد قراره) وعدد القرارات اللي اتقاست.
+  /// The supervisor's own average review time (from opening the ad to the
+  /// decision) and the number of measured decisions.
   final double? myAverageMinutes;
   final int myMeasuredDecisions;
   final int previousReviewed;
 
-  /// نسبة التغير عن الفترة السابقة (null لو مفيش فترة سابقة للمقارنة).
+  /// Change from the previous period in percent (null when there's no previous
+  /// period to compare).
   final double? changePercent;
   final List<ProductReportCategory> categories;
   final ProductReportPromotions promotions;
   final List<ProductReportLog> logs;
 }
 
-/// توزيع الإعلانات على قسم واحد.
+/// Ads distribution for one category.
 class ProductReportCategory {
   const ProductReportCategory({
     required this.id,
@@ -64,7 +68,7 @@ class ProductReportCategory {
   final double percent;
 }
 
-/// أرقام الترويج (مميز / VIP) في الفترة.
+/// Promotion figures (featured / VIP) for the period.
 class ProductReportPromotions {
   const ProductReportPromotions({
     this.featuredRequests = 0,
@@ -87,7 +91,7 @@ class ProductReportPromotions {
   final int vipLimit;
 }
 
-/// قرار حديث في سجل التقرير.
+/// A recent decision in the report log.
 class ProductReportLog {
   const ProductReportLog({
     required this.adNumber,

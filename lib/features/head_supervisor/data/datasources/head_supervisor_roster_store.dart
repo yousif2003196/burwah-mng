@@ -8,12 +8,12 @@ import 'package:barwah_app/core/theme/app_palette.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/head_supervisor_api_data_source.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_record.dart';
 
-/// قائمة المشرفين.
-///
-/// عند دخول رئيس المشرفين (أو الأدمن) بحساب السيرفر تُقرأ القائمة من
-/// `api/BossOfSupervisor/supervisors` (القسم = دور الحساب)، وتُدمج معها
-/// التفاصيل المحلية التي لا يحفظها السيرفر (سبب التعليق ونطاق السوق). بدون
-/// جلسة سيرفر تعمل القائمة المحلية كما هي.
+/// The supervisors list.
+/// When the head of supervisors (or the admin) signs in with a server account,
+/// the list is read from `api/BossOfSupervisor/supervisors` (department =
+/// account role) and merged with the local details the server doesn't store
+/// (suspension reason and market scope). Without a server session the local
+/// list works as is.
 class HeadSupervisorRosterStore {
   HeadSupervisorRosterStore({HeadSupervisorApiDataSource? api}) : _api = api;
 
@@ -81,13 +81,13 @@ class HeadSupervisorRosterStore {
     final merged = [
       for (final record in server) _merge(record, cached[record.id]),
     ];
-    // نسخة محلية بدون رفع revision حتى لا تتكرر إعادة التحميل.
+    // A local copy without bumping the revision, so the reload doesn't repeat.
     await _writeCache(merged);
     return merged;
   }
 
-  /// القسم والنطاق والتعليق وصلاحيات الإعلانات ونشاط المشرف من السيرفر؛
-  /// تفاصيل طلب الحذف من آخر نسخة محلية.
+  /// Department, scope, suspension, ad permissions and activity come from the
+  /// server; deletion request details from the latest local copy.
   static HeadSupervisorRecord _merge(
     HeadSupervisorRecord server,
     HeadSupervisorRecord? local,

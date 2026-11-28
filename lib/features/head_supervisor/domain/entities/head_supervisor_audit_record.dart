@@ -7,10 +7,10 @@ class HeadSupervisorAuditRecord {
   final String department;
   final DateTime occurredAt;
 
-  /// مفتاح الإجراء في السيرفر (مثل `ad_Approved` أو `used_ad_suspended`).
+  /// The server action key (e.g. `ad_Approved` or `used_ad_suspended`).
   final String actionKey;
 
-  /// رقم العنصر المرتبط (رقم الإعلان في قرارات الإعلانات).
+  /// Id of the linked item (the ad id for ad decisions).
   final int? refId;
 
   const HeadSupervisorAuditRecord({
@@ -25,7 +25,7 @@ class HeadSupervisorAuditRecord {
     this.refId,
   });
 
-  /// قرار على إعلان يقدر رئيس المشرفين يفتحه ويراجعه.
+  /// A decision on an ad the head of supervisors can open and review.
   bool get opensAd =>
       refId != null &&
       (actionKey.startsWith('ad_') || actionKey.startsWith('used_ad_'));

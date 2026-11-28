@@ -1,4 +1,5 @@
-/// كائن `data` في رد تسجيل الدخول، ويُحفظ بنفس الشكل لاستعادة الجلسة.
+/// The `data` object of the sign-in response, saved in the same shape to
+/// restore the session.
 class SessionUserModel {
   const SessionUserModel({
     required this.userId,
@@ -12,7 +13,7 @@ class SessionUserModel {
   final String email;
   final String name;
 
-  /// دور الباك إند كما وصل (مثل `SupervisorForAd`).
+  /// The backend role as received (e.g. `SupervisorForAd`).
   final String role;
   final DateTime? lastLogin;
 

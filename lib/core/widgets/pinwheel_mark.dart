@@ -5,11 +5,12 @@ import 'package:flutter/scheduler.dart';
 
 import 'package:barwah_app/core/theme/app_colors.dart';
 
-/// مروحة برواح: تدور باستمرار وتتطاير من أطراف ريشها قطع صغيرة ملوّنة.
-///
-/// الأداء: Ticker واحد فقط؛ كل إطار يحرّك زاوية الصورة (Transform) ويرسم
-/// الجسيمات في CustomPaint واحد معزول بـ RepaintBoundary، بحد أقصى 170 جسيماً.
-/// تتوقف الحركة كلياً عند إيقاف الحركات من إعدادات الجهاز.
+/// The Berwah pinwheel: spins continuously and throws small colored particles
+/// from its blade tips.
+/// Performance: a single Ticker; each frame rotates the image (Transform) and
+/// paints the particles in one CustomPaint isolated by a RepaintBoundary, with
+/// at most 170 particles. All motion stops when animations are disabled in the
+/// device settings.
 class PinwheelMark extends StatefulWidget {
   const PinwheelMark({
     super.key,
@@ -20,19 +21,18 @@ class PinwheelMark extends StatefulWidget {
     this.particleSize = 1,
   });
 
-  /// عرض/ارتفاع صورة المروحة.
   final double size;
 
-  /// يبدأ بدوران سريع جداً ثم يهدأ (للاسبلاش).
+  /// Starts spinning very fast and then settles (for the splash).
   final bool spinUp;
 
-  /// دوران أسرع (مثلاً أثناء تحميل تسجيل الدخول).
+  /// Spins faster (e.g. while signing in).
   final bool fast;
 
-  /// مضاعف كثافة القطع المتطايرة.
+  /// Multiplier for the particle emission rate.
   final double rateScale;
 
-  /// مضاعف حجم القطع.
+  /// Multiplier for the particle size.
   final double particleSize;
 
   static const String asset = 'assets/branding/pinwheel.png';
@@ -158,9 +158,9 @@ class _PinwheelSim extends ChangeNotifier {
     omega = spinUp ? 13 : baseOmega;
   }
 
-  static const double baseOmega = 1.05; // راديان/ثانية (≈ 6 ثوانٍ للدورة)
+  static const double baseOmega = 1.05; // radians/second (≈ 6 s per turn)
   static const double fastOmega = 7;
-  // زوايا أطراف الريش الخمس في الصورة (راديان) وألوانها.
+  // Angles (radians) of the five blade tips in the image, and their colors.
   static const List<double> _tipAngle = [-2.136, -0.880, 0.377, 1.634, 2.891];
   static const List<Color> _colors = [
     Color(0xFF1E90FF),
@@ -187,7 +187,7 @@ class _PinwheelSim extends ChangeNotifier {
     if (dt <= 0) return;
     this.dark = dark;
     _clock += dt;
-    // السرعة تقترب من الهدف بسلاسة (أبطأ في بداية الاسبلاش).
+    // Speed eases towards the target (slower at the start of the splash).
     final k = spinUp && _clock < 3 ? 1.6 : 4.0;
     omega += (target - omega) * (1 - math.exp(-k * dt));
     angle += omega * dt;

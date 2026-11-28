@@ -3,10 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/core/icons/app_glyph.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-/// أيقونة "المطرقة" الخاصة بمكتب الأدمن.
-///
-/// أيقونة مرسومة بنفس أسلوب باقي أيقونات التطبيق (AppGlyph)، بيضاء لأنها تُوضع
-/// فوق خلفية ملوّنة. تتحرك بحركة قصيرة ثم تهدأ بنفس قواعد الأداء في MotionIcon.
+/// The admin desk "gavel" icon, drawn in the AppGlyph style. White because it
+/// sits on a colored background; it animates briefly and then rests, following
+/// the MotionIcon performance rules.
 class AdminGavelIcon extends StatelessWidget {
   const AdminGavelIcon({super.key, this.size = 26});
 

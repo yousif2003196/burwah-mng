@@ -20,7 +20,7 @@ class BossWalletTransaction {
   });
 }
 
-/// بيانات المحفظة من `wallet`.
+/// Wallet data from `wallet`.
 class BossWallet {
   final double totalBalance;
   final double availableForWithdrawal;
@@ -39,7 +39,8 @@ class BossWallet {
   });
 }
 
-/// جسم طلب `wallet/payout`: طلب سحب يروح للمشرف المالي للموافقة.
+/// `wallet/payout` request body: a withdrawal request that goes to the finance
+/// supervisor for approval.
 class BossPayoutRequest {
   final double amount;
   final String payoutMethod;
@@ -52,7 +53,6 @@ class BossPayoutRequest {
   });
 }
 
-/// رد طلب الصرف.
 class BossPayoutResult {
   final String message;
   final int transactionId;

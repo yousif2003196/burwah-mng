@@ -6,7 +6,6 @@ import 'package:barwah_app/features/head_supervisor/presentation/controllers/bos
 
 typedef BossProfileState = BossLoadState<BossProfile>;
 
-/// الملف الشخصي والسجل الرقابي لرئيس المشرفين.
 class BossProfileCubit extends Cubit<BossProfileState> {
   BossProfileCubit({required this.getProfile}) : super(const BossLoading());
 

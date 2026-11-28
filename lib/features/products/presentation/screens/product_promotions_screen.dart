@@ -5,13 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/features/products/presentation/screens/promoted_ad_review_screen.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_promoted_ad_review_screen.dart';
-import 'package:intl/intl.dart';
 
-import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/core/widgets/motion.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
-import 'package:barwah_app/core/theme/app_palette.dart';
 import 'package:barwah_app/features/products/data/datasources/product_promotion_api_data_source.dart';
 import 'package:barwah_app/features/products/domain/entities/product_promotion_request.dart';
 import 'package:barwah_app/features/products/domain/entities/product_supervisor_audit_entry.dart';
@@ -19,8 +16,8 @@ import 'package:barwah_app/features/products/domain/repositories/product_supervi
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
-
-enum _PromotionFilter { pending, active, completed, all }
+import 'package:barwah_app/features/products/presentation/widgets/promotions/promotions_parts.dart';
+import 'package:barwah_app/features/products/presentation/widgets/promotions/promotions_promotion_request_card.dart';
 
 class ProductPromotionsScreen extends StatefulWidget {
   final bool isWasalny;
@@ -37,18 +34,15 @@ class ProductPromotionsScreen extends StatefulWidget {
 
 class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
   late List<ProductPromotionRequest> _requests;
-  _PromotionFilter _filter = _PromotionFilter.pending;
+  PromotionsPromotionFilter _filter = PromotionsPromotionFilter.pending;
   bool _isSaving = false;
   bool _isLoading = true;
 
-  // حد إعلانات VIP في بنر الرئيسية (يحدده رئيس المشرفين) وعدد الجاري والمنتظر.
+  // VIP ad limit in the home banner (set by the head of supervisors) plus the
+  // running and waiting counts.
   int? _vipLimit;
   int _vipRunning = 0;
   int _vipWaiting = 0;
-
-  /// الباك إند الحقيقي بعد تسجيل دخول ناجح (مشرف المنتجات الجديدة أو مشرف وصلني؛
-  /// السيرفر يفلتر الطلبات حسب نوع الإعلان: مستعمل / غير مستعمل).
-  bool get _remote => AuthSession.isSignedIn;
 
   @override
   void initState() {
@@ -89,66 +83,21 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
         _vipWaiting = settings.waiting;
       });
     } catch (_) {
-      // الكارت يبقى مخفيًا لو تعذر تحميل الإعداد.
+      // The card stays hidden if the setting can't be loaded.
     }
-  }
-
-  Widget _buildVipLimitCard(bool isArabic) {
-    final limit = _vipLimit;
-    if (!_remote || limit == null) return const SizedBox.shrink();
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(15),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            isArabic
-                ? 'الحد الأقصى لإعلانات VIP في البنر'
-                : 'Maximum VIP ads in the banner',
-            style: TextStyle(
-              color: AppColors.ink,
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            isArabic
-                ? '$_vipRunning معروض + $_vipWaiting منتظر. الإعلان المنتظر تبدأ مدته عند دخول البنر.'
-                : '$_vipRunning shown + $_vipWaiting waiting. A waiting ad\'s days start when it enters the banner.',
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            isArabic
-                ? 'الحد الحالي: $limit (للعرض فقط، يعدّله رئيس المشرفين)'
-                : 'Current limit: $limit (view only, set by the head of supervisors)',
-            style: TextStyle(
-              color: AppColors.ink,
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   List<ProductPromotionRequest> _visibleRequests() {
     final filtered = _requests.where((request) {
       return switch (_filter) {
-        _PromotionFilter.all => true,
-        _PromotionFilter.pending =>
+        PromotionsPromotionFilter.all => true,
+        PromotionsPromotionFilter.pending =>
           request.status == ProductPromotionStatus.pending,
-        _PromotionFilter.active =>
+        PromotionsPromotionFilter.active =>
           request.status == ProductPromotionStatus.active,
-        // الأرشيف: كل طلب اتُّخذ فيه قرار (معتمد أو مرفوض أو موقوف أو منتهي).
-        _PromotionFilter.completed =>
+        // Archive: every request with a decision (approved, rejected, suspended
+        // or ended).
+        PromotionsPromotionFilter.completed =>
           request.status != ProductPromotionStatus.pending,
       };
     }).toList();
@@ -186,12 +135,12 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
-                ScrollFx(child: _buildIntro(l10n)),
+                ScrollFx(child: PromotionsIntro(l10n: l10n, isWasalny: widget.isWasalny)),
                 const SizedBox(height: 12),
                 ScrollFx(child: Row(
                   children: [
                     Expanded(
-                      child: _SummaryCard(
+                      child: PromotionsSummaryCard(
                         label: l10n.productPromotionPending,
                         value: pendingCount.toString(),
                         icon: Icons.pending_actions_outlined,
@@ -200,7 +149,7 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: _SummaryCard(
+                      child: PromotionsSummaryCard(
                         label: l10n.productPromotionActive,
                         value: activeCount.toString(),
                         icon: Icons.bolt_rounded,
@@ -209,7 +158,7 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
                     ),
                     const SizedBox(width: 8),
                     Expanded(
-                      child: _SummaryCard(
+                      child: PromotionsSummaryCard(
                         label: l10n.productPromotionTotal,
                         value: _requests.length.toString(),
                         icon: Icons.campaign_outlined,
@@ -219,10 +168,10 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
                   ],
                 )),
                 const SizedBox(height: 16),
-                ScrollFx(child: _buildPlanInfo(l10n)),
-                if (_remote && _vipLimit != null) ...[
+                ScrollFx(child: promotionsPlanInfo(l10n)),
+                if (promotionsRemote && _vipLimit != null) ...[
                   const SizedBox(height: 12),
-                  _buildVipLimitCard(isArabic),
+                  PromotionsVipLimitCard(isArabic: isArabic, vipLimit: _vipLimit, vipRunning: _vipRunning, vipWaiting: _vipWaiting),
                 ],
                 const SizedBox(height: 18),
                 Text(
@@ -237,11 +186,11 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
                 SingleChildScrollView(
                   scrollDirection: Axis.horizontal,
                   child: Row(
-                    children: _PromotionFilter.values
+                    children: PromotionsPromotionFilter.values
                         .map((filter) => Padding(
                               padding: const EdgeInsetsDirectional.only(end: 7),
                               child: ChoiceChip(
-                                label: Text(_filterLabel(filter, l10n)),
+                                label: Text(promotionsFilterLabel(filter, l10n)),
                                 selected: _filter == filter,
                                 onSelected: (_) =>
                                     setState(() => _filter = filter),
@@ -269,43 +218,43 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
                     ),
                   ),
                 for (final request in visibleRequests) ...[
-                  _PromotionRequestCard(
+                  PromotionsPromotionRequestCard(
                     request: request,
-                    isArabic: isArabic,
                     isSaving: _isSaving,
-                    l10n: l10n,
-                    onApprove: () => _decide(
-                      request,
-                      ProductPromotionStatus.active,
-                      l10n,
-                    ),
                     canRequestFinanceReview: true,
-                    onShowPaymentStatus: () => _showPaymentStatus(
-                      request,
-                      l10n,
-                      allowApproval: false,
+                    actions: PromotionCardActions(
+                      onApprove: () => _decide(
+                        request,
+                        ProductPromotionStatus.active,
+                        l10n,
+                      ),
+                      onShowPaymentStatus: () => _showPaymentStatus(
+                        request,
+                        l10n,
+                        allowApproval: false,
+                      ),
+                      onReject: () => _reject(request, l10n),
+                      onSuspend: () => promotionsRemote
+                          ? _suspendRemote(request, l10n)
+                          : _decide(
+                              request,
+                              ProductPromotionStatus.suspended,
+                              l10n,
+                            ),
+                      onReactivate: () => _decide(
+                        request,
+                        ProductPromotionStatus.active,
+                        l10n,
+                      ),
+                      onTap: () => _showPromotionDetails(request, l10n),
+                      onOffer: promotionsRemote &&
+                              (request.status == ProductPromotionStatus.pending ||
+                                  request.status == ProductPromotionStatus.active)
+                          ? () => _offerRemote(request, l10n)
+                          : null,
+                      onAnswerCounter: (accept) =>
+                          _answerCounter(request, accept, l10n),
                     ),
-                    onReject: () => _reject(request, l10n),
-                    onSuspend: () => _remote
-                        ? _suspendRemote(request, l10n)
-                        : _decide(
-                            request,
-                            ProductPromotionStatus.suspended,
-                            l10n,
-                          ),
-                    onReactivate: () => _decide(
-                      request,
-                      ProductPromotionStatus.active,
-                      l10n,
-                    ),
-                    onTap: () => _showPromotionDetails(request, l10n),
-                    onOffer: _remote &&
-                            (request.status == ProductPromotionStatus.pending ||
-                                request.status == ProductPromotionStatus.active)
-                        ? () => _offerRemote(request, l10n)
-                        : null,
-                    onAnswerCounter: (accept) =>
-                        _answerCounter(request, accept, l10n),
                   ),
                   const SizedBox(height: 9),
                 ],
@@ -323,97 +272,13 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
     );
   }
 
-  Widget _buildIntro(AppLocalizations l10n) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        gradient: AppColors.blueFill,
-        border: AppColors.blueEdge,
-        boxShadow: AppColors.blueGlow,
-        color: AppColors.primaryDark,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          const CircleAvatar(
-            backgroundColor: AppPalette.overlay22FFFFFF,
-            child: MotionIcon(Icons.workspace_premium_outlined, color: Colors.white),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  widget.isWasalny
-                      ? l10n.wasalnyPromotionTitle
-                      : l10n.productPromotionTitle,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 15,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  widget.isWasalny
-                      ? l10n.wasalnyPromotionSubtitle
-                      : l10n.productPromotionSubtitle,
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontSize: 11,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildPlanInfo(AppLocalizations l10n) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Row(
-        children: [
-          MotionIcon(Icons.info_outline, color: AppColors.infoDark),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              l10n.productPromotionPlanInfo,
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 11,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  String _filterLabel(_PromotionFilter filter, AppLocalizations l10n) =>
-      switch (filter) {
-        _PromotionFilter.all => l10n.productPromotionFilterAll,
-        _PromotionFilter.pending => l10n.productPromotionPending,
-        _PromotionFilter.active => l10n.productPromotionActive,
-        _PromotionFilter.completed =>
-          l10n.localeName.startsWith('ar') ? 'الأرشيف' : 'Archive',
-      };
-
   Future<void> _reject(
     ProductPromotionRequest request,
     AppLocalizations l10n,
   ) async {
     final reason = await showDialog<String>(
       context: context,
-      builder: (_) => _PromotionRejectDialog(l10n: l10n),
+      builder: (_) => PromotionsPromotionRejectDialog(l10n: l10n),
     );
     if (!mounted || reason == null) return;
     await _decide(
@@ -470,7 +335,7 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
                     '${l10n.productDetailsPrice}: ${request.price} ${l10n.productWalletCurrency}'),
                 CountText('${request.durationDays} ${l10n.productPromotionDays}'),
                 const SizedBox(height: 12),
-                if (_remote) ...[
+                if (promotionsRemote) ...[
                   FilledButton.icon(
                     onPressed: () {
                       Navigator.pop(sheetContext);
@@ -516,8 +381,9 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
     await _decideRemote(request, status, l10n, note: note);
   }
 
-  /// تعليق باقة سارية: السبب إجباري، والاسترداد للمحفظة اختياري (يُخصم 20% من
-  /// السعر لكل يوم VIP و10% لكل يوم مميز).
+  /// Suspends an active package: the reason is required and the wallet refund
+  /// is optional (20% of the price is deducted per VIP day and 10% per featured
+  /// day).
   Future<void> _suspendRemote(
     ProductPromotionRequest request,
     AppLocalizations l10n,
@@ -611,7 +477,9 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
     }
   }
 
-  /// عرض مدة وسعر جديدين على العميل (طلب معلّق أو باقة سارية). يرد العميل بالقبول/الرفض/التفاوض خلال 48 ساعة.
+  /// Offers the customer a new duration and price (a pending request or an
+  /// active package). The customer accepts, rejects or negotiates within 48
+  /// hours.
   Future<void> _offerRemote(
     ProductPromotionRequest request,
     AppLocalizations l10n,
@@ -736,7 +604,8 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
     }
   }
 
-  /// قبول/رفض العرض المضاد من العميل. القبول يطبّق المدة والسعر ويُسوّى الفرق من المحفظة.
+  /// Accepts/rejects the customer's counter-offer. Accepting applies the
+  /// duration and price and settles the difference from the wallet.
   Future<void> _answerCounter(
     ProductPromotionRequest request,
     bool accept,
@@ -788,7 +657,8 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
     }
   }
 
-  /// قرار حقيقي على الباك إند: قبول (يبدأ الترويج ويصل إشعار للعميل) أو رفض بسبب.
+  /// A real backend decision: approve (starts the promotion and notifies the
+  /// customer) or reject with a reason.
   Future<void> _decideRemote(
     ProductPromotionRequest request,
     ProductPromotionStatus status,
@@ -822,7 +692,7 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
             actionKey: status == ProductPromotionStatus.active
                 ? 'promotion_approved'
                 : 'promotion_rejected',
-            subject: _title(request, isArabic),
+            subject: promotionsTitle(request, isArabic),
             details: [
               request.adReference,
               '${request.durationDays} ${l10n.productPromotionDays}',
@@ -852,7 +722,8 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(l10n.productAuditSaveError)),
       );
-      // قد يكون الطلب روجع من مشرف آخر: نحدّث القائمة.
+      // The request may have been reviewed by another supervisor: refresh the
+      // list.
       _loadRequests();
     } finally {
       if (mounted) setState(() => _isSaving = false);
@@ -920,7 +791,7 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
                 Text(
                   isPaid
                       ? l10n.productPromotionApproveMessage(
-                          _title(request, l10n.localeName.startsWith('ar')),
+                          promotionsTitle(request, l10n.localeName.startsWith('ar')),
                         )
                       : l10n.productPromotionUnpaidMessage,
                   style: TextStyle(color: AppColors.textSecondary),
@@ -943,496 +814,4 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
     );
   }
 
-  String _title(ProductPromotionRequest request, bool isArabic) =>
-      isArabic ? request.productNameAr : request.productNameEn;
-}
-
-class _PromotionRejectDialog extends StatefulWidget {
-  final AppLocalizations l10n;
-
-  const _PromotionRejectDialog({required this.l10n});
-
-  @override
-  State<_PromotionRejectDialog> createState() => _PromotionRejectDialogState();
-}
-
-class _PromotionRejectDialogState extends State<_PromotionRejectDialog> {
-  final _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = widget.l10n;
-    return AlertDialog(
-      title: Text(l10n.productPromotionRejectTitle),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        maxLines: 3,
-        decoration: InputDecoration(
-          hintText: l10n.productPromotionRejectReasonHint,
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: Text(l10n.productCancelAction),
-        ),
-        FilledButton(
-          onPressed: () {
-            final reason = _controller.text.trim();
-            if (reason.isNotEmpty) Navigator.pop(context, reason);
-          },
-          child: Text(l10n.productPromotionConfirmReject),
-        ),
-      ],
-    );
-  }
-}
-
-class _SummaryCard extends StatelessWidget {
-  final String label;
-  final String value;
-  final IconData icon;
-  final Color tint;
-
-  const _SummaryCard({
-    required this.label,
-    required this.value,
-    required this.icon,
-    required this.tint,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 92,
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          CircleAvatar(
-            radius: 14,
-            backgroundColor: tint,
-            child: MotionIcon(icon, color: AppColors.ink, size: 15),
-          ),
-          const Spacer(),
-          CountText(value,
-              style: TextStyle(
-                  color: AppColors.ink,
-                  fontSize: 17,
-                  fontWeight: FontWeight.bold)),
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: AppColors.textSecondary, fontSize: 9),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PromotionRequestCard extends StatelessWidget {
-  final ProductPromotionRequest request;
-  final bool isArabic;
-  final bool isSaving;
-  final AppLocalizations l10n;
-  final VoidCallback onApprove;
-  final bool canRequestFinanceReview;
-  final VoidCallback onShowPaymentStatus;
-  final VoidCallback onReject;
-  final VoidCallback onSuspend;
-  final VoidCallback onReactivate;
-  final VoidCallback onTap;
-  final VoidCallback? onOffer;
-  final void Function(bool accept)? onAnswerCounter;
-
-  const _PromotionRequestCard({
-    required this.request,
-    required this.isArabic,
-    required this.isSaving,
-    required this.l10n,
-    required this.onApprove,
-    this.canRequestFinanceReview = false,
-    required this.onShowPaymentStatus,
-    required this.onReject,
-    required this.onSuspend,
-    required this.onReactivate,
-    required this.onTap,
-    this.onOffer,
-    this.onAnswerCounter,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final isPending = request.status == ProductPromotionStatus.pending;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(15),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(15),
-          border: Border.all(color: AppColors.cardBorder),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  backgroundColor: AppColors.infoLight,
-                  child: MotionIcon(Icons.campaign_outlined,
-                      color: AppColors.ink),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        isArabic
-                            ? request.productNameAr
-                            : request.productNameEn,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: AppColors.ink,
-                          fontSize: 13,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-                      if (request.adWaiting) ...[
-                        const SizedBox(height: 3),
-                        Text(
-                          isArabic
-                              ? 'منتظر دخول بنر VIP'
-                              : 'Waiting for the VIP banner',
-                          style: TextStyle(
-                            color: AppColors.warningBorder,
-                            fontSize: 11,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                      const SizedBox(height: 3),
-                      FittedBox(fit: BoxFit.scaleDown, alignment: AlignmentDirectional.centerStart, child: CountText(
-                        '${l10n.productSellerLabel} ${isArabic ? request.merchantNameAr : request.merchantNameEn}',
-                        maxLines: 1,
- softWrap: false,
-                        style: TextStyle(
-                            color: AppColors.textSecondary, fontSize: 10),
-                      )),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 5),
-                _StatusBadge(status: request.status, l10n: l10n),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                _DetailBadge(
-                  icon: Icons.tag,
-                  text: request.adReference,
-                ),
-                _DetailBadge(
-                  icon: Icons.workspace_premium_outlined,
-                  text: request.packageKey == 'premium'
-                      ? l10n.productPromotionPremiumPlan
-                      : l10n.productPromotionFeaturedPlan,
-                ),
-                _DetailBadge(
-                  icon: Icons.schedule,
-                  text: '${request.durationDays} ${l10n.productPromotionDays}',
-                ),
-                _DetailBadge(
-                  icon: Icons.payments_outlined,
-                  text: '${request.price} ${l10n.productWalletCurrency}',
-                ),
-                if ((request.paymentNote ?? '').isNotEmpty)
-                  _DetailBadge(
-                    icon: Icons.account_balance_wallet_outlined,
-                    text: request.paymentNote!,
-                  ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            CountText(
-              '${l10n.productPromotionRequestedAt} ${DateFormat('yyyy/MM/dd  HH:mm').format(request.requestedAt)}',
-              textDirection: ui.TextDirection.ltr,
-              textAlign: TextAlign.start,
-              style: TextStyle(color: AppColors.textMuted, fontSize: 10),
-            ),
-            if (request.decisionNote != null) ...[
-              const SizedBox(height: 6),
-              Text(
-                '${l10n.productPromotionDecisionNote}: ${request.decisionNote}',
-                style:
-                    TextStyle(color: AppColors.dangerDark, fontSize: 10),
-              ),
-            ],
-            if (onOffer != null) ...[
-              const SizedBox(height: 10),
-              _OfferStrip(
-                request: request,
-                isArabic: isArabic,
-                isSaving: isSaving,
-                onOffer: onOffer!,
-                onAnswer: onAnswerCounter,
-              ),
-            ],
-            if (isPending && request.financeReviewPending) ...[
-              const SizedBox(height: 12),
-              FilledButton.tonalIcon(
-                onPressed: isSaving ? null : onShowPaymentStatus,
-                icon: const MotionIcon(Icons.hourglass_top, size: 17),
-                label: Text(l10n.productPromotionViewPaymentStatus),
-              ),
-            ] else if (isPending) ...[
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: isSaving ? null : onShowPaymentStatus,
-                icon: const MotionIcon(Icons.payments_outlined, size: 17),
-                label: Text(l10n.productPromotionViewPaymentStatus),
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: isSaving ? null : onReject,
-                      icon: const MotionIcon(Icons.close, size: 17),
-                      label: Text(l10n.productPromotionReject),
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: AppColors.dangerDark,
-                        side: BorderSide(color: AppColors.dangerBorder),
-                      ),
-                    ),
-                  ),
-                  if (request.paymentConfirmedByFinance ||
-                      canRequestFinanceReview) ...[
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: isSaving ? null : onApprove,
-                        icon: const MotionIcon(Icons.check, size: 17),
-                        label: Text(
-                          request.paymentConfirmedByFinance
-                              ? l10n.productPromotionApprove
-                              : l10n.wasalnyPromotionSendToFinance,
-                        ),
-                        style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.primaryDark),
-                      ),
-                    ),
-                  ],
-                ],
-              ),
-            ] else if (request.status == ProductPromotionStatus.active) ...[
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: isSaving ? null : onSuspend,
-                icon: const MotionIcon(Icons.pause_circle_outline, size: 17),
-                label: Text(isArabic ? 'تعليق الترويج' : 'Suspend promotion'),
-              ),
-            ] else ...[
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: isSaving ? null : onReactivate,
-                icon: const MotionIcon(Icons.restart_alt, size: 17),
-                label: Text(isArabic ? 'إعادة التفعيل' : 'Reactivate'),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-/// حالة آخر عرض مدة/سعر + زر إرسال عرض جديد، وقبول/رفض العرض المضاد.
-class _OfferStrip extends StatelessWidget {
-  final ProductPromotionRequest request;
-  final bool isArabic;
-  final bool isSaving;
-  final VoidCallback onOffer;
-  final void Function(bool accept)? onAnswer;
-
-  const _OfferStrip({
-    required this.request,
-    required this.isArabic,
-    required this.isSaving,
-    required this.onOffer,
-    required this.onAnswer,
-  });
-
-  String _price(double v) =>
-      v.truncateToDouble() == v ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
-
-  @override
-  Widget build(BuildContext context) {
-    final offer = request.offer;
-    final expired = offer != null &&
-        offer.isPending &&
-        offer.expiresAt != null &&
-        offer.expiresAt!.isBefore(DateTime.now());
-    final status = expired ? 'Expired' : offer?.status;
-    final counterWaiting =
-        offer != null && offer.fromUser && status == 'Pending';
-
-    String? line;
-    if (offer != null && status != 'Superseded') {
-      final terms =
-          '${offer.days} ${isArabic ? 'يوم' : 'days'} • ${_price(offer.price)} ${isArabic ? 'ج.م' : 'EGP'}';
-      line = switch (status) {
-        'Pending' when offer.fromUser =>
-          isArabic ? 'عرض مضاد من العميل: $terms (الجولة ${offer.round}/3)' : 'Customer counter-offer: $terms (round ${offer.round}/3)',
-        'Pending' => isArabic ? 'عرضك بانتظار رد العميل: $terms' : 'Your offer awaits the customer: $terms',
-        'Accepted' => isArabic ? 'تم الاتفاق: $terms' : 'Agreed: $terms',
-        'Rejected' => isArabic ? 'العرض مرفوض: $terms' : 'Offer rejected: $terms',
-        'Expired' => isArabic ? 'انتهت مهلة العرض (48 ساعة): $terms' : 'Offer expired (48h): $terms',
-        _ => null,
-      };
-    }
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        if (line != null)
-          Container(
-            padding: const EdgeInsets.all(9),
-            margin: const EdgeInsets.only(bottom: 8),
-            decoration: BoxDecoration(
-              color: AppColors.infoLight,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Text(
-              line + ((offer?.note ?? '').isEmpty ? '' : '\n${offer!.note}'),
-              style: TextStyle(color: AppColors.ink, fontSize: 11.5),
-            ),
-          ),
-        if (counterWaiting && onAnswer != null)
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: isSaving ? null : () => onAnswer!(false),
-                  child: Text(isArabic ? 'رفض العرض المضاد' : 'Reject counter'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: FilledButton(
-                  onPressed: isSaving ? null : () => onAnswer!(true),
-                  child: Text(isArabic ? 'قبول العرض المضاد' : 'Accept counter'),
-                ),
-              ),
-            ],
-          ),
-        if (counterWaiting) const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: isSaving ? null : onOffer,
-          icon: const Icon(Icons.edit_calendar_outlined, size: 17),
-          label: Text(
-            offer != null && status == 'Pending' && !offer.fromUser
-                ? (isArabic ? 'تعديل العرض' : 'Change offer')
-                : (isArabic ? 'تعديل المدة والسعر' : 'Edit duration & price'),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _StatusBadge extends StatelessWidget {
-  final ProductPromotionStatus status;
-  final AppLocalizations l10n;
-
-  const _StatusBadge({required this.status, required this.l10n});
-
-  @override
-  Widget build(BuildContext context) {
-    final (label, color, background) = switch (status) {
-      ProductPromotionStatus.pending => (
-          l10n.productPromotionPending,
-          AppColors.warningDark,
-          AppColors.warningLight,
-        ),
-      ProductPromotionStatus.active => (
-          l10n.productPromotionActive,
-          AppColors.successDark,
-          AppColors.successLight,
-        ),
-      ProductPromotionStatus.rejected => (
-          l10n.productPromotionRejected,
-          AppColors.dangerDark,
-          AppColors.dangerLight,
-        ),
-      ProductPromotionStatus.expired => (
-          l10n.productPromotionExpired,
-          AppColors.textSecondary,
-          AppColors.surfaceLight,
-        ),
-      ProductPromotionStatus.suspended => (
-          l10n.localeName.startsWith('ar') ? 'معلّق' : 'Suspended',
-          AppColors.warningDark,
-          AppColors.warningLight,
-        ),
-    };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      decoration: BoxDecoration(
-          color: background, borderRadius: BorderRadius.circular(20)),
-      child: Text(
-        label,
-        style:
-            TextStyle(color: color, fontSize: 9, fontWeight: FontWeight.bold),
-      ),
-    );
-  }
-}
-
-class _DetailBadge extends StatelessWidget {
-  final IconData icon;
-  final String text;
-
-  const _DetailBadge({required this.icon, required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(9),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          MotionIcon(icon, color: AppColors.infoDark, size: 13),
-          const SizedBox(width: 4),
-          Text(text,
-              style:
-                  TextStyle(color: AppColors.textSecondary, fontSize: 9)),
-        ],
-      ),
-    );
-  }
 }

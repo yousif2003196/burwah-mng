@@ -5,9 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/app_brand_mark.dart';
 
-/// الشعار وهو يطفو بهدوء: يصعد وينزل مع ميل خفيف، وتحته ظل يصغر ويكبر عكس
-/// حركته. متحكم واحد بطيء، معزول بـ RepaintBoundary، ويتوقف وحده عندما تُغطّى
-/// الشاشة أو عند إيقاف الحركات من إعدادات الجهاز.
+/// The logo floating gently: it rises and falls with a slight tilt while the
+/// shadow below shrinks and grows in reverse. One slow controller, isolated in
+/// a RepaintBoundary, and it stops by itself when the screen is covered or when
+/// animations are disabled in the device settings.
 class FloatingBrandMark extends StatefulWidget {
   const FloatingBrandMark({super.key, this.size = 96, this.iconSize = 58});
 
@@ -59,12 +60,12 @@ class _FloatingBrandMarkState extends State<FloatingBrandMark>
           animation: _controller,
           builder: (context, _) {
             final t = _reduce ? 0.0 : _controller.value * 2 * math.pi;
-            final bob = math.sin(t); // -1 (أعلى) .. 1 (أسفل)
+            final bob = math.sin(t); // -1 (top) .. 1 (bottom)
             final tilt = math.sin(t * 0.5);
             return Stack(
               alignment: Alignment.topCenter,
               children: [
-                // الظل: يصغر عندما يرتفع الشعار ويكبر عندما ينزل.
+                // The shadow shrinks as the logo rises and grows as it falls.
                 Positioned(
                   bottom: 0,
                   child: Transform.scale(

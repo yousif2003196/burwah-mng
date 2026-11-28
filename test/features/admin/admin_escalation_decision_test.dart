@@ -77,7 +77,7 @@ void main() {
         'liftAdBlock');
     final store = AdminRequestStore();
     await store.submit(request);
-    // بدون تسجيل المستودعات (DI) يجب ألا يفشل القرار.
+    // Without the repositories registered (DI) the decision must not fail.
     await store.decide('e3', AdminRequestStatus.approved, '');
     final decided = (await store.getAll()).firstWhere((i) => i.id == 'e3');
     expect(decided.status, AdminRequestStatus.approved);

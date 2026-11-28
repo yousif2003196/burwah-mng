@@ -6,11 +6,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:barwah_app/core/security/password_hasher.dart';
 import 'package:barwah_app/features/admin/domain/entities/admin_login_attempt.dart';
 
-/// أمان حساب الأدمن محليًا: كلمة المرور، رمز التحقق الثاني (PIN)، القفل بعد
-/// المحاولات الفاشلة، مهلة الخمول، وسجل محاولات الدخول.
-///
-/// تُحفظ كلمة المرور والرمز كبصمة SHA-256 مملّحة وليس كنص صريح. هذا حل مؤقت
-/// حتى يتولى الخادم المصادقة.
+/// Local admin account security: password, second-factor PIN, lockout after
+/// failed attempts, idle timeout, and the sign-in attempts log.
+/// The password and PIN are stored as salted SHA-256 hashes, not plain text. A
+/// stopgap until the server owns authentication.
 class AdminSecurityStore {
   static const _storageKey = 'admin_security_v1';
   static const _logKey = 'admin_login_log_v1';
@@ -34,7 +33,8 @@ class AdminSecurityStore {
           decoded['pinHash'] is String) {
         return decoded;
       }
-      // بيانات قديمة أو تالفة: نعيد الإعدادات الافتراضية بدل أن يفشل الدخول.
+      // Old or corrupt data: fall back to the defaults instead of failing the
+      // sign-in.
     }
     final salt = PasswordHasher.newSalt();
     final pinSalt = PasswordHasher.newSalt();
@@ -69,7 +69,8 @@ class AdminSecurityStore {
 
   Future<bool> verifyPin(String pin) async {
     final data = await _read();
-    // ما دام الرمز لم يُغيَّر فالرمز الافتراضي مقبول دائمًا (يحمي من بيانات قديمة).
+    // While the PIN hasn't been changed, the default PIN is always accepted
+    // (protects against stale data).
     if ((data['defaultPin'] as bool? ?? false) && pin == _defaultPin) return true;
     return PasswordHasher.hash(pin, data['pinSalt'] as String) == data['pinHash'];
   }
@@ -116,7 +117,7 @@ class AdminSecurityStore {
     await _write(data);
   }
 
-  /// المدة المتبقية على القفل، أو null إن لم يكن الحساب مقفلًا.
+  /// Time left on the lockout, or null if the account isn't locked.
   Future<Duration?> lockRemaining() async {
     final data = await _read();
     final raw = data['lockedUntil'] as String?;
@@ -133,8 +134,8 @@ class AdminSecurityStore {
     return remaining;
   }
 
-  /// يسجل محاولة. عند الفشل المتكرر يقفل الحساب. يرجع عدد المحاولات المتبقية
-  /// قبل القفل (null عند النجاح أو القفل).
+  /// Records an attempt; repeated failures lock the account. Returns the
+  /// attempts left before the lock (null on success or when locked).
   Future<int?> recordAttempt(
     String email, {
     required bool success,
@@ -189,7 +190,7 @@ class AdminSecurityStore {
     revision.value++;
   }
 
-  /// قواعد كلمة المرور: 8 أحرف على الأقل، حرف ورقم.
+  /// Password rules: at least 8 characters, with a letter and a digit.
   static String? validatePassword(String value) {
     if (value.length < 8) return 'short';
     if (!RegExp(r'[A-Za-z؀-ۿ]').hasMatch(value) ||

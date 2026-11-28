@@ -15,101 +15,17 @@ import 'package:barwah_app/features/support/data/datasources/support_inbox_api_d
 import 'package:barwah_app/features/messaging/data/datasources/local_event_store.dart';
 import 'package:barwah_app/features/messaging/domain/entities/local_event.dart';
 import 'package:barwah_app/features/products/data/datasources/product_escalation_store.dart';
-import 'package:barwah_app/features/products/domain/entities/product_supervisor_audit_entry.dart';
-import 'package:barwah_app/features/products/domain/repositories/product_supervisor_audit_repository.dart';
 import 'package:barwah_app/features/products/presentation/widgets/product_head_escalation.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
-
-enum _ComplaintStatus { newCase, inProgress, waitingCustomer, resolved, archived }
-
-class _ProductComplaint {
-  final String id;
-  final String customerId;
-  final String customerAr;
-  final String customerEn;
-  final String subjectAr;
-  final String subjectEn;
-  final String productAr;
-  final String productEn;
-  final String? latestMessage;
-  final DateTime updatedAt;
-  final _ComplaintStatus status;
-
-  const _ProductComplaint({
-    required this.id,
-    required this.customerId,
-    required this.customerAr,
-    required this.customerEn,
-    required this.subjectAr,
-    required this.subjectEn,
-    required this.productAr,
-    required this.productEn,
-    required this.status,
-    required this.updatedAt,
-    this.latestMessage,
-  });
-
-  _ProductComplaint copyWith({
-    _ComplaintStatus? status,
-    DateTime? updatedAt,
-    String? latestMessage,
-  }) =>
-      _ProductComplaint(
-        id: id,
-        customerId: customerId,
-        customerAr: customerAr,
-        customerEn: customerEn,
-        subjectAr: subjectAr,
-        subjectEn: subjectEn,
-        productAr: productAr,
-        productEn: productEn,
-        status: status ?? this.status,
-        updatedAt: updatedAt ?? this.updatedAt,
-        latestMessage: latestMessage ?? this.latestMessage,
-      );
-
-  Map<String, Object?> toJson() => {
-        'id': id,
-        'customerId': customerId,
-        'customerAr': customerAr,
-        'customerEn': customerEn,
-        'subjectAr': subjectAr,
-        'subjectEn': subjectEn,
-        'productAr': productAr,
-        'productEn': productEn,
-        'status': status.name,
-        'updatedAt': updatedAt.toIso8601String(),
-        'latestMessage': latestMessage,
-      };
-
-  factory _ProductComplaint.fromJson(Map<String, dynamic> json) {
-    final statusName = json['status'] as String? ?? 'newCase';
-    return _ProductComplaint(
-      id: json['id'] as String,
-      customerId: json['customerId'] as String? ?? json['id'] as String,
-      customerAr: json['customerAr'] as String? ?? json['customer'] as String? ?? '',
-      customerEn: json['customerEn'] as String? ?? json['customer'] as String? ?? '',
-      subjectAr: json['subjectAr'] as String? ?? json['subject'] as String? ?? '',
-      subjectEn: json['subjectEn'] as String? ?? json['subject'] as String? ?? '',
-      productAr: json['productAr'] as String? ?? json['product'] as String? ?? '',
-      productEn: json['productEn'] as String? ?? json['product'] as String? ?? '',
-      status: _ComplaintStatus.values.firstWhere(
-        (value) => value.name == statusName,
-        orElse: () => _ComplaintStatus.newCase,
-      ),
-      updatedAt: DateTime.tryParse(json['updatedAt'] as String? ?? '') ??
-          DateTime.now(),
-      latestMessage: json['latestMessage'] as String?,
-    );
-  }
-}
+import 'package:barwah_app/features/products/presentation/widgets/product_complaints/product_complaints_parts.dart';
 
 class ProductSupervisorComplaintsScreen extends StatefulWidget {
   const ProductSupervisorComplaintsScreen({super.key, this.embedded = false});
 
-  /// جوه تبويب "الشكاوى" (من غير شريط علوي خاص، ومسافة تحت للشريط السفلي).
+  /// Inside the "complaints" tab (no top bar of its own, and bottom spacing for
+  /// the bottom bar).
   final bool embedded;
 
   @override
@@ -119,10 +35,9 @@ class ProductSupervisorComplaintsScreen extends StatefulWidget {
 
 class _ProductSupervisorComplaintsScreenState
     extends State<ProductSupervisorComplaintsScreen> {
-  static const _storageKey = 'product_supervisor_complaints_v1';
   final TextEditingController _searchController = TextEditingController();
-  final List<_ProductComplaint> _complaints = [
-    _ProductComplaint(
+  final List<ProductComplaintsProductComplaint> _complaints = [
+    ProductComplaintsProductComplaint(
       id: 'C-201',
       customerId: 'buyer-C-201',
       customerAr: 'أحمد محمد',
@@ -131,10 +46,10 @@ class _ProductSupervisorComplaintsScreenState
       subjectEn: 'Product delivery delay',
       productAr: 'ساعة ذكية',
       productEn: 'Smart watch',
-      status: _ComplaintStatus.newCase,
+      status: ProductComplaintsComplaintStatus.newCase,
       updatedAt: DateTime.now().subtract(const Duration(minutes: 45)),
     ),
-    _ProductComplaint(
+    ProductComplaintsProductComplaint(
       id: 'C-202',
       customerId: 'buyer-C-202',
       customerAr: 'سارة علي',
@@ -143,11 +58,11 @@ class _ProductSupervisorComplaintsScreenState
       subjectEn: 'General store complaint',
       productAr: 'شكوى عامة',
       productEn: 'General complaint',
-      status: _ComplaintStatus.inProgress,
+      status: ProductComplaintsComplaintStatus.inProgress,
       updatedAt: DateTime.now().subtract(const Duration(hours: 2)),
     ),
   ];
-  _ComplaintStatus? _statusFilter;
+  ProductComplaintsComplaintStatus? _statusFilter;
   bool _onlyWithHead = false;
   bool _onlyOverdue = false;
   Map<String, ProductEscalation> _escalations = const {};
@@ -160,20 +75,6 @@ class _ProductSupervisorComplaintsScreenState
     apiConsumer: sl<ApiConsumer>(instanceName: 'berwah'),
   );
 
-  _ProductComplaint _fromTicket(SupportInboxTicket t) => _ProductComplaint(
-        id: t.id.toString(),
-        customerId: t.email.isEmpty ? t.id.toString() : t.email,
-        customerAr: t.name,
-        customerEn: t.name,
-        subjectAr: t.title,
-        subjectEn: t.title,
-        productAr: t.ticketNumber,
-        productEn: t.ticketNumber,
-        latestMessage: t.description,
-        status: t.isClosed ? _ComplaintStatus.resolved : _ComplaintStatus.newCase,
-        updatedAt: t.createdAt,
-      );
-
   Future<void> _loadRemote() async {
     try {
       final tickets = await _inbox.load();
@@ -183,13 +84,13 @@ class _ProductSupervisorComplaintsScreenState
         _complaints
           ..clear()
           ..addAll(tickets.map((t) {
-            final fresh = _fromTicket(t);
+            final fresh = productComplaintsFromTicket(t);
             final old = previous[fresh.id];
             // keep a local in-progress mark until the server closes it
             return old != null &&
-                    old.status == _ComplaintStatus.inProgress &&
-                    fresh.status == _ComplaintStatus.newCase
-                ? fresh.copyWith(status: _ComplaintStatus.inProgress)
+                    old.status == ProductComplaintsComplaintStatus.inProgress &&
+                    fresh.status == ProductComplaintsComplaintStatus.newCase
+                ? fresh.copyWith(status: ProductComplaintsComplaintStatus.inProgress)
                 : fresh;
           }));
         _isLoading = false;
@@ -210,21 +111,18 @@ class _ProductSupervisorComplaintsScreenState
     }
   }
 
-  /// Open complaints that waited more than a day without supervisor action.
-  static const _supervisorSla = Duration(hours: 24);
-
-  ProductEscalation? _escalationOf(_ProductComplaint complaint) =>
+  ProductEscalation? _escalationOf(ProductComplaintsProductComplaint complaint) =>
       _escalations[ProductEscalation.keyOf(
           ProductEscalationKind.complaint, complaint.id)];
 
-  bool _isOverdue(_ProductComplaint complaint) {
+  bool _isOverdue(ProductComplaintsProductComplaint complaint) {
     final escalation = _escalationOf(complaint);
     if (escalation != null && escalation.isOverdue(DateTime.now())) return true;
-    final open = complaint.status == _ComplaintStatus.newCase ||
-        complaint.status == _ComplaintStatus.inProgress;
+    final open = complaint.status == ProductComplaintsComplaintStatus.newCase ||
+        complaint.status == ProductComplaintsComplaintStatus.inProgress;
     return open &&
         escalation == null &&
-        DateTime.now().difference(complaint.updatedAt) > _supervisorSla;
+        DateTime.now().difference(complaint.updatedAt) > productComplaintsSupervisorSla;
   }
 
   @override
@@ -268,7 +166,7 @@ class _ProductSupervisorComplaintsScreenState
   Future<void> _load() async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final saved = prefs.getString(_storageKey);
+      final saved = prefs.getString(productComplaintsStorageKey);
       if (saved != null) {
         final decoded = jsonDecode(saved);
         if (decoded is! List) {
@@ -278,7 +176,7 @@ class _ProductSupervisorComplaintsScreenState
           if (value is! Map<String, dynamic> || value['id'] is! String) {
             throw const FormatException('Saved product complaint is invalid.');
           }
-          return _ProductComplaint.fromJson(value);
+          return ProductComplaintsProductComplaint.fromJson(value);
         }).toList();
         _complaints
           ..clear()
@@ -309,15 +207,13 @@ class _ProductSupervisorComplaintsScreenState
     if (_remote) return;
     final prefs = await SharedPreferences.getInstance();
     final saved = await prefs.setString(
-      _storageKey,
+      productComplaintsStorageKey,
       jsonEncode(_complaints.map((item) => item.toJson()).toList()),
     );
     if (!saved) throw StateError('Could not save product complaints.');
   }
 
-  String _copy(bool isArabic, String ar, String en) => isArabic ? ar : en;
-
-  List<_ProductComplaint> _visibleComplaints(bool isArabic) {
+  List<ProductComplaintsProductComplaint> _visibleComplaints(bool isArabic) {
     final query = _searchController.text.trim().toLowerCase();
     return _complaints.where((complaint) {
       final matchesStatus = _statusFilter == null || complaint.status == _statusFilter;
@@ -344,8 +240,8 @@ class _ProductSupervisorComplaintsScreenState
   }
 
   Future<void> _changeStatus(
-    _ProductComplaint complaint,
-    _ComplaintStatus status,
+    ProductComplaintsProductComplaint complaint,
+    ProductComplaintsComplaintStatus status,
     bool isArabic,
   ) async {
     final index = _complaints.indexOf(complaint);
@@ -357,8 +253,8 @@ class _ProductSupervisorComplaintsScreenState
       final ticketId = int.tryParse(complaint.id);
       if (_remote &&
           ticketId != null &&
-          (status == _ComplaintStatus.resolved ||
-              status == _ComplaintStatus.archived)) {
+          (status == ProductComplaintsComplaintStatus.resolved ||
+              status == ProductComplaintsComplaintStatus.archived)) {
         await _inbox.close(ticketId);
       }
       await _save();
@@ -370,14 +266,14 @@ class _ProductSupervisorComplaintsScreenState
       ));
       if (!mounted) return;
       setState(() => _complaints[index] = previous);
-      _message(_copy(isArabic, 'تعذر حفظ التغيير.', 'Could not save the change.'));
+      _message(productComplaintsCopy(isArabic, 'تعذر حفظ التغيير.', 'Could not save the change.'));
       return;
     }
     try {
-      await _recordAudit(
+      await productComplaintsRecordAudit(
         updated,
         'complaint_${status.name}',
-        _statusLabel(status, isArabic),
+        productComplaintsStatusLabel(status, isArabic),
       );
     } catch (error, stackTrace) {
       FlutterError.reportError(FlutterErrorDetails(
@@ -388,13 +284,13 @@ class _ProductSupervisorComplaintsScreenState
     }
     if (mounted) {
       _message(
-      _copy(isArabic, 'تم تحديث حالة الشكوى.', 'Complaint status updated.'),
+      productComplaintsCopy(isArabic, 'تم تحديث حالة الشكوى.', 'Complaint status updated.'),
     );
     }
   }
 
   Future<void> _sendCustomerMessage(
-    _ProductComplaint complaint,
+    ProductComplaintsProductComplaint complaint,
     bool isArabic,
   ) async {
     final controller = TextEditingController();
@@ -402,26 +298,26 @@ class _ProductSupervisorComplaintsScreenState
       final message = await showDialog<String>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: Text(_copy(isArabic, 'إرسال رسالة للعميل', 'Message customer')),
+          title: Text(productComplaintsCopy(isArabic, 'إرسال رسالة للعميل', 'Message customer')),
           content: TextField(
             controller: controller,
             autofocus: true,
             maxLines: 3,
             decoration: InputDecoration(
-              hintText: _copy(isArabic, 'اكتب الرسالة', 'Write a message'),
+              hintText: productComplaintsCopy(isArabic, 'اكتب الرسالة', 'Write a message'),
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogContext),
-              child: Text(_copy(isArabic, 'إلغاء', 'Cancel')),
+              child: Text(productComplaintsCopy(isArabic, 'إلغاء', 'Cancel')),
             ),
             FilledButton(
               onPressed: () {
                 final value = controller.text.trim();
                 if (value.isNotEmpty) Navigator.pop(dialogContext, value);
               },
-              child: Text(_copy(isArabic, 'إرسال', 'Send')),
+              child: Text(productComplaintsCopy(isArabic, 'إرسال', 'Send')),
             ),
           ],
         ),
@@ -430,13 +326,13 @@ class _ProductSupervisorComplaintsScreenState
       final index = _complaints.indexOf(complaint);
       if (index < 0) return;
       final updated = complaint.copyWith(
-        status: _ComplaintStatus.waitingCustomer,
+        status: ProductComplaintsComplaintStatus.waitingCustomer,
         updatedAt: DateTime.now(),
         latestMessage: message,
       );
       setState(() => _complaints[index] = updated);
       await _save();
-      await _recordAudit(updated, 'complaint_message_queued', message);
+      await productComplaintsRecordAudit(updated, 'complaint_message_queued', message);
       await LocalEventStore().publish(
         LocalEvent(
           id: 'product-complaint-message-${complaint.id}-${updated.updatedAt.microsecondsSinceEpoch}',
@@ -450,7 +346,7 @@ class _ProductSupervisorComplaintsScreenState
         ),
       );
       if (mounted) {
-        _message(_copy(
+        _message(productComplaintsCopy(
         isArabic,
         'حُفظت الرسالة في صندوق التنبيهات المحلي.',
         'Message saved to the local notification inbox.',
@@ -463,7 +359,7 @@ class _ProductSupervisorComplaintsScreenState
         library: 'product complaint customer message',
       ));
       if (mounted) {
-        _message(_copy(
+        _message(productComplaintsCopy(
         isArabic,
         'تعذر حفظ الرسالة أو إرسال التنبيه المحلي.',
         'Could not save the message or local notice.',
@@ -474,7 +370,7 @@ class _ProductSupervisorComplaintsScreenState
     }
   }
 
-  Future<void> _escalate(_ProductComplaint complaint, bool isArabic) async {
+  Future<void> _escalate(ProductComplaintsProductComplaint complaint, bool isArabic) async {
     final sent = await escalateProductItemToHead(
       context,
       kind: ProductEscalationKind.complaint,
@@ -488,7 +384,7 @@ class _ProductSupervisorComplaintsScreenState
       final index = _complaints.indexOf(complaint);
       if (index >= 0) {
         setState(() => _complaints[index] = complaint.copyWith(
-              status: _ComplaintStatus.inProgress,
+              status: ProductComplaintsComplaintStatus.inProgress,
               updatedAt: DateTime.now(),
             ));
         try {
@@ -505,53 +401,24 @@ class _ProductSupervisorComplaintsScreenState
     }
   }
 
-  Future<void> _recordAudit(
-    _ProductComplaint complaint,
-    String actionKey,
-    String details,
-  ) => sl<ProductSupervisorAuditRepository>().recordEntry(
-        ProductSupervisorAuditEntry(
-          id: 'complaint-${complaint.id}-${DateTime.now().microsecondsSinceEpoch}',
-          actionKey: actionKey,
-          subject: complaint.id,
-          details: '${complaint.customerAr}: $details',
-          occurredAt: DateTime.now(),
-        ),
-      );
-
   void _message(String value) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: CountText(value)));
   }
 
-  String _statusLabel(_ComplaintStatus status, bool isArabic) => switch (status) {
-        _ComplaintStatus.newCase => _copy(isArabic, 'جديدة', 'New'),
-        _ComplaintStatus.inProgress => _copy(isArabic, 'قيد المتابعة', 'In progress'),
-        _ComplaintStatus.waitingCustomer => _copy(isArabic, 'بانتظار العميل', 'Waiting for customer'),
-        _ComplaintStatus.resolved => _copy(isArabic, 'تم الحل', 'Resolved'),
-        _ComplaintStatus.archived => _copy(isArabic, 'الأرشيف', 'Archived'),
-      };
-
-  Color _statusColor(_ComplaintStatus status) => switch (status) {
-        _ComplaintStatus.newCase => AppColors.infoDark,
-        _ComplaintStatus.inProgress => AppColors.warningDark,
-        _ComplaintStatus.waitingCustomer => AppColors.info,
-        _ComplaintStatus.resolved || _ComplaintStatus.archived => AppColors.successDark,
-      };
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final isArabic = l10n.localeName.startsWith('ar');
     final visible = _visibleComplaints(isArabic);
-    final filters = <({String label, _ComplaintStatus? value})>[
-      (label: _copy(isArabic, 'الكل', 'All'), value: null),
-      (label: _statusLabel(_ComplaintStatus.newCase, isArabic), value: _ComplaintStatus.newCase),
-      (label: _statusLabel(_ComplaintStatus.inProgress, isArabic), value: _ComplaintStatus.inProgress),
-      (label: _statusLabel(_ComplaintStatus.waitingCustomer, isArabic), value: _ComplaintStatus.waitingCustomer),
-      (label: _statusLabel(_ComplaintStatus.resolved, isArabic), value: _ComplaintStatus.resolved),
-      (label: _statusLabel(_ComplaintStatus.archived, isArabic), value: _ComplaintStatus.archived),
+    final filters = <({String label, ProductComplaintsComplaintStatus? value})>[
+      (label: productComplaintsCopy(isArabic, 'الكل', 'All'), value: null),
+      (label: productComplaintsStatusLabel(ProductComplaintsComplaintStatus.newCase, isArabic), value: ProductComplaintsComplaintStatus.newCase),
+      (label: productComplaintsStatusLabel(ProductComplaintsComplaintStatus.inProgress, isArabic), value: ProductComplaintsComplaintStatus.inProgress),
+      (label: productComplaintsStatusLabel(ProductComplaintsComplaintStatus.waitingCustomer, isArabic), value: ProductComplaintsComplaintStatus.waitingCustomer),
+      (label: productComplaintsStatusLabel(ProductComplaintsComplaintStatus.resolved, isArabic), value: ProductComplaintsComplaintStatus.resolved),
+      (label: productComplaintsStatusLabel(ProductComplaintsComplaintStatus.archived, isArabic), value: ProductComplaintsComplaintStatus.archived),
     ];
 
     return Directionality(
@@ -561,7 +428,7 @@ class _ProductSupervisorComplaintsScreenState
         appBar: widget.embedded
             ? null
             : AppBar(
-                title: Text(_copy(isArabic, 'شكاوى العملاء', 'Customer complaints')),
+                title: Text(productComplaintsCopy(isArabic, 'شكاوى العملاء', 'Customer complaints')),
               ),
         body: _isLoading
             ? const Center(child: CircularProgressIndicator())
@@ -570,9 +437,9 @@ class _ProductSupervisorComplaintsScreenState
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(_copy(isArabic, 'تعذر تحميل الشكاوى.', 'Could not load complaints.')),
+                        Text(productComplaintsCopy(isArabic, 'تعذر تحميل الشكاوى.', 'Could not load complaints.')),
                         const SizedBox(height: 10),
-                        FilledButton(onPressed: _load, child: Text(_copy(isArabic, 'إعادة المحاولة', 'Retry'))),
+                        FilledButton(onPressed: _load, child: Text(productComplaintsCopy(isArabic, 'إعادة المحاولة', 'Retry'))),
                       ],
                     ),
                   )
@@ -586,12 +453,12 @@ class _ProductSupervisorComplaintsScreenState
                         controller: _searchController,
                         onChanged: (_) => setState(() {}),
                         decoration: InputDecoration(
-                          hintText: _copy(isArabic, 'ابحث برقم الشكوى أو العميل أو المنتج', 'Search complaint, customer, or product'),
+                          hintText: productComplaintsCopy(isArabic, 'ابحث برقم الشكوى أو العميل أو المنتج', 'Search complaint, customer, or product'),
                           prefixIcon: const MotionIcon(Icons.search),
                           suffixIcon: _searchController.text.isEmpty
                               ? null
                               : IconButton(
-                                  tooltip: _copy(isArabic, 'مسح البحث', 'Clear search'),
+                                  tooltip: productComplaintsCopy(isArabic, 'مسح البحث', 'Clear search'),
                                   onPressed: () {
                                     _searchController.clear();
                                     setState(() {});
@@ -629,12 +496,12 @@ class _ProductSupervisorComplaintsScreenState
                         spacing: 7,
                         children: [
                           FilterChip(
-                            label: Text(_copy(isArabic, 'عند الرئيس', 'With head')),
+                            label: Text(productComplaintsCopy(isArabic, 'عند الرئيس', 'With head')),
                             selected: _onlyWithHead,
                             onSelected: (v) => setState(() => _onlyWithHead = v),
                           ),
                           FilterChip(
-                            label: Text(_copy(isArabic, 'متأخرة', 'Overdue')),
+                            label: Text(productComplaintsCopy(isArabic, 'متأخرة', 'Overdue')),
                             selected: _onlyOverdue,
                             onSelected: (v) => setState(() => _onlyOverdue = v),
                           ),
@@ -644,7 +511,7 @@ class _ProductSupervisorComplaintsScreenState
                       if (visible.isEmpty)
                         Padding(
                           padding: const EdgeInsets.all(30),
-                          child: Text(_copy(isArabic, 'لا توجد شكاوى مطابقة.', 'No complaints match these filters.'), textAlign: TextAlign.center),
+                          child: Text(productComplaintsCopy(isArabic, 'لا توجد شكاوى مطابقة.', 'No complaints match these filters.'), textAlign: TextAlign.center),
                         )
                       else
                         for (final complaint in visible) ...[
@@ -658,7 +525,7 @@ class _ProductSupervisorComplaintsScreenState
                                   Row(
                                     children: [
                                       Expanded(child: Text('${complaint.id} · ${isArabic ? complaint.customerAr : complaint.customerEn}', style: const TextStyle(fontWeight: FontWeight.bold))),
-                                      Chip(label: Text(_statusLabel(complaint.status, isArabic)), labelStyle: TextStyle(color: _statusColor(complaint.status), fontSize: 11), visualDensity: VisualDensity.compact, side: BorderSide.none, backgroundColor: _statusColor(complaint.status).withValues(alpha: .09)),
+                                      Chip(label: Text(productComplaintsStatusLabel(complaint.status, isArabic)), labelStyle: TextStyle(color: productComplaintsStatusColor(complaint.status), fontSize: 11), visualDensity: VisualDensity.compact, side: BorderSide.none, backgroundColor: productComplaintsStatusColor(complaint.status).withValues(alpha: .09)),
                                     ],
                                   ),
                                   const SizedBox(height: 5),
@@ -678,29 +545,29 @@ class _ProductSupervisorComplaintsScreenState
                                   ] else if (_isOverdue(complaint)) ...[
                                     const SizedBox(height: 6),
                                     Text(
-                                      _copy(isArabic, 'متأخرة: تجاوزت 24 ساعة دون إجراء', 'Overdue: no action for over 24h'),
+                                      productComplaintsCopy(isArabic, 'متأخرة: تجاوزت 24 ساعة دون إجراء', 'Overdue: no action for over 24h'),
                                       style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.dangerDark),
                                     ),
                                   ],
                                   if (complaint.latestMessage?.isNotEmpty == true) ...[
                                     const SizedBox(height: 6),
-                                    CountText('${_copy(isArabic, 'آخر رسالة:', 'Latest message:')} ${complaint.latestMessage}', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                                    CountText('${productComplaintsCopy(isArabic, 'آخر رسالة:', 'Latest message:')} ${complaint.latestMessage}', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
                                   ],
                                   const SizedBox(height: 7),
                                   Wrap(
                                     spacing: 4,
                                     runSpacing: 2,
                                     children: [
-                                      if (complaint.status != _ComplaintStatus.archived) ...[
-                                        TextButton(onPressed: () => _changeStatus(complaint, _ComplaintStatus.inProgress, isArabic), child: Text(_copy(isArabic, 'متابعة', 'Investigate'))),
-                                        TextButton(onPressed: () => _changeStatus(complaint, _ComplaintStatus.waitingCustomer, isArabic), child: Text(_copy(isArabic, 'بانتظار العميل', 'Wait for customer'))),
-                                        TextButton(onPressed: () => _changeStatus(complaint, _ComplaintStatus.resolved, isArabic), child: Text(_copy(isArabic, 'حل الشكوى', 'Resolve'))),
-                                        TextButton(onPressed: () => _sendCustomerMessage(complaint, isArabic), child: Text(_copy(isArabic, 'إرسال رسالة', 'Message'))),
+                                      if (complaint.status != ProductComplaintsComplaintStatus.archived) ...[
+                                        TextButton(onPressed: () => _changeStatus(complaint, ProductComplaintsComplaintStatus.inProgress, isArabic), child: Text(productComplaintsCopy(isArabic, 'متابعة', 'Investigate'))),
+                                        TextButton(onPressed: () => _changeStatus(complaint, ProductComplaintsComplaintStatus.waitingCustomer, isArabic), child: Text(productComplaintsCopy(isArabic, 'بانتظار العميل', 'Wait for customer'))),
+                                        TextButton(onPressed: () => _changeStatus(complaint, ProductComplaintsComplaintStatus.resolved, isArabic), child: Text(productComplaintsCopy(isArabic, 'حل الشكوى', 'Resolve'))),
+                                        TextButton(onPressed: () => _sendCustomerMessage(complaint, isArabic), child: Text(productComplaintsCopy(isArabic, 'إرسال رسالة', 'Message'))),
                                         if (_escalationOf(complaint) == null || _escalationOf(complaint)!.canEscalateAgain)
-                                          TextButton(onPressed: () => _escalate(complaint, isArabic), child: Text(_copy(isArabic, 'تصعيد', 'Escalate'))),
-                                        TextButton(onPressed: () => _changeStatus(complaint, _ComplaintStatus.archived, isArabic), child: Text(_copy(isArabic, 'أرشفة', 'Archive'))),
+                                          TextButton(onPressed: () => _escalate(complaint, isArabic), child: Text(productComplaintsCopy(isArabic, 'تصعيد', 'Escalate'))),
+                                        TextButton(onPressed: () => _changeStatus(complaint, ProductComplaintsComplaintStatus.archived, isArabic), child: Text(productComplaintsCopy(isArabic, 'أرشفة', 'Archive'))),
                                       ] else
-                                        TextButton(onPressed: () => _changeStatus(complaint, _ComplaintStatus.newCase, isArabic), child: Text(_copy(isArabic, 'استعادة', 'Restore'))),
+                                        TextButton(onPressed: () => _changeStatus(complaint, ProductComplaintsComplaintStatus.newCase, isArabic), child: Text(productComplaintsCopy(isArabic, 'استعادة', 'Restore'))),
                                     ],
                                   ),
                                 ],

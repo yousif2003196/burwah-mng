@@ -5,8 +5,9 @@ import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_collection_view.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_extra_widgets.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 
-/// PUSE — العملاء والتقييمات.
+/// PUSE — customers and ratings.
 class PuseCustomersScreen extends StatefulWidget {
   const PuseCustomersScreen({super.key});
 

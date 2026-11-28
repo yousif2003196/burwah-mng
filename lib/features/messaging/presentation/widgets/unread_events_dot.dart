@@ -6,8 +6,8 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/messaging/data/datasources/local_event_store.dart';
 import 'package:barwah_app/features/messaging/domain/entities/local_event.dart';
 
-/// نقطة حمراء صغيرة تظهر عند وجود إشعارات غير مقروءة لـ [recipient]
-/// (تُستخدم كشارة فوق زر البروفايل في الشريط الملفوف).
+/// A small red dot shown when [recipient] has unread notifications (used as a
+/// badge on the profile button of the rolled-up bar).
 class UnreadEventsDot extends StatelessWidget {
   const UnreadEventsDot({super.key, required this.recipient});
 
@@ -15,7 +15,7 @@ class UnreadEventsDot extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // الحساب الحقيقي: الإشعارات غير المقروءة من السيرفر.
+    // Real account: unread notifications come from the server.
     if (AuthSession.isSignedIn) {
       return ValueListenableBuilder<int>(
         valueListenable: RealtimeHub.instance.unread,

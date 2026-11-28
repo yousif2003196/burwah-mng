@@ -10,11 +10,13 @@ import 'package:barwah_app/core/utils/csv_exporter.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_collection_view.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/features/finance/data/datasources/finance_audit_store.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/head_supervisor_audit_store.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-/// سجل التدقيق + الإعدادات. المجموعات: 1 = قرارات، 2 = حسابات، 3 = مالية، 4 = أمان.
+/// Audit log + settings. Groups: 1 = decisions, 2 = accounts, 3 = finance, 4 =
+/// security.
 class AdminAuditScreen extends StatefulWidget {
   const AdminAuditScreen({super.key});
 
@@ -30,7 +32,7 @@ class _AdminAuditScreenState extends State<AdminAuditScreen> {
   int _failedLast24h = 0;
   bool _exporting = false;
 
-  /// عدد المحاولات الفاشلة خلال 24 ساعة الذي يُظهر تنبيه الأمان.
+  /// Failed attempts within 24 hours that trigger the security alert.
   static const _alertThreshold = 3;
 
   @override
@@ -57,7 +59,7 @@ class _AdminAuditScreenState extends State<AdminAuditScreen> {
       if (!mounted) return;
       setState(() => _urgentAlerts = value);
     } catch (_) {
-      // تبقى القيمة الافتراضية (مفعّل).
+      // Keep the default value (enabled).
     }
   }
 

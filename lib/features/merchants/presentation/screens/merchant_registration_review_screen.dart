@@ -3,7 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchants_api.dart';
 
-/// مراجعة تسجيل التجار الجدد: قبول / طلب استكمال بيانات / رفض بسبب.
+/// Reviews new merchant registrations: approve / request more data / reject
+/// with a reason.
 class MerchantRegistrationReviewScreen extends StatefulWidget {
   const MerchantRegistrationReviewScreen({super.key});
 
@@ -25,8 +26,9 @@ class _MerchantRegistrationReviewScreenState
     _load();
   }
 
-  /// أول تحميل بس اللي بيعرض شاشة التحميل؛ السحب للتحديث والتحديث بعد أي
-  /// إجراء بيسيبوا القائمة ظاهرة (وإلا الـ RefreshIndicator بيتشال وهو شغال).
+  /// Only the first load shows the loading screen; pull-to-refresh and
+  /// refreshes after any action keep the list visible (otherwise the
+  /// RefreshIndicator is removed while running).
   bool _loadedOnce = false;
 
   Future<void> _load() async {
@@ -47,7 +49,7 @@ class _MerchantRegistrationReviewScreenState
     } catch (e) {
       if (!mounted) return;
       if (quiet) {
-        // البيانات القديمة تفضل، والخطأ يظهر كرسالة.
+        // The old data stays and the error shows as a message.
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(MerchantsApi.messageOf(e))));
         return;

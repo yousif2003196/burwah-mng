@@ -6,7 +6,7 @@ import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-/// مشرف يقدر رئيس المشرفين يبدأ معاه محادثة.
+/// A supervisor the head of supervisors can start a chat with.
 class ChatSupervisorOption {
   const ChatSupervisorOption({
     required this.id,
@@ -19,7 +19,7 @@ class ChatSupervisorOption {
   final int id;
   final String name;
 
-  /// الدور في Identity: SupervisorForAd / SupervisorUsed / ...
+  /// The Identity role: SupervisorForAd / SupervisorUsed / ...
   final String role;
   final String code;
   final bool frozen;
@@ -45,8 +45,9 @@ class ChatSupervisorOption {
   String label(bool arabic) => roleLabel(role, arabic);
 }
 
-/// قايمة المشرفين (من `GET api/BossOfSupervisor/supervisors`) مع بحث وفلتر بالقسم.
-/// بترجع المشرف اللي اتختار، أو null لو اتقفلت.
+/// The supervisors list (from `GET api/BossOfSupervisor/supervisors`) with
+/// search and a department filter. Returns the chosen supervisor, or null when
+/// dismissed.
 class SupervisorPickerSheet extends StatefulWidget {
   const SupervisorPickerSheet({super.key});
 

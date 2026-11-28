@@ -5,13 +5,8 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
-import 'package:barwah_app/core/widgets/motion.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
-import 'package:barwah_app/features/services_supervisor/presentation/screens/services_activity_log_screen.dart';
-import 'package:barwah_app/features/services_supervisor/presentation/screens/services_reports_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_supervisor_account_screen.dart';
-import 'package:barwah_app/features/services_supervisor/presentation/widgets/services_escalations_entry.dart';
-import 'package:barwah_app/features/services_supervisor/presentation/screens/services_supervisor_wallet_screen.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
@@ -21,6 +16,9 @@ import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/core/widgets/change_password_dialog.dart';
 import 'package:barwah_app/features/services_supervisor/data/datasources/services_activity_log.dart';
+import 'package:barwah_app/features/services_supervisor/presentation/widgets/services_profile/services_profile_identity_card.dart';
+import 'package:barwah_app/features/services_supervisor/presentation/widgets/services_profile/services_profile_parts.dart';
+import 'package:barwah_app/features/services_supervisor/presentation/widgets/services_profile/services_profile_wallet_card.dart';
 
 class ServicesSupervisorProfileScreen extends StatefulWidget {
   final VoidCallback onLogout;
@@ -34,14 +32,13 @@ class ServicesSupervisorProfileScreen extends StatefulWidget {
 
 class _ServicesSupervisorProfileScreenState
     extends State<ServicesSupervisorProfileScreen> {
-  static const _accountStorageKey = 'services_supervisor_account_state_v1';
 
   String? _savedName;
   String? _savedPhone;
   String? _savedCoverage;
   Object? _profileLoadError;
 
-  // أرقام حقيقية من السيرفر (بعد تسجيل الدخول).
+  // Real figures from the server (after sign-in).
   Map<String, dynamic>? _overview;
   String? _remoteName;
   String? _remoteRegion;
@@ -58,30 +55,18 @@ class _ServicesSupervisorProfileScreenState
     _loadRemote();
   }
 
-  Future<Map<String, dynamic>?> _getData(String path, {bool unwrapped = false}) async {
-    try {
-      final response = await sl<ApiConsumer>(instanceName: 'berwah').get<Object>(path);
-      final body = response.data;
-      final data = body is Map<String, dynamic> ? (unwrapped ? body : body['data']) : null;
-      return data is Map<String, dynamic> ? data : null;
-    } on Object catch (error) {
-      debugPrint('Services profile data unavailable ($path): $error');
-      return null;
-    }
-  }
-
   Future<void> _loadRemote() async {
     if (!AuthSession.isSignedIn) return;
     final results = await Future.wait<Object?>([
-      _getData(ApiEndpoints.serviceProfileOverview),
-      _getData(ApiEndpoints.serviceAccountSettings),
-      // محفظة الحساب على السيرفر (هي اللي السحب بيتخصم منها).
-      _getData(ApiEndpoints.walletSummary, unwrapped: true),
+      servicesProfileGetData(ApiEndpoints.serviceProfileOverview),
+      servicesProfileGetData(ApiEndpoints.serviceAccountSettings),
+      // The account's server wallet (withdrawals are deducted from it).
+      servicesProfileGetData(ApiEndpoints.walletSummary, unwrapped: true),
       ServicesActivityLog.fetchRemote(mine: true, pageSize: 5)
           .then<Object?>((v) => v)
           .catchError((Object _) => const <ServicesActivityEntry>[]),
-      // متوسطي الشخصي: من فتحي للعنصر لحد قراري.
-      _getData('${ApiEndpoints.serviceReports}?period=month'),
+      // My personal average: from opening an item to my decision.
+      servicesProfileGetData('${ApiEndpoints.serviceReports}?period=month'),
     ]);
     if (!mounted) return;
     final settings = results[1] as Map<String, dynamic>?;
@@ -100,7 +85,7 @@ class _ServicesSupervisorProfileScreenState
     });
   }
 
-  /// قيمة نصية من بيانات الحساب على السيرفر (null لو فاضية).
+  /// A text value from the server account data (null when empty).
   String? _setting(String key) {
     final t = '${_settings?[key] ?? ''}'.trim();
     return t.isEmpty || t == 'null' ? null : t;
@@ -110,7 +95,7 @@ class _ServicesSupervisorProfileScreenState
   bool get _pushEnabled => _settings?['pushNotificationsEnabled'] != false;
   bool _savingPush = false;
 
-  /// تشغيل / إيقاف إشعارات الحساب على السيرفر.
+  /// Turns the account's notifications on or off on the server.
   Future<void> _togglePush(bool value) async {
     if (_savingPush) return;
     final previous = _settings;
@@ -143,46 +128,6 @@ class _ServicesSupervisorProfileScreenState
     return '$text$suffix';
   }
 
-  String _money(double? v) {
-    if (v == null) return '—';
-    return v.truncateToDouble() == v ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
-  }
-
-  String _stamp(DateTime t) =>
-      '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')} '
-      '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
-
-  Widget _buildMyActivity(bool isAr) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: _cardDecoration(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            isAr ? 'نشاطي الأخير' : 'My recent activity',
-            style: TextStyle(color: AppColors.ink, fontSize: 14, fontWeight: FontWeight.w800),
-          ),
-          const SizedBox(height: 8),
-          for (final e in _mine)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    '${servicesActionLabel(e.action)} · ${e.subject}',
-                    style: TextStyle(color: AppColors.ink, fontSize: 11.5, fontWeight: FontWeight.w700),
-                  ),
-                  Text(_stamp(e.at), style: TextStyle(color: AppColors.textMuted, fontSize: 10)),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-
   Widget _buildSecurityCard(bool isAr) {
     return Material(
       color: AppColors.surface,
@@ -199,7 +144,7 @@ class _ServicesSupervisorProfileScreenState
         },
         child: Container(
           padding: const EdgeInsets.all(15),
-          decoration: _cardDecoration(),
+          decoration: servicesProfileCardDecoration(),
           child: Row(
             children: [
               MotionIcon(Icons.lock_outline, color: AppColors.ink, size: 22),
@@ -219,11 +164,12 @@ class _ServicesSupervisorProfileScreenState
   }
 
   Future<void> _loadSavedProfile() async {
-    // الحساب الحقيقي: البيانات من السيرفر بس (مفيش نسخة محفوظة على الجهاز).
+    // Real account: data comes from the server only (no copy saved on the
+    // device).
     if (AuthSession.isSignedIn) return;
     try {
       final preferences = await SharedPreferences.getInstance();
-      final encoded = preferences.getString(_accountStorageKey);
+      final encoded = preferences.getString(servicesProfileAccountStorageKey);
       final profile = encoded == null
           ? <String, dynamic>{}
           : jsonDecode(encoded) as Map<String, dynamic>;
@@ -275,15 +221,14 @@ class _ServicesSupervisorProfileScreenState
     if (mounted) await _loadSavedProfile();
   }
 
-  static bool isArabicName(AppLocalizations l10n) => l10n.localeName.startsWith('ar');
-
   String _myAverage() {
     final v = _report?['myAverageReviewMinutes'];
     if (v is! num) return '—';
     return v < 10 ? v.toStringAsFixed(1) : v.round().toString();
   }
 
-  /// بيانات الحساب من السيرفر للعرض بس (التعديل من رئيس المشرفين/الإدارة).
+  /// Account data from the server, for display only (edits are done by the head
+  /// of supervisors/management).
   void _showAccountInfo() {
     final s = _settings ?? const <String, dynamic>{};
     String text(Object? v) {
@@ -342,7 +287,7 @@ class _ServicesSupervisorProfileScreenState
     );
   }
 
-  /// صلاحياتي كما حددها رئيس المشرفين (من السيرفر).
+  /// My permissions as set by the head of supervisors (from the server).
   Future<void> _showMyAccess() async {
     Map<String, dynamic>? data;
     String? error;
@@ -409,7 +354,7 @@ class _ServicesSupervisorProfileScreenState
           physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 22),
         children: [
-          ScrollFx(child: _buildIdentityCard(l10n)),
+          ScrollFx(child: ServicesProfileIdentityCard(l10n: l10n, setting: _setting, remoteName: _remoteName, savedName: _savedName, remoteRegion: _remoteRegion, savedCoverage: _savedCoverage, savedPhone: _savedPhone, available: _available, hostContext: context)),
           if (_profileLoadError != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -423,12 +368,12 @@ class _ServicesSupervisorProfileScreenState
             ),
           const SizedBox(height: 14),
           if (!AuthSession.isSignedIn) ...[
-            ScrollFx(child: _buildDemoDataNotice(l10n)),
+            ScrollFx(child: servicesProfileDemoDataNotice(l10n)),
             const SizedBox(height: 10),
           ],
-          ScrollFx(child: _buildMetrics(l10n)),
+          ScrollFx(child: ServicesProfileMetrics(l10n: l10n, metric: _metric, myAverage: _myAverage, report: _report, hostContext: context)),
           const SizedBox(height: 14),
-          ScrollFx(child: _buildWalletCard(context, l10n)),
+          ScrollFx(child: ServicesProfileWalletCard(l10n: l10n, balance: _balance, dues: _dues, hostContext: context)),
           const SizedBox(height: 22),
           Text(
             l10n.servicesProfileAdministrationTitle,
@@ -439,11 +384,11 @@ class _ServicesSupervisorProfileScreenState
             ),
           ),
           const SizedBox(height: 9),
-          ScrollFx(child: _buildAdministrationCard(context, l10n)),
+          ScrollFx(child: ServicesProfileAdministrationCard(l10n: l10n, openAccountSettings: _openAccountSettings, showMyAccess: _showMyAccess, pushEnabled: _pushEnabled, settings: _settings, savingPush: _savingPush, togglePush: _togglePush, hostContext: context)),
           if (AuthSession.isSignedIn) ...[
             if (_mine.isNotEmpty) ...[
               const SizedBox(height: 14),
-              ScrollFx(child: _buildMyActivity(isArabic)),
+              ScrollFx(child: ServicesProfileMyActivity(isAr: isArabic, mine: _mine)),
             ],
             const SizedBox(height: 14),
             ScrollFx(child: _buildSecurityCard(isArabic)),
@@ -494,709 +439,4 @@ class _ServicesSupervisorProfileScreenState
     );
     if (confirmed == true && mounted) widget.onLogout();
   }
-
-  Widget _buildIdentityCard(AppLocalizations l10n) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: _cardDecoration(),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 58,
-                height: 66,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceHighlight,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                clipBehavior: Clip.antiAlias,
-                child: _setting('profileImageUrl') == null
-                    ? MotionIcon(
-                        Icons.person,
-                        color: AppColors.ink,
-                        size: 36,
-                      )
-                    : Image.network(
-                        _setting('profileImageUrl')!,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stack) =>
-                            MotionIcon(Icons.person, color: AppColors.ink, size: 36),
-                      ),
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      AuthSession.isSignedIn
-                          ? (_remoteName ?? AuthSession.name)
-                          : _savedName?.isNotEmpty == true
-                          ? _savedName!
-                          : (_remoteName ?? l10n.servicesProfileName),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AppColors.ink,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    _InfoBadge(
-                      icon: Icons.verified_user_outlined,
-                      label: AuthSession.isSignedIn
-                          ? (_setting('roleTitle') ?? 'مشرف الخدمات')
-                          : l10n.servicesProfileIdentity,
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: Text(
-              AuthSession.isSignedIn
-                  ? (_remoteRegion ?? (isArabicName(l10n) ? 'المنطقة غير محددة' : 'No region set'))
-                  : _savedCoverage?.isNotEmpty == true
-                  ? _savedCoverage!
-                  : (_remoteRegion ?? l10n.servicesProfileCoverage),
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 10,
-              ),
-            ),
-          ),
-          if (AuthSession.isSignedIn && (_setting('phone') != null || _setting('email') != null)) ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: Text(
-                [_setting('phone'), _setting('email')].whereType<String>().join(' • '),
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 10,
-                ),
-              ),
-            ),
-          ] else if (_savedPhone?.isNotEmpty == true) ...[
-            const SizedBox(height: 8),
-            Align(
-              alignment: AlignmentDirectional.centerEnd,
-              child: Text(
-                _savedPhone!,
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 10,
-                ),
-              ),
-            ),
-          ],
-          const SizedBox(height: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceLight,
-              borderRadius: BorderRadius.circular(11),
-            ),
-            child: Row(
-              children: [
-                MotionIcon(Icons.circle,
-                    color: !AuthSession.isSignedIn || _available ? AppColors.success : AppColors.textMuted, size: 10),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: Text(
-                    !AuthSession.isSignedIn
-                        ? l10n.servicesProfileAvailability
-                        : _available
-                            ? 'متاح للعمل'
-                            : 'غير متاح حالياً',
-                    style: TextStyle(
-                      color: AppColors.textPrimary,
-                      fontSize: 10,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-                _InfoBadge(
-                  icon: Icons.shield_outlined,
-                  label: AuthSession.isSignedIn
-                      ? (_setting('code') == null ? '—' : '#${_setting('code')}')
-                      : l10n.servicesSupervisorBadgeCode,
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMetrics(AppLocalizations l10n) {
-    final isAr = l10n.localeName.startsWith('ar');
-    final metrics = [
-      _ProfileMetric(
-        icon: Icons.task_alt,
-        label: l10n.servicesProfileCompletedTasks,
-        value: _metric('reviewedTotal'),
-        detail: isAr ? 'قرار على الطلبات والمزودين' : 'decisions on requests & providers',
-        color: AppColors.info,
-      ),
-      _ProfileMetric(
-        icon: Icons.star,
-        label: isAr ? 'نسبة الاعتماد' : 'Approval rate',
-        value: _metric('approvalRate', suffix: '%'),
-        detail: isAr ? 'من قراراتك' : 'of your decisions',
-        color: AppColors.warning,
-      ),
-      _ProfileMetric(
-        icon: Icons.access_time,
-        label: isAr ? 'متوسط زمن المراجعة' : 'Avg. review time',
-        value: _myAverage(),
-        detail: isAr
-            ? 'دقيقة من فتحك للعنصر لحد قرارك (${_report?['myMeasuredDecisions'] ?? 0} قرار)'
-            : 'min from opening to your decision',
-        color: AppColors.info,
-      ),
-      _ProfileMetric(
-        icon: Icons.verified_outlined,
-        label: isAr ? 'شكاوى تعاملت معها' : 'Complaints handled',
-        value: _metric('complaintsHandled'),
-        detail: isAr ? 'تصعيد وتعويض' : 'escalated / compensated',
-        color: AppColors.success,
-      ),
-    ];
-
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        const gap = 9.0;
-        final width = (constraints.maxWidth - gap) / 2;
-        return Wrap(
-          spacing: gap,
-          runSpacing: gap,
-          children: [
-            for (final metric in metrics)
-              SizedBox(
-                width: width,
-                height: 96,
-                child: _MetricCard(metric: metric),
-              ),
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _buildDemoDataNotice(AppLocalizations l10n) => Container(
-        padding: const EdgeInsets.all(11),
-        decoration: BoxDecoration(
-          color: AppColors.warningBorder,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: AppColors.warning),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            MotionIcon(
-              Icons.info_outline,
-              color: AppColors.warningDark,
-              size: 18,
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                l10n.servicesProfileDemoMetricsNotice,
-                style: TextStyle(
-                  color: AppColors.warningDark,
-                  fontSize: 11,
-                  height: 1.45,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
-
-  Widget _buildWalletCard(BuildContext context, AppLocalizations l10n) {
-    return Container(
-      padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        gradient: AppColors.blueFill,
-        border: AppColors.blueEdge,
-        color: AppColors.primaryDark,
-        borderRadius: BorderRadius.circular(17),
-        boxShadow: [
-          BoxShadow(
-            color: AppColors.primaryDark.withValues(alpha: 0.12),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  l10n.servicesProfileWalletTitle,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              MotionIcon(
-                Icons.account_balance_wallet_outlined,
-                color: AppColors.infoBorder,
-                size: 25,
-              ),
-            ],
-          ),
-          const SizedBox(height: 4),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: Text(
-              l10n.servicesProfileWalletDescription,
-              style: TextStyle(
-                color: AppColors.info,
-                fontSize: 10,
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: _WalletBalance(
-                  label: l10n.servicesProfileAvailableBalance,
-                  amount: _money(_balance),
-                  currency: l10n.servicesProfileCurrency,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _WalletBalance(
-                  label: l10n.servicesProfilePendingDues,
-                  amount: _money(_dues),
-                  currency: l10n.servicesProfileCurrency,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 11),
-          SizedBox(
-            width: double.infinity,
-            child: TextButton.icon(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (_) => const ServicesSupervisorWalletScreen(
-                    owner: SupervisorWalletOwner.services,
-                  ),
-                ),
-              ),
-              icon: const MotionIcon(Icons.arrow_back, size: 18),
-              label: Text(l10n.servicesProfileOpenWallet),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.ink,
-                backgroundColor: AppColors.infoBorder,
-                alignment: AlignmentDirectional.center,
-                padding: const EdgeInsets.symmetric(vertical: 11),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildAdministrationCard(
-    BuildContext context,
-    AppLocalizations l10n,
-  ) {
-    return Container(
-      decoration: _cardDecoration(),
-      child: Column(
-        children: [
-          _AdministrationRow(
-            icon: Icons.manage_accounts_outlined,
-            title: AuthSession.isSignedIn ? 'بيانات الحساب' : l10n.servicesAccountEditProfile,
-            subtitle: AuthSession.isSignedIn
-                ? 'بياناتك كما على السيرفر (عرض فقط)'
-                : l10n.servicesAccountLocalOnly,
-            onTap: () => _openAccountSettings(l10n),
-          ),
-          if (AuthSession.isSignedIn) ...[
-            const Divider(height: 1, indent: 14, endIndent: 14),
-            _AdministrationRow(
-              icon: Icons.admin_panel_settings_outlined,
-              title: 'صلاحياتي',
-              subtitle: 'الصلاحيات اللي حددها لك رئيس المشرفين',
-              onTap: _showMyAccess,
-            ),
-          ],
-          if (AuthSession.isSignedIn) ...[
-            const Divider(height: 1, indent: 14, endIndent: 14),
-            _NotificationsRow(
-              enabled: _pushEnabled,
-              loaded: _settings != null,
-              saving: _savingPush,
-              onChanged: _togglePush,
-            ),
-          ],
-          const Divider(height: 1, indent: 14, endIndent: 14),
-          _AdministrationRow(
-            icon: Icons.history_edu_outlined,
-            title: l10n.servicesProfileAuditTitle,
-            subtitle: l10n.servicesProfileAuditDetail,
-            onTap: () => Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(
-                builder: (_) => const ServicesActivityLogScreen(),
-              ),
-            ),
-          ),
-          const Divider(height: 1, indent: 14, endIndent: 14),
-          _AdministrationRow(
-            icon: Icons.bar_chart_outlined,
-            title: 'تقارير الخدمات',
-            subtitle: 'مؤشرات القرارات والتصعيدات مع تصدير CSV',
-            onTap: () => Navigator.of(context).push<void>(
-              MaterialPageRoute<void>(
-                builder: (_) => const ServicesReportsScreen(),
-              ),
-            ),
-          ),
-          const Divider(height: 1, indent: 14, endIndent: 14),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 12),
-            child: ServicesEscalationsEntry(),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _ProfileMetric {
-  final IconData icon;
-  final String label;
-  final String value;
-  final String detail;
-  final Color color;
-
-  const _ProfileMetric({
-    required this.icon,
-    required this.label,
-    required this.value,
-    required this.detail,
-    required this.color,
-  });
-}
-
-class _MetricCard extends StatelessWidget {
-  final _ProfileMetric metric;
-
-  const _MetricCard({required this.metric});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: _cardDecoration(),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 25,
-                height: 25,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceLight,
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: MotionIcon(metric.icon, size: 15, color: metric.color),
-              ),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  metric.label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 9,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const Spacer(),
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: CountText(
-              metric.value,
-              style: TextStyle(
-                color: AppColors.ink,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-          Text(
-            metric.detail,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(color: metric.color, fontSize: 8),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _WalletBalance extends StatelessWidget {
-  final String label;
-  final String amount;
-  final String currency;
-
-  const _WalletBalance({
-    required this.label,
-    required this.amount,
-    required this.currency,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: BoxDecoration(
-        gradient: AppColors.blueFill,
-        border: AppColors.blueEdge,
-        boxShadow: AppColors.blueGlow,
-        color: AppColors.primaryDark,
-        borderRadius: BorderRadius.circular(11),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: AppColors.cardBorder,
-              fontSize: 9,
-            ),
-          ),
-          const SizedBox(height: 5),
-          CountText(
-            amount,
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          Text(
-            currency,
-            style: TextStyle(
-              color: AppColors.info,
-              fontSize: 8,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _InfoBadge extends StatelessWidget {
-  final IconData icon;
-  final String label;
-
-  const _InfoBadge({required this.icon, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 170),
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          MotionIcon(icon, color: AppColors.info, size: 12),
-          const SizedBox(width: 4),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: AppColors.ink,
-                fontSize: 8,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-/// إشعارات الحساب (حالتها الحقيقية على السيرفر وتتغير من هنا).
-class _NotificationsRow extends StatelessWidget {
-  final bool enabled;
-  final bool loaded;
-  final bool saving;
-  final ValueChanged<bool> onChanged;
-
-  const _NotificationsRow({
-    required this.enabled,
-    required this.loaded,
-    required this.saving,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: AppColors.surfaceLight,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: MotionIcon(
-              enabled ? Icons.notifications_active_outlined : Icons.notifications_off_outlined,
-              color: AppColors.ink,
-              size: 19,
-            ),
-          ),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'الإشعارات',
-                  style: TextStyle(color: AppColors.textPrimary, fontSize: 11, fontWeight: FontWeight.w600),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  !loaded
-                      ? 'جاري التحميل...'
-                      : enabled
-                          ? 'مفعّلة: بيوصلك إشعار بالطلبات والشكاوى والقرارات'
-                          : 'متوقفة: مش هيوصلك إشعارات على الموبايل',
-                  style: TextStyle(color: enabled ? AppColors.success : AppColors.textMuted, fontSize: 9),
-                ),
-              ],
-            ),
-          ),
-          if (saving)
-            const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
-          else
-            Switch.adaptive(value: enabled, onChanged: loaded ? onChanged : null),
-        ],
-      ),
-    );
-  }
-}
-
-class _AdministrationRow extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String? trailing;
-  final VoidCallback onTap;
-
-  const _AdministrationRow({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-    this.trailing,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: Colors.transparent,
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
-          child: Row(
-            children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceLight,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: MotionIcon(icon, color: AppColors.ink, size: 19),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: TextStyle(
-                        color: AppColors.textPrimary,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      subtitle,
-                      style: TextStyle(
-                        color: AppColors.success,
-                        fontSize: 9,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              if (trailing != null) ...[
-                const SizedBox(width: 6),
-                _InfoBadge(icon: Icons.check_circle_outline, label: trailing!),
-              ] else
-                MotionIcon(Icons.chevron_left,
-                    color: AppColors.textMuted, size: 20),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-BoxDecoration _cardDecoration() {
-  return BoxDecoration(
-    color: AppColors.surface,
-    borderRadius: BorderRadius.circular(16),
-    border: Border.all(color: AppColors.cardBorder),
-  );
 }

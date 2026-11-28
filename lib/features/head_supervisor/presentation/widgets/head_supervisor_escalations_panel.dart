@@ -12,8 +12,10 @@ import 'package:barwah_app/features/head_supervisor/presentation/utils/boss_form
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_merchant_case_sheet.dart';
 
-/// تصعيدات مشرفي المنتجات الجديدة والتجار وشكاوى الخدمات (`api/SupervisorEscalations`).
-/// رئيس المشرفين يحسم / يرجّع للمشرف / يرفع للأدمن، والقرار يوصل للمشرف اللي صعّد.
+/// Escalations from the new products, merchants and services complaints
+/// supervisors (`api/SupervisorEscalations`). The head of supervisors resolves
+/// / returns to the supervisor / raises to the admin, and the decision reaches
+/// the escalating supervisor.
 class HeadSupervisorEscalationsPanel extends StatefulWidget {
   const HeadSupervisorEscalationsPanel({super.key});
 
@@ -115,7 +117,8 @@ class _HeadSupervisorEscalationsPanelState
     await _load();
   }
 
-  /// ملف التاجر اللي اتصعّد عليه: الرئيس يشوفه ويوقفه / يفعّله ويحسم التصعيد.
+  /// The escalated merchant's file: the head views it, suspends / activates the
+  /// merchant and resolves the escalation.
   Future<void> _openMerchant(SupervisorEscalationRecord item) async {
     final merchantId = item.merchantId;
     if (merchantId == null) return;
@@ -192,13 +195,14 @@ class _HeadSupervisorEscalationsPanelState
   }
 }
 
-/// رقم الإعلان / التذكرة من مرجع التصعيد ("12" أو "AD-12" أو "TCK-12").
+/// The ad / ticket id from the escalation reference ("12", "AD-12" or
+/// "TCK-12").
 int? _refNumber(String refKey) {
   final match = RegExp(r'(\d+)$').firstMatch(refKey.trim());
   return match == null ? null : int.tryParse(match.group(1)!);
 }
 
-/// يفتح اللي اتصعّد عليه: الإعلان كامل أو تفاصيل الشكوى.
+/// Opens what was escalated: the full ad or the complaint details.
 void _openReference(BuildContext context, SupervisorEscalationRecord item) {
   final number = _refNumber(item.refKey);
   if (number == null) return;
@@ -240,7 +244,7 @@ class _EscalationTile extends StatelessWidget {
   final bool busy;
   final ValueChanged<String> onDecide;
 
-  /// موجود لو التصعيد عن تاجر (`MER-…`).
+  /// Present when the escalation is about a merchant (`MER-…`).
   final VoidCallback? onOpenMerchant;
 
   const _EscalationTile({

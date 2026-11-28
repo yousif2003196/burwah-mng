@@ -12,8 +12,8 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/messaging/presentation/screens/local_event_inbox_screen.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 
-/// إشعارات مشرف المنتجات: من الباك إند بعد تسجيل الدخول الحقيقي،
-/// وإلا الصندوق المحلي التجريبي.
+/// Products supervisor notifications: from the backend after a real sign-in,
+/// otherwise the local demo inbox.
 class ProductSupervisorNotificationsScreen extends StatelessWidget {
   const ProductSupervisorNotificationsScreen({super.key});
 
@@ -83,7 +83,7 @@ class _RemoteNotificationsViewState extends State<_RemoteNotificationsView> {
         ];
       });
     });
-    // تحديث دوري حتى تظهر الطلبات الجديدة دون سحب.
+    // Periodic refresh so new requests appear without pulling.
     _timer = Timer.periodic(const Duration(seconds: 45), (_) => _load());
   }
 

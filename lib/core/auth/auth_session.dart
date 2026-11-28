@@ -1,26 +1,23 @@
 import 'package:barwah_app/core/realtime/realtime_hub.dart';
 
-/// جلسة الدخول الحالية (توكن الباك إند) في الذاكرة.
-///
-/// تُملأ عند تسجيل دخول ناجح أو عند استعادة جلسة محفوظة، وتُمسح عند الخروج،
-/// وتقرأها طبقة الشبكة لإضافة `Authorization: Bearer` لكل طلب. الحفظ بين
-/// مرات التشغيل مسؤولية `AuthTokenStore` ومستودع المصادقة.
+/// The current sign-in session (backend tokens) kept in memory.
+/// Filled on a successful sign-in or session restore, cleared on logout, and
+/// read by the network layer to add `Authorization: Bearer`. Persistence across
+/// launches belongs to `AuthTokenStore` and the auth repository.
 class AuthSession {
   AuthSession._();
 
   static String? accessToken;
   static String? refreshToken;
 
-  /// بيانات الحساب الحالي (من رد تسجيل الدخول).
   static String name = '';
   static String email = '';
   static String backendRole = '';
 
-  /// رسالة التعليق من السيرفر (code = account_suspended) لما الحساب يتعلّق من
-  /// رئيس المشرفين؛ شاشة الدخول بتعرضها مرة واحدة ثم تمسحها.
+  /// Suspension message from the server (code = account_suspended); the login
+  /// screen shows it once, then clears it.
   static String? suspendedMessage;
 
-  /// يرجّع رسالة التعليق من رد السيرفر لو موجودة.
   static String? suspensionFrom(Object? body) {
     if (body is! Map) return null;
     if ('${body['code'] ?? ''}' != 'account_suspended') return null;
@@ -28,7 +25,8 @@ class AuthSession {
     return message.isEmpty ? 'حسابك معلّق من قبل المدير التنفيذي.' : message;
   }
 
-  /// يُستدعى عند انتهاء الجلسة نهائيًا (فشل تجديد التوكن) للعودة لشاشة الدخول.
+  /// Called when the session ends for good (token refresh failed) to return to
+  /// the login screen.
   static void Function()? onExpired;
 
   static void notifyExpired() => onExpired?.call();
@@ -47,15 +45,14 @@ class AuthSession {
     AuthSession.backendRole = backendRole;
     accessToken = token;
     refreshToken = refresh;
-    // إشعارات ومحادثات لحظية.
     RealtimeHub.instance.start();
   }
 
-  /// يحدّث التوكنات بعد تجديدها مع الإبقاء على بيانات الحساب.
   static void updateTokens({required String token, required String refresh}) {
     accessToken = token;
     refreshToken = refresh;
-    // لو فشل الاتصال اللحظي بالتوكن القديم (جلسة مستعادة منتهية) يُعاد الآن.
+    // Restart realtime in case it failed with the old token (expired restored
+    // session).
     RealtimeHub.instance.start();
   }
 

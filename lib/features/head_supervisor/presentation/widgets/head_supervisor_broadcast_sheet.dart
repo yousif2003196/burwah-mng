@@ -16,7 +16,8 @@ import 'package:barwah_app/core/widgets/motion_icon.dart';
 class HeadSupervisorBroadcastSheet extends StatefulWidget {
   const HeadSupervisorBroadcastSheet({super.key, this.initialSupervisorId});
 
-  /// لو اتحدد، الشيت يفتح على "مشرف محدد" ومختار عليه المشرف ده (زرار مراسلة المشرف).
+  /// When set, the sheet opens on "specific supervisor" with this supervisor
+  /// selected (the message supervisor button).
   final String? initialSupervisorId;
 
   @override
@@ -121,7 +122,8 @@ class _HeadSupervisorBroadcastSheetState
     final eventBaseId = 'head-broadcast-${sentAt.microsecondsSinceEpoch}';
     final accountIds = recipients.map((item) => item.accountId).toSet();
 
-    // السيرفر: إشعار حقيقي يوصل لموبايل كل مشرف ويتسجل في سجل نشاطه.
+    // Server: a real notification that reaches each supervisor's phone and is
+    // recorded in their activity log.
     if (HeadSupervisorApiDataSource.canUse) {
       try {
         final ids = _sendToAll

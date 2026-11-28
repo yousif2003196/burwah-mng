@@ -11,8 +11,9 @@ import 'package:barwah_app/features/wasalny_supervisor/domain/usecases/update_wa
 import 'package:barwah_app/features/wasalny_supervisor/presentation/controllers/wasalny_ads_cubit.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_ads_review_screen.dart';
 
-/// مراجعة إعلان وصلني مميز / VIP من تبويب الترويج: نفس شاشة التفاصيل
-/// والعمليات (قبول، رفض، تجميد، تعديل) بتاعة مراجعة إعلانات وصلني.
+/// Review of a featured / VIP Wasalny ad from the promotion tab: the same
+/// details screen and actions (approve, reject, freeze, edit) as the Wasalny
+/// ads review.
 class WasalnyPromotedAdReviewScreen extends StatelessWidget {
   const WasalnyPromotedAdReviewScreen({super.key, required this.adId});
 

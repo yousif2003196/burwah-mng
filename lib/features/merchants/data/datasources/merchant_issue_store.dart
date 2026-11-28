@@ -115,7 +115,8 @@ class MerchantIssueStore {
     if (!issue.canEscalateToHead) {
       throw StateError('This issue cannot be escalated in its current state.');
     }
-    // السيرفر أولًا: التصعيد يوصل لرئيس المشرفين على أي جهاز ويوصله إشعار.
+    // Server first: the escalation reaches the head of supervisors on any
+    // device and notifies them.
     if (SupervisorEscalationsApi.supervisorCanUse) {
       try {
         await sl<SupervisorEscalationsApi>().create(
@@ -219,7 +220,8 @@ class MerchantIssueStore {
     return changed;
   }
 
-  /// قرارات رئيس المشرفين من السيرفر. ترجع true لو اتغير حاجة (واتحفظت).
+  /// The head of supervisors' decisions from the server. Returns true if
+  /// anything changed (and was saved).
   Future<bool> _syncServerDecisions(List<MerchantIssue> issues) async {
     if (!SupervisorEscalationsApi.supervisorCanUse) return false;
     final List<SupervisorEscalationRecord> rows;

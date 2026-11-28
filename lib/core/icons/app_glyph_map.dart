@@ -1,9 +1,10 @@
-// مولَّد: ربط أيقونات Material بأشكال AppGlyph (أضف الأيقونة هنا لتحصل على شكل مرسوم).
+// Generated: maps Material icons to AppGlyph shapes (add an icon here to give
+// it a drawn shape).
 import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/icons/app_glyph.dart';
 
-/// الشكل المرسوم المقابل لأيقونة Material، أو null إن لم يكن لها شكل.
+/// The drawn shape for a Material icon, or null if it has none.
 AppGlyph? glyphFor(IconData? icon) =>
     icon == null ? null : _byCode[icon.codePoint];
 

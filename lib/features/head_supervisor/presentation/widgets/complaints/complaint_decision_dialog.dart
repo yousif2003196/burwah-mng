@@ -5,8 +5,9 @@ import 'package:barwah_app/features/head_supervisor/domain/entities/boss_decisio
 import 'package:barwah_app/features/head_supervisor/presentation/controllers/complaint_details_cubit.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 
-/// قرار إداري في التظلم (تأييد المشرف / تصعيد للمدير العام):
-/// `POST complaints/{id}/decision`. يرجع رسالة الخادم عند النجاح.
+/// Administrative decision on a complaint (uphold the supervisor / escalate to
+/// the general manager): `POST complaints/{id}/decision`. Returns the server
+/// message on success.
 Future<String?> showComplaintDecisionDialog(
   BuildContext context,
   ComplaintDecisionType decisionType,

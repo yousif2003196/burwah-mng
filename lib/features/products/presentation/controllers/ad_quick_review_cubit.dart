@@ -6,7 +6,7 @@ import 'package:barwah_app/features/products/domain/usecases/change_product_revi
 import 'package:barwah_app/features/products/domain/usecases/get_product_review_usecase.dart';
 import 'package:barwah_app/features/products/presentation/controllers/ad_quick_review_state.dart';
 
-/// مراجعة إعلان واحد مفتوح من إشعار "إعلان جديد".
+/// Review of a single ad opened from a "new ad" notification.
 class AdQuickReviewCubit extends Cubit<AdQuickReviewState> {
   AdQuickReviewCubit({
     required this.getProductReview,
@@ -27,7 +27,7 @@ class AdQuickReviewCubit extends Cubit<AdQuickReviewState> {
     }
   }
 
-  /// ينفّذ القرار مرة واحدة فقط ويرجع نجاحه.
+  /// Runs the decision only once and returns whether it succeeded.
   Future<bool> decide(ProductReviewStatus status, {String? note}) async {
     final current = state;
     if (current is! AdQuickReviewLoaded || current.busy) return false;

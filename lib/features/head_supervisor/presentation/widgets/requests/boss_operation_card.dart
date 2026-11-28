@@ -7,7 +7,7 @@ import 'package:barwah_app/features/head_supervisor/domain/entities/boss_operati
 import 'package:barwah_app/features/head_supervisor/presentation/utils/boss_formatters.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 
-/// نص نوع العملية: إعلان / نزاع / عملية.
+/// Operation type label: ad / dispute / operation.
 String bossOperationTypeLabel(BuildContext context, BossOperationType type) =>
     switch (type) {
       BossOperationType.ad =>
@@ -20,7 +20,8 @@ String bossOperationTypeLabel(BuildContext context, BossOperationType type) =>
         headSupervisorText(context, arabic: 'عملية', english: 'Operation'),
     };
 
-/// يفتح الإعلان كامل (صور، مواصفات، بيانات البائع) بنفس شاشة باقي المشرفين.
+/// Opens the full ad (photos, specs, seller data) with the same screen as the
+/// other supervisors.
 void openBossOperationAd(BuildContext context, BossOperation operation) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
@@ -35,7 +36,7 @@ void openBossOperationAd(BuildContext context, BossOperation operation) {
   );
 }
 
-/// سطر "مين المشرف": اللي أخد القرار + القسم المسؤول.
+/// The "which supervisor" line: who decided + the responsible department.
 String bossOperationSupervisorLine(BuildContext context, BossOperation operation) {
   final department = operation.department;
   if (operation.hasSupervisor) {
@@ -51,10 +52,9 @@ String bossOperationSupervisorLine(BuildContext context, BossOperation operation
   return department;
 }
 
-/// بطاقة عملية حرجة من `orders-and-disputes`.
-///
-/// الإعلان يفتح "إعادة مراجعة القرار"، والنزاع يفتح "التدخل الرقابي"،
-/// والبلاغ يفتح تفاصيل التذكرة وقرارها (زر [onIntervene]).
+/// A critical operation card from `orders-and-disputes`.
+/// An ad opens "reevaluate decision", a dispute opens "oversight intervention",
+/// and a report opens the ticket details and decision ([onIntervene] button).
 class BossOperationCard extends StatelessWidget {
   const BossOperationCard({
     super.key,

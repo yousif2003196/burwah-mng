@@ -354,8 +354,8 @@ class ServicesEscalationStore {
     return all;
   }
 
-  /// تصعيدات الشكاوى بتتحسم من لوحة التصعيدات الموحّدة عند رئيس المشرفين:
-  /// حالتها وقراره وملاحظته بتيجي من هناك.
+  /// Complaint escalations are resolved from the head of supervisors' unified
+  /// escalations panel: their status, decision and note come from there.
   Future<void> _applyUnified(Map<String, ServicesEscalation> all) async {
     if (!SupervisorEscalationsApi.supervisorCanUse) return;
     final List<SupervisorEscalationRecord> mine;
@@ -365,7 +365,7 @@ class ServicesEscalationStore {
       debugPrint('Unified escalations unavailable: $error');
       return;
     }
-    // الأقدم الأول علشان آخر تصعيد لكل شكوى يكسب.
+    // Oldest first so the latest escalation for each complaint wins.
     final sorted = [...mine]..sort((a, b) =>
         (a.createdAt ?? DateTime(2000)).compareTo(b.createdAt ?? DateTime(2000)));
     for (final r in sorted) {

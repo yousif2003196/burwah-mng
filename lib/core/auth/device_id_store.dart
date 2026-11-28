@@ -2,10 +2,10 @@ import 'dart:math';
 
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// معرّف ثابت لهذا الجهاز يُرسل في ترويسة `X-Device-Id` لتتبّع الجلسات.
-///
-/// يُولَّد مرة واحدة (UUID v4 من مولّد عشوائي آمن) ويُحفظ في
-/// SharedPreferences، فيبقى كما هو بين مرات التشغيل حتى حذف بيانات التطبيق.
+/// A stable per-device id sent in the `X-Device-Id` header for session
+/// tracking.
+/// Generated once (UUID v4 from a secure random source) and kept in
+/// SharedPreferences until the app data is cleared.
 class DeviceIdStore {
   static const _key = 'device_id_v1';
   static final _uuidV4 = RegExp(
@@ -14,13 +14,12 @@ class DeviceIdStore {
 
   Future<String>? _deviceId;
 
-  /// يرجع المعرّف المحفوظ، ويولّده ويحفظه في أول استدعاء.
   Future<String> read() {
     final cached = _deviceId;
     if (cached != null) return cached;
     final loading = _loadOrCreate();
     _deviceId = loading;
-    // لو تعذّرت القراءة أو الحفظ نسمح بإعادة المحاولة مع الطلب التالي.
+    // If reading or saving fails, allow a retry on the next request.
     loading.then<void>((_) {}, onError: (Object error) {
       _deviceId = null;
     });
@@ -39,12 +38,12 @@ class DeviceIdStore {
     return created;
   }
 
-  /// UUID v4 حسب RFC 4122.
+  /// UUID v4 per RFC 4122.
   static String _generateUuidV4() {
     final random = Random.secure();
     final bytes = List<int>.generate(16, (_) => random.nextInt(256));
-    bytes[6] = (bytes[6] & 0x0f) | 0x40; // الإصدار 4
-    bytes[8] = (bytes[8] & 0x3f) | 0x80; // متغيّر RFC 4122
+    bytes[6] = (bytes[6] & 0x0f) | 0x40; // version 4
+    bytes[8] = (bytes[8] & 0x3f) | 0x80; // RFC 4122 variant
     final hex = bytes.map((b) => b.toRadixString(16).padLeft(2, '0')).join();
     return '${hex.substring(0, 8)}-${hex.substring(8, 12)}-'
         '${hex.substring(12, 16)}-${hex.substring(16, 20)}-'

@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/theme/app_colors.dart';
 
-/// سحب للتحديث شكله لوجو التطبيق (نفس تطبيق المستخدمين): اللوجو بيظهر مع
-/// السحب وبيلف لحد ما التحديث يخلص. بديل مباشر لـ [RefreshIndicator].
+/// Pull-to-refresh shaped like the app logo (same as the user app): the logo
+/// appears while pulling and spins until the refresh completes. A drop-in
+/// replacement for [RefreshIndicator].
 class BrandRefreshIndicator extends StatefulWidget {
   const BrandRefreshIndicator({
     super.key,
@@ -15,7 +16,7 @@ class BrandRefreshIndicator extends StatefulWidget {
   final Future<void> Function() onRefresh;
   final Widget child;
 
-  /// المسافة من أعلى المنطقة لحد اللوجو.
+  /// Distance from the top of the area to the logo.
   final double top;
 
   @override
@@ -43,8 +44,8 @@ class _BrandRefreshIndicatorState extends State<BrandRefreshIndicator>
     }
   }
 
-  /// السحب بيبدأ بس لما الإصبع يبدأ والقائمة في أولها، واللوجو يستنى لحد ما
-  /// الإصبع يسحب المسافة دي.
+  /// Pulling only starts when the finger starts at the top of the list; the
+  /// logo waits until the finger has travelled this far.
   static const double _pullStart = 12;
 
   bool _armed = false;
@@ -86,7 +87,8 @@ class _BrandRefreshIndicatorState extends State<BrandRefreshIndicator>
     return false;
   }
 
-  /// لو التحديث رجع فورًا، اللوجو يفضل لفة هادية واحدة على الأقل.
+  /// If the refresh returns immediately, the logo still does at least one calm
+  /// turn.
   static const _minSpin = Duration(milliseconds: 700);
 
   Future<void> _refresh() async {

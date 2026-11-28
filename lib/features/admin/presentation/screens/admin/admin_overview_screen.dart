@@ -9,15 +9,17 @@ import 'package:barwah_app/features/admin/domain/entities/admin_request.dart';
 import 'package:barwah_app/features/admin/domain/entities/head_account.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_extra_widgets.dart';
-import 'package:barwah_app/features/admin/presentation/widgets/admin_request_widgets.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/head_supervisor_roster_store.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_record.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_overview/admin_overview_cards.dart';
 
-/// الرئيسية: مؤشرات سيادية + إجراءات سريعة + تنبيهات حرجة.
+/// Home: sovereign indicators + quick actions + critical alerts.
 class AdminOverviewScreen extends StatefulWidget {
-  /// فتح تبويب آخر داخل نظام الأدمن (1 مستخدمون، 2 تصعيدات، 3 مالية، 4 المزيد).
+  /// Opens another tab inside the admin system (1 users, 2 escalations, 3
+  /// finance, 4 more).
   final ValueChanged<int> onOpenTab;
 
   const AdminOverviewScreen({super.key, required this.onOpenTab});
@@ -121,7 +123,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
         _supervisors.where((item) => item.deletionPending).length;
     return AdminPage(
       children: [
-        _WelcomeCard(pending: pending.length),
+        AdminWelcomeCard(pending: pending.length),
         if (_urgentAlerts && pending.any((item) => item.isTopPriority)) ...[
           const SizedBox(height: 10),
           AdminCard(
@@ -332,262 +334,16 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
             ),
           ),
         for (final item in pending.take(3)) ...[
-          _AlertCard(
+          AdminAlertCard(
+            request: item,
+            financial: _financialKinds.contains(item.kind),
             time: _ago(context, item.createdAt),
-            tag: adminKindLabel(context, item.kind),
-            tone: _financialKinds.contains(item.kind)
-                ? AdminTone.warning
-                : item.kind == AdminRequestKind.deletion
-                    ? AdminTone.info
-                    : AdminTone.danger,
-            title: adminText(context, ar: item.titleAr, en: item.titleEn),
-            body: adminText(context, ar: item.detailsAr, en: item.detailsEn),
-            source: adminText(context, ar: item.fromAr, en: item.fromEn),
-            sourceIcon: _financialKinds.contains(item.kind)
-                ? Icons.verified_user_outlined
-                : Icons.supervisor_account_outlined,
-            buttonLabel: adminText(context, ar: 'اتخاذ قرار', en: 'Decide'),
-            filled: true,
-            buttonColor: _financialKinds.contains(item.kind)
-                ? AppColors.primaryDark
-                : AppColors.dangerDark,
             onPressed: () =>
                 onOpenTab(_financialKinds.contains(item.kind) ? 3 : 2),
           ),
           const SizedBox(height: 10),
         ],
       ],
-    );
-  }
-}
-
-class _WelcomeCard extends StatelessWidget {
-  final int pending;
-
-  const _WelcomeCard({required this.pending});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: AppColors.blueFill ?? LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [AppColors.primaryDark, AppColors.infoDark],
-        ),
-        border: AppColors.blueEdge,
-        boxShadow: AppColors.blueGlow,
-      ),
-      child: Column(
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 46,
-                height: 46,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: const MotionIcon(Icons.shield_outlined,
-                    color: Colors.white, size: 24),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Flexible(
-                          child: Text(
-                            adminText(context,
-                                ar: 'مرحباً، الأدمن العام',
-                                en: 'Welcome, General Admin'),
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 5),
-                        MotionIcon(Icons.verified,
-                            size: 15, color: AppColors.success),
-                      ],
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      adminText(context,
-                          ar: 'جلسة مشفرة • الصلاحيات الكاملة (Root)',
-                          en: 'Encrypted session • Full (Root) access'),
-                      style: const TextStyle(
-                          color: Colors.white70, fontSize: 10.5),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.13),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      adminText(context,
-                          ar: 'المنظومة متصلة', en: 'System online'),
-                      style: const TextStyle(
-                          color: Colors.white, fontSize: 9.5),
-                    ),
-                    const SizedBox(width: 5),
-                    MotionIcon(Icons.circle,
-                        size: 7, color: AppColors.success),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                MotionIcon(Icons.bolt_rounded,
-                    size: 16, color: AppColors.success),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: Text(
-                    pending == 0
-                        ? adminText(context,
-                            ar: 'لا طلبات بانتظار قرارك',
-                            en: 'No requests awaiting your decision')
-                        : adminText(context,
-                            ar: '$pending طلب بانتظار قرارك',
-                            en: '$pending request(s) awaiting your decision'),
-                    style: const TextStyle(
-                        color: Colors.white, fontSize: 10.5),
-                  ),
-                ),
-                Text(
-                  '${DateTime.now().hour.toString().padLeft(2, '0')}:${DateTime.now().minute.toString().padLeft(2, '0')}',
-                  style:
-                      const TextStyle(color: Colors.white60, fontSize: 9.5),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _AlertCard extends StatelessWidget {
-  final String time;
-  final String tag;
-  final AdminTone tone;
-  final String title;
-  final String body;
-  final String source;
-  final IconData sourceIcon;
-  final String buttonLabel;
-  final bool filled;
-  final Color buttonColor;
-  final VoidCallback onPressed;
-
-  const _AlertCard({
-    required this.time,
-    required this.tag,
-    required this.tone,
-    required this.title,
-    required this.body,
-    required this.source,
-    required this.sourceIcon,
-    required this.buttonLabel,
-    required this.filled,
-    required this.buttonColor,
-    required this.onPressed,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return AdminCard(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              MotionIcon(
-                tone == AdminTone.danger
-                    ? Icons.warning_amber_rounded
-                    : tone == AdminTone.warning
-                        ? Icons.account_balance_wallet_outlined
-                        : Icons.shield_outlined,
-                size: 18,
-                color: adminToneColor(tone),
-              ),
-              const SizedBox(width: 6),
-              AdminChip(label: tag, tone: tone),
-              const Spacer(),
-              Text(time,
-                  style: TextStyle(
-                      fontSize: 10, color: AppColors.textSecondary)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              height: 1.4,
-              color: AppColors.ink,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            body,
-            style: TextStyle(
-                fontSize: 11.5, height: 1.55, color: AppColors.textSecondary),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              SizedBox(
-                width: 120,
-                child: AdminPrimaryButton(
-                  label: buttonLabel,
-                  color: buttonColor,
-                  outlined: !filled,
-                  onPressed: onPressed,
-                ),
-              ),
-              const Spacer(),
-              MotionIcon(sourceIcon, size: 14, color: AppColors.textSecondary),
-              const SizedBox(width: 4),
-              Flexible(
-                child: Text(
-                  source,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 10, color: AppColors.textSecondary),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }

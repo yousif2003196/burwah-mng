@@ -1,7 +1,8 @@
 import 'dart:convert';
 import 'dart:math';
 
-/// تجزئة كلمات المرور محليًا: SHA-256 مملّح ومكرّر (حل مؤقت حتى يتولى الخادم المصادقة).
+/// Local password hashing: salted, iterated SHA-256 (a stopgap until the server
+/// owns authentication).
 class PasswordHasher {
   const PasswordHasher._();
 

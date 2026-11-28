@@ -12,7 +12,7 @@ class BossLoadingView extends StatelessWidget {
       const Center(child: CircularProgressIndicator());
 }
 
-/// خطأ تحميل: رسالة الخادم/الشبكة كما هي + زر إعادة المحاولة.
+/// Load error: the server/network message as is + a retry button.
 class BossErrorView extends StatelessWidget {
   const BossErrorView({super.key, required this.message, required this.onRetry});
 
@@ -74,7 +74,8 @@ class BossEmptyView extends StatelessWidget {
   }
 }
 
-/// يعرض رسالة نتيجة إجراء. رسالة الخادم تُعرض كما هي، ولو فاضية نعرض [fallback].
+/// Shows an action result message. The server message is shown as is; when
+/// empty, [fallback] is shown.
 void showBossMessage(BuildContext context, String message, String fallback) {
   if (!context.mounted) return;
   ScaffoldMessenger.of(context).showSnackBar(

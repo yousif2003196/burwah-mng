@@ -9,27 +9,26 @@ import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervi
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_audit_record.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_record.dart';
 
-/// لوحة رئيس المشرفين من السيرفر (`api/BossOfSupervisor/*`).
-///
-/// كل الردود بصيغة `{status, data}`، والأخطاء بصيغة `{status: "fail", message}`.
+/// The head of supervisors' dashboard from the server
+/// (`api/BossOfSupervisor/*`).
+/// Every response is `{status, data}`, and errors are `{status: "fail",
+/// message}`.
 class HeadSupervisorApiDataSource {
   HeadSupervisorApiDataSource({required this.apiConsumer});
 
   final ApiConsumer apiConsumer;
 
-  /// الكنترولر مسموح لدوري `BossOfSupervisor` و`Admin` فقط.
+  /// The controller allows only the `BossOfSupervisor` and `Admin` roles.
   static bool get canUse =>
       AuthSession.isSignedIn &&
       (AuthSession.backendRole == 'BossOfSupervisor' ||
           AuthSession.backendRole == 'Admin');
 
-  /// يستخرج الرقم من معرّفات العرض مثل `#SUP-12` أو `CMP-SUP-7`.
+  /// Extracts the number from display ids such as `#SUP-12` or `CMP-SUP-7`.
   static int? numberFrom(String id) =>
       int.tryParse(id.replaceAll(RegExp(r'[^0-9]'), ''));
 
-  // ── حساب رئيس المشرفين نفسه ──────────────────────────────
-
-  /// يرجع رسالة السيرفر.
+  /// Returns the server message.
   Future<String> updateMe({
     required String fullName,
     required String phoneNumber,
@@ -61,14 +60,12 @@ class HeadSupervisorApiDataSource {
     return _text(_map(response.data)['message']);
   }
 
-  /// سجل إجراءات رئيس المشرفين نفسه.
+  /// The head of supervisors' own action log.
   Future<List<Map<String, dynamic>>> myActivity({int take = 100}) =>
       _getList('${ApiEndpoints.bossMyActivity}?take=$take');
 
-  // ── لوحة المتابعة ────────────────────────────────────────
-
-  /// مؤشرات "نظرة عامة": إجراءات اليوم، المشرفون النشطون، واتجاه قرارات
-  /// الأقسام في آخر 7 أيام بتوقيت الجهاز.
+  /// "Overview" indicators: today's actions, active supervisors, and the
+  /// departments' decision trend over the last 7 days in device time.
   Future<HeadSupervisorDashboard> getDashboard() async {
     final tz = DateTime.now().timeZoneOffset.inMinutes;
     final data = await _getMap('${ApiEndpoints.bossOverview}?tz=$tz');
@@ -90,8 +87,6 @@ class HeadSupervisorApiDataSource {
     );
   }
 
-  // ── المشرفون ─────────────────────────────────────────────
-
   Future<List<HeadSupervisorRecord>> getSupervisors() async {
     final rows = await _getList(ApiEndpoints.bossSupervisors);
     return [
@@ -99,7 +94,8 @@ class HeadSupervisorApiDataSource {
     ];
   }
 
-  /// ينشئ حساب المشرف بالدور المناسب لقسمه ويرجع رقمه في السيرفر.
+  /// Creates the supervisor account with the right role for its department and
+  /// returns its server id.
   Future<int?> addSupervisor({
     required String fullName,
     required String email,
@@ -135,7 +131,7 @@ class HeadSupervisorApiDataSource {
             data: {'note': note},
           ));
 
-  /// يغيّر كلمة المرور ويُنهي كل جلسات المشرف.
+  /// Changes the password and ends all of the supervisor's sessions.
   Future<void> resetSupervisorPassword(int id, String newPassword) =>
       _send(() => apiConsumer.post<Object>(
             ApiEndpoints.bossResetSupervisorPassword(id),
@@ -148,8 +144,8 @@ class HeadSupervisorApiDataSource {
             data: {'note': note},
           ));
 
-  /// يرسل تعميمًا لكل المشرفين النشطين ([supervisorIds] فاضية)
-  /// أو لمشرفين محددين، ويرجع رسالة السيرفر.
+  /// Sends a broadcast to all active supervisors ([supervisorIds] empty) or to
+  /// specific ones, and returns the server message.
   Future<String> broadcast(String message, {List<int>? supervisorIds}) async {
     final response = await _send(() => apiConsumer.post<Object>(
           ApiEndpoints.bossBroadcast,
@@ -190,7 +186,7 @@ class HeadSupervisorApiDataSource {
     );
   }
 
-  /// تفاصيل إعلان للقراءة بس (قرار مشرف من سجله).
+  /// Read-only ad details (a supervisor decision from their log).
   Future<HeadSupervisorAdPreview> getAdPreview(int adId) async {
     final data = await _getMap(ApiEndpoints.ad(adId));
     final images = data['imageUrls'];
@@ -213,8 +209,8 @@ class HeadSupervisorApiDataSource {
     );
   }
 
-  /// سجل المشرف من السيرفر بصيغة سجل رئيس المشرفين المحلي.
-  /// [take] = عدد السطور (حد السيرفر 500) — "تحميل المزيد" بيزوّده.
+  /// The supervisor's server log in the head of supervisors' local log format.
+  /// [take] = number of rows (server limit 500); "load more" increases it.
   Future<List<HeadSupervisorAuditRecord>> getSupervisorActivity(
     int id, {
     int take = 100,
@@ -226,8 +222,9 @@ class HeadSupervisorApiDataSource {
         HeadSupervisorAuditRecord(
           id: 'srv-$id-$i-${_text(rows[i]['actionKey'])}',
           subjectId: '#SUP-$id',
-          // supervisor_decision: قرارات المشرف نفسه، head_action: إجراءات رئيس
-          // المشرفين على الحساب، broadcast: توجيهات وتعميمات.
+          // supervisor_decision: the supervisor's own decisions; head_action:
+          // the head's actions on the account; broadcast: directives and
+          // broadcasts.
           kind: _text(rows[i]['actionKey']) == 'boss_broadcast'
               ? 'broadcast'
               : _text(rows[i]['source']) == 'head_action'
@@ -255,7 +252,7 @@ class HeadSupervisorApiDataSource {
 
   static String _activityTitle(Map<String, dynamic> row) {
     final subject = _text(row['subject']);
-    // السيرفر بيبعت اسم الإجراء بالعربي (قبول تاجر، اعتماد سحب، ...).
+    // The server sends the action name in Arabic.
     final title = _text(row['title']);
     if (title.isNotEmpty && title != 'إجراء') {
       return subject.isEmpty ? title : '$title: $subject';
@@ -271,7 +268,7 @@ class HeadSupervisorApiDataSource {
     return subject.isEmpty ? action : '$action: $subject';
   }
 
-  // ── اعتماد الأدمن لطلبات الحذف (دور Admin فقط) ──
+  // Admin approval of deletion requests (Admin role only).
 
   Future<List<HeadSupervisorDeletionRequest>> getDeletionRequests() async {
     final rows = await _getList(ApiEndpoints.bossDeletionRequests);
@@ -298,7 +295,7 @@ class HeadSupervisorApiDataSource {
             data: {'note': note},
           ));
 
-  /// دور المشرف في السيرفر ← معرّف الحساب في التطبيق.
+  /// Server supervisor role → app account id.
   static String accountForRole(String role) => switch (role) {
         'SupervisorForAd' => 'products',
         'SupervisorUsed' => 'wasalny',
@@ -307,7 +304,7 @@ class HeadSupervisorApiDataSource {
         _ => 'merchant',
       };
 
-  /// اسم القسم المعروض لكل دور.
+  /// Display department name for each role.
   static String departmentForRole(String role) => switch (role) {
         'SupervisorForAd' => 'قسم المنتجات الجديدة',
         'SupervisorUsed' => 'قسم المستعمل وخدمة وصلي',
@@ -359,7 +356,7 @@ class HeadSupervisorApiDataSource {
             },
           ));
 
-  /// أكواد الأقسام التي يتوقعها `CreateNewSupervisorDto.AssignedDepartment`.
+  /// Department codes expected by `CreateNewSupervisorDto.AssignedDepartment`.
   static String departmentCode(String accountId) => switch (accountId) {
         'products' => 'Ad',
         'wasalny' => 'Used',
@@ -367,8 +364,6 @@ class HeadSupervisorApiDataSource {
         'finance' => 'Finance',
         _ => 'Merchant',
       };
-
-  // ── أدوات الطلب والتحويل ─────────────────────────────────
 
   Future<List<Map<String, dynamic>>> _getList(String path) async {
     final response = await _send(() => apiConsumer.get<Object>(path));
@@ -390,8 +385,8 @@ class HeadSupervisorApiDataSource {
     return Map<String, dynamic>.from(data);
   }
 
-  /// يحوّل رد `{status: "fail", message}` إلى [HeadSupervisorApiRejection]
-  /// لعرض رسالة السيرفر كما هي.
+  /// Converts a `{status: "fail", message}` response into
+  /// [HeadSupervisorApiRejection] so the server message is shown as is.
   Future<Response<Object>> _send(Future<Response<Object>> Function() call) async {
     try {
       return await call();
@@ -401,7 +396,7 @@ class HeadSupervisorApiDataSource {
       if (message is String && message.trim().isNotEmpty) {
         throw HeadSupervisorApiRejection(message.trim());
       }
-      // أخطاء التحقق التلقائي في ASP.NET: {errors: {Field: ["رسالة"]}}.
+      // ASP.NET automatic validation errors: {errors: {Field: ["message"]}}.
       final errors = body is Map ? body['errors'] : null;
       if (errors is Map) {
         for (final value in errors.values) {
@@ -478,10 +473,8 @@ class HeadSupervisorApiDataSource {
       value is num ? value.toInt() : int.tryParse('$value') ?? 0;
 
 
-  static DateTime? _date(Object? value) =>
-      value == null ? null : DateTime.tryParse('$value')?.toLocal();
-
-  /// تواريخ السيرفر UTC وأحيانًا بتيجي من غير `Z`، فنعتبرها UTC صراحةً.
+  /// Server dates are UTC and sometimes come without `Z`, so they're treated as
+  /// UTC explicitly.
   static DateTime? _utcDate(Object? value) {
     final text = _text(value);
     if (text.isEmpty) return null;

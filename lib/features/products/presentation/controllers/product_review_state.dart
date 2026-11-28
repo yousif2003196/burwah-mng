@@ -19,7 +19,7 @@ class ProductReviewLoaded extends ProductReviewState {
   final String searchQuery;
   final ProductCategory? categoryFilter;
 
-  /// تصنيفات الباك إند وفلتر المعرّف (الوضع الحقيقي).
+  /// Backend categories and the id filter (real mode).
   final List<ProductCategoryOption> categories;
   final int? categoryIdFilter;
 

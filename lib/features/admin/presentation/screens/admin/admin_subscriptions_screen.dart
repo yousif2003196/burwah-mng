@@ -6,9 +6,11 @@ import 'package:barwah_app/features/admin/data/datasources/admin_subscription_st
 import 'package:barwah_app/features/admin/domain/entities/admin_subscription.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-/// متابعة اشتراكات المنظومة وتذكيرات التجديد. الحالة تُحسب من تاريخ التجديد.
+/// Tracks system subscriptions and renewal reminders. The status is computed
+/// from the renewal date.
 class AdminSubscriptionsScreen extends StatefulWidget {
   const AdminSubscriptionsScreen({super.key});
 

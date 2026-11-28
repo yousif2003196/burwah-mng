@@ -60,7 +60,7 @@ class BossOperationsPageModel extends BossOperationsPage {
     required super.operations,
   });
 
-  /// [json] هو `data` الخارجي، والقائمة داخل `data.data`.
+  /// [json] is the outer `data`; the list is inside `data.data`.
   factory BossOperationsPageModel.fromJson(Map<String, dynamic> json) {
     final operations = [
       for (final row in BossJson.mapList(json['data']))

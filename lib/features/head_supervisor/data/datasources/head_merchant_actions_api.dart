@@ -3,7 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/network/api_endpoints.dart';
 
-/// ملف التاجر كما يشوفه رئيس المشرفين.
+/// A merchant's file as the head of supervisors sees it.
 class HeadMerchantCase {
   const HeadMerchantCase({
     required this.id,
@@ -25,21 +25,22 @@ class HeadMerchantCase {
   final String phone;
   final String place;
 
-  /// pending / info / active (أو working) / suspended / rejected.
+  /// pending / info / active (or working) / suspended / rejected.
   final String status;
   final String statusLabel;
   final String supervisorName;
   final String violation;
   final String reviewNote;
 
-  /// true لو اتحمّل من تفاصيل مشرف التجار، false لو من قائمة التوزيع (بيانات أقل).
+  /// True when loaded from the merchants supervisor's details, false when from
+  /// the assignment list (less data).
   final bool fullDetails;
 
   bool get isSuspended => status == 'suspended';
   bool get isRejected => status == 'rejected';
   bool get isPendingReview => status == 'pending' || status == 'info';
 
-  /// شغال (السيرفر بيقول active أو working حسب المسار).
+  /// Working (the server says active or working depending on the route).
   bool get isActive => !isSuspended && !isRejected && !isPendingReview;
 
   String get displayName => storeName.isNotEmpty ? storeName : ownerName;
@@ -75,22 +76,23 @@ class HeadMerchantCase {
   }
 }
 
-/// رفض من السيرفر برسالة جاهزة للعرض.
+/// A server rejection with a ready-to-show message.
 class HeadMerchantActionRejection implements Exception {
   const HeadMerchantActionRejection(this.message, {this.forbidden = false});
   final String message;
 
-  /// السيرفر رفض الدور نفسه (403) مش البيانات.
+  /// The server rejected the role itself (403), not the data.
   final bool forbidden;
 
   @override
   String toString() => message;
 }
 
-/// إجراءات رئيس المشرفين على تاجر وصل له في تصعيد أو من شاشة التوزيع.
-///
-/// Swagger مفيهوش endpoint لرئيس المشرفين يوقف/يفعّل تاجر، فبنستخدم نفس
-/// مسارات `api/supervisor/merchant`. لو السيرفر رفض الدور (403) بنقول ده صراحة.
+/// Head-of-supervisors actions on a merchant reached through an escalation or
+/// the assignment screen.
+/// Swagger has no endpoint for the head to suspend/activate a merchant, so the
+/// `api/supervisor/merchant` routes are used. If the server rejects the role
+/// (403), that is said explicitly.
 class HeadMerchantActionsApi {
   HeadMerchantActionsApi({required this.apiConsumer});
 
@@ -100,7 +102,8 @@ class HeadMerchantActionsApi {
       'السيرفر لسه مش سامح لرئيس المشرفين بالإجراء ده على التاجر. '
       'لازم الباك إند يضيف دور BossOfSupervisor على مسارات api/supervisor/merchant.';
 
-  /// تفاصيل التاجر: من مسار مشرف التجار، ولو الدور مرفوض نرجع لقائمة التوزيع.
+  /// Merchant details from the merchants supervisor route; if the role is
+  /// rejected, fall back to the assignment list.
   Future<HeadMerchantCase> load(int merchantId) async {
     try {
       final response =

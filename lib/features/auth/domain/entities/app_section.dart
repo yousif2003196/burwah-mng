@@ -1,6 +1,5 @@
 import 'package:barwah_app/features/auth/domain/entities/user_role.dart';
 
-/// أقسام التطبيق التي يفتحها الحساب بعد الدخول.
 enum AppSection {
   adminDashboard,
   adsReview,
@@ -10,8 +9,8 @@ enum AppSection {
   finance,
   headOfSupervisors;
 
-  /// الأقسام المسموح بها لكل دور: الأدمن يختار بين لوحته والأقسام الأربعة،
-  /// وكل دور آخر له قسم واحد فقط.
+  /// Sections allowed for each role: the admin chooses between the dashboard
+  /// and the four sections; every other role has exactly one section.
   static List<AppSection> allowedFor(UserRole role) => switch (role) {
         UserRole.admin => const [
             adminDashboard,

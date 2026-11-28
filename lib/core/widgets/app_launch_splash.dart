@@ -5,10 +5,11 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/pinwheel_mark.dart';
 
-/// اسبلاش التطبيق: مروحة برواح تظهر وتدور بتسارع مع قطع متطايرة، ثم يظهر
-/// الاسم، فالجملة، فالأيقونات الثلاث تباعاً، وأخيراً موجتان (زرقاء وصفراء)
-/// متداخلتان. الخلفية شفافة: موجة التطبيق ترسم خلفه بلا انقطاع.
-/// مدة الاسبلاش بالثواني (آخر 0.4 ثانية منها حركة الموجتين فقط).
+/// Splash duration in seconds (the last 0.4 s is only the two waves moving).
+/// Sequence: the Berwah pinwheel appears and spins up with flying particles,
+/// then the name, the tagline and the three icons in turn, and finally two
+/// overlapping waves (blue and yellow). The background is transparent so the
+/// app wave behind it continues seamlessly.
 const double kSplashSeconds = 5.2;
 
 class AppLaunchSplash extends StatefulWidget {
@@ -23,7 +24,7 @@ class AppLaunchSplash extends StatefulWidget {
 class _AppLaunchSplashState extends State<AppLaunchSplash>
     with SingleTickerProviderStateMixin {
   static const double _total = kSplashSeconds;
-  // أبعاد التصميم المرجعي (360×640).
+  // Reference design size (360×640).
   static const double _refW = 360;
   static const double _refH = 640;
 
@@ -67,7 +68,6 @@ class _AppLaunchSplashState extends State<AppLaunchSplash>
     super.dispose();
   }
 
-  // تقدّم عنصر بين ثانيتين.
   double _seg(double t, double from, double to, [Curve c = Curves.linear]) =>
       c.transform(((t - from) / (to - from)).clamp(0.0, 1.0));
 
@@ -97,10 +97,8 @@ class _AppLaunchSplashState extends State<AppLaunchSplash>
             builder: (context, _) {
               final t = reduce ? _total : _controller.value * _total;
 
-              // المروحة: تظهر وتكبر.
               final pop = _seg(t, 0, 1.1, Curves.easeOutBack);
               final popOp = _seg(t, 0, 0.5);
-              // الاسم: ينكشف من اليمين لليسار.
               final word = _seg(t, 1.25, 2.25, Curves.easeOutCubic);
               final tag = _seg(t, 2.05, 2.75, Curves.easeOut);
               final r1 = _seg(t, 2.4, 3.0, Curves.easeOut);
@@ -200,7 +198,7 @@ class _AppLaunchSplashState extends State<AppLaunchSplash>
   }
 }
 
-/// يقصّ الصورة إلى الشريحة الأفقية [from, to] من عرضها.
+/// Clips the child to the horizontal slice [from, to] of its width.
 class _FracClipper extends CustomClipper<Rect> {
   const _FracClipper(this.from, this.to);
 
@@ -215,8 +213,8 @@ class _FracClipper extends CustomClipper<Rect> {
   bool shouldReclip(_FracClipper old) => old.from != from || old.to != to;
 }
 
-/// موجتان (زرقاء وصفراء) بسرعتين وطورين مختلفين فتتقاطعان، وتنكشفان من
-/// المنتصف نحو الطرفين.
+/// Two waves (blue and yellow) with different speeds and phases so they cross,
+/// revealed from the middle outwards.
 class _WavesPainter extends CustomPainter {
   const _WavesPainter({
     required this.t,
@@ -280,8 +278,9 @@ class _WavesPainter extends CustomPainter {
       old.t != t || old.wipe != wipe || old.scale != scale;
 }
 
-/// خط موجة: [yPx] مستوى الخط بالبكسل، و[amp] سعة التموج بوحدات التصميم.
-/// تُستعمل في الاسبلاش وفي غطاء الانتقال فتكون الموجتان متطابقتين تماماً.
+/// One wave line: [yPx] is the line level in pixels, [amp] the amplitude in
+/// design units.
+/// Shared by the splash and the transition cover so both waves match exactly.
 Path _wavePath(
   double width,
   double scale,
@@ -294,7 +293,7 @@ Path _wavePath(
   final path = Path();
   final step = 6 * scale;
   for (var x = 0.0; x <= width + 0.1; x += step) {
-    final nx = x / scale; // إحداثيات التصميم
+    final nx = x / scale; // design coordinates
     final env = math.pow(math.sin(math.pi * (x / width)).abs(), 0.6);
     final yy = yPx + amp * scale * math.sin(nx * k + ph) * env;
     if (x == 0) {
@@ -312,9 +311,10 @@ Path _wavePath(
   return path;
 }
 
-/// الانتقال من الاسبلاش إلى شاشة الدخول: نفس الموجتين (الزرقاء والصفراء)
-/// ترتفعان من مكانهما وتملآن الشاشة، ثم تتلاشيان لتظهر شاشة الدخول.
-/// الشاشة التالية تُبدَّل خلفها وهي مغطاة فلا يُرى التبديل.
+/// Transition from the splash to the login screen: the same two waves rise and
+/// fill the screen, then fade out to reveal the login screen.
+/// The next screen is swapped in behind them while covered, so the swap is
+/// never visible.
 class SplashWaveCover extends StatelessWidget {
   const SplashWaveCover({super.key, required this.rise, required this.fadeOut});
 
@@ -367,13 +367,13 @@ class _CoverPainter extends CustomPainter {
     if (alpha <= 0) return;
 
     final l = Curves.easeInOutCubic.transform(rise.value);
-    // يكمل التموج من حيث توقف الاسبلاش.
+    // Continue the wave motion from where the splash stopped.
     final t = kSplashSeconds + rise.value * 0.85;
     final yBlue = top + (548 + 36) * scale;
     final yYellow = top + (548 + 35) * scale;
     final goal = -0.3 * h;
     final edgeBlue = yBlue + (goal - yBlue) * l;
-    // الأصفر يتقدّم الأزرق قليلاً أثناء الارتفاع.
+    // Yellow leads blue slightly while rising.
     final edgeYellow =
         yYellow + (goal - yYellow) * l - 0.07 * h * math.sin(math.pi * l);
     final damp = 1 - 0.5 * l;
@@ -412,7 +412,6 @@ class _CoverPainter extends CustomPainter {
       );
     }
 
-    // الخطان نفسهما فوق الحواف (متطابقان مع خطي الاسبلاش عند البداية).
     final rect = Offset.zero & size;
     canvas.saveLayer(
       null,

@@ -1,10 +1,11 @@
 import 'package:barwah_app/features/head_supervisor/domain/entities/boss_status.dart';
 
-/// نوع العملية الحرجة: إعلان مرفوض/معلق، نزاع على طلب، أو بلاغ على طلب
-/// (استلام بمشكلة / بلاغ مندوب) — البلاغ [BossOperation.id] فيه رقم التذكرة.
+/// Critical operation type: a rejected/suspended ad, an order dispute, or an
+/// order report (delivery problem / courier report); for a report,
+/// [BossOperation.id] holds the ticket number.
 enum BossOperationType { ad, dispute, report, unknown }
 
-/// تبويب التصفية الذي يقبله `orders-and-disputes`.
+/// Filter tab accepted by `orders-and-disputes`.
 enum BossOperationFilter {
   all('all'),
   ads('ads'),
@@ -15,7 +16,6 @@ enum BossOperationFilter {
   const BossOperationFilter(this.apiValue);
 }
 
-/// عنصر من قائمة العمليات الحرجة والنزاعات.
 class BossOperation {
   final int id;
   final BossOperationType type;
@@ -26,11 +26,12 @@ class BossOperation {
   final BossStatus status;
   final DateTime? createdAt;
 
-  /// المشرف اللي اتخذ القرار على الإعلان (لو مسجّل).
+  /// The supervisor who decided on the ad (if recorded).
   final int? supervisorId;
   final String supervisorName;
 
-  /// القسم المسؤول: مشرف المنتجات الجديدة / مشرف المستعمل / نزاعات التوصيل.
+  /// The responsible department: new products supervisor / used goods
+  /// supervisor / delivery disputes.
   final String department;
   final DateTime? decidedAt;
   final String sellerName;
@@ -56,7 +57,7 @@ class BossOperation {
   });
 }
 
-/// رد `orders-and-disputes`: الإجمالي + العناصر.
+/// The `orders-and-disputes` response: the total plus the items.
 class BossOperationsPage {
   final int totalOperations;
   final List<BossOperation> operations;

@@ -130,15 +130,12 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton(() => AdminSecurityStore());
   sl.registerLazySingleton(() => HeadAccountStore());
   sl.registerLazySingleton(() => HeadSupervisorRosterStore());
-  // عميل واحد لباك إند Berwah بتوكن الجلسة (AuthSession).
   const berwahApiUrl = String.fromEnvironment(
     'BERWAH_API_URL',
     defaultValue: 'https://berwah.runasp.net/',
   );
   RealtimeHub.instance.baseUrl = berwahApiUrl;
-  // معرّف الجهاز يُرسل مع كل طلب في ترويسة X-Device-Id.
   sl.registerLazySingleton(() => DeviceIdStore());
-  // التوكنات في التخزين الآمن لتبقى الجلسة بعد إغلاق التطبيق.
   sl.registerLazySingleton(() => AuthTokenStore());
   sl.registerLazySingleton<ApiConsumer>(
     () {
@@ -161,19 +158,16 @@ Future<void> initDependencies() async {
     },
     instanceName: 'berwah',
   );
-  // رئيس المشرفين (api/BossOfSupervisor).
   sl.registerLazySingleton<HeadSupervisorApiDataSource>(
     () => HeadSupervisorApiDataSource(
       apiConsumer: sl<ApiConsumer>(instanceName: 'berwah'),
     ),
   );
-  // فروع سوق برواح (api/BrowahBranches).
   sl.registerLazySingleton<SupervisorEscalationsApi>(
     () => SupervisorEscalationsApi(
       apiConsumer: sl<ApiConsumer>(instanceName: 'berwah'),
     ),
   );
-  // رئيس المشرفين على تاجر: ملفه وإيقافه / إعادة تفعيله.
   sl.registerLazySingleton<HeadMerchantActionsApi>(
     () => HeadMerchantActionsApi(
       apiConsumer: sl<ApiConsumer>(instanceName: 'berwah'),
@@ -204,14 +198,12 @@ Future<void> initDependencies() async {
       apiConsumer: sl<ApiConsumer>(instanceName: 'berwah'),
     ),
   );
-  // بيانات حساب الجلسة غير الحساسة (الاسم والبريد والدور) في SharedPreferences.
   sl.registerLazySingleton(() => SessionUserStore());
   sl.registerLazySingleton<AuthRepository>(
     () => AuthRepositoryImpl(
       adminSecurity: sl(),
       headAccounts: sl(),
       supervisorRoster: sl(),
-      // الدخول عن طريق السيرفر فقط.
       api: AuthApiDataSource(apiConsumer: sl(instanceName: 'berwah')),
       tokenStore: sl<AuthTokenStore>(),
       userStore: sl<SessionUserStore>(),
@@ -303,8 +295,8 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<ProductSupervisorAuditRepository>(
     () => ProductSupervisorAuditRepositoryImpl(dataSource: sl()),
   );
-  // مراجعة الإعلانات من واجهة Berwah (SupervisorForAd).
-  // للعودة للبيانات التجريبية: --dart-define=USE_MOCK_PRODUCTS=true
+  // Ads review uses the Berwah API (SupervisorForAd). To use the mock data
+  // instead: --dart-define=USE_MOCK_PRODUCTS=true
   const useMockProducts = bool.fromEnvironment('USE_MOCK_PRODUCTS');
   sl.registerLazySingleton<ProductReviewDataSource>(
     () => useMockProducts
@@ -336,14 +328,12 @@ Future<void> initDependencies() async {
           useMockProducts ? null : sl<ProductCategoryApiDataSource>().load,
     ),
   );
-  // مراجعة سريعة لإعلان مفتوح من إشعار "إعلان جديد".
   sl.registerFactory(
     () => AdQuickReviewCubit(
       getProductReview: sl(),
       changeProductReviewStatus: sl(),
     ),
   );
-  // تقرير أداء مشرف الإعلانات (api/SupervisorForAd/reports).
   sl.registerLazySingleton<ProductReportRepository>(
     () => ProductReportRepositoryImpl(dataSource: sl()),
   );
@@ -378,7 +368,6 @@ Future<void> initDependencies() async {
   _registerBossOfSupervisor();
 }
 
-/// رئيس المشرفين (`api/BossOfSupervisor`).
 void _registerBossOfSupervisor() {
   sl.registerLazySingleton(
     () => BossSupervisorRemoteDataSource(
@@ -430,7 +419,6 @@ void _registerBossOfSupervisor() {
     ),
   );
 
-  // التصعيدات الواردة من أقسام الخدمات والمستعمل.
   sl.registerLazySingleton(
     () => HeadEscalationsRemoteDataSource(
       apiConsumer: sl<ApiConsumer>(instanceName: 'berwah'),

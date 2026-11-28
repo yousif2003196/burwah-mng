@@ -7,9 +7,10 @@ import 'package:barwah_app/features/admin/domain/entities/admin_login_attempt.da
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_pin_dialog.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-/// إعدادات حساب الأدمن + ربط بوابات الدفع الإلكتروني.
+/// Admin account settings plus the online payment gateways link.
 class AdminAccountSettingsScreen extends StatefulWidget {
   const AdminAccountSettingsScreen({super.key});
 
@@ -52,7 +53,7 @@ class _AdminAccountSettingsScreenState
         _log = log;
       });
     } catch (_) {
-      // تبقى القيم الافتراضية إذا تعذرت القراءة.
+      // Keep the defaults if reading fails.
     }
   }
 
@@ -71,7 +72,7 @@ class _AdminAccountSettingsScreenState
     }
   }
 
-  /// يطلب قيمة جديدة مع تأكيدها. يرجع null عند الإلغاء.
+  /// Asks for a new value with confirmation. Returns null when cancelled.
   Future<String?> _askSecret({
     required String titleAr,
     required String titleEn,

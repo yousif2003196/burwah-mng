@@ -3,21 +3,23 @@ import 'package:intl/intl.dart';
 
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
-import 'package:barwah_app/core/theme/app_palette.dart';
 import 'package:barwah_app/core/widgets/app_snack_bar.dart';
 import 'package:barwah_app/features/admin/data/datasources/admin_preferences_store.dart';
 import 'package:barwah_app/features/admin/data/datasources/admin_request_store.dart';
 import 'package:barwah_app/features/admin/domain/entities/admin_request.dart';
 import 'package:barwah_app/core/utils/csv_exporter.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_finance/admin_finance_widgets.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_payment_channels_panel.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_request_widgets.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/features/finance/domain/entities/finance_summary_entity.dart';
 import 'package:barwah_app/features/finance/domain/usecases/get_finance_summary_usecase.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-/// المالية: جلسة اعتماد سيادية، السيولة، الطلبات المحالة، وقنوات الدفع.
+/// Finance: sovereign approval session, liquidity, referred requests, and
+/// payment channels.
 class AdminFinanceScreen extends StatefulWidget {
   const AdminFinanceScreen({super.key});
 
@@ -41,7 +43,7 @@ class _AdminFinanceScreenState extends State<AdminFinanceScreen> {
       if (!mounted) return;
       setState(() => _financeCap = cap);
     } catch (_) {
-      // تبقى القيمة السابقة.
+      // Keep the previous value.
     }
   }
 
@@ -150,7 +152,7 @@ class _AdminFinanceScreenState extends State<AdminFinanceScreen> {
     }
   }
 
-  /// نصوص القنوات الافتراضية (تُستبدل بما يكتبه الأدمن عند التعديل).
+  /// Default channel texts (replaced by what the admin types when editing).
   static const _defaultTexts = <String, ({String ar, String en, String subAr, String subEn})>{
     'rajhi': (
       ar: 'مصرف الراجحي',
@@ -192,7 +194,8 @@ class _AdminFinanceScreenState extends State<AdminFinanceScreen> {
         : adminText(context, ar: d.subAr, en: d.subEn);
   }
 
-  /// إضافة قناة/بنك جديد، أو تعديل اسم ووصف موجود ([entry]).
+  /// Adds a new channel/bank, or edits the name and description of an existing
+  /// one ([entry]).
   Future<void> _editChannel([AdminChannelEntry? entry]) async {
     final title = TextEditingController(text: entry == null ? '' : _entryTitle(entry));
     final details = TextEditingController(text: entry == null ? '' : _entrySubtitle(entry));
@@ -365,7 +368,7 @@ class _AdminFinanceScreenState extends State<AdminFinanceScreen> {
             pending.fold<double>(0, (sum, item) => sum + (item.amount ?? 0));
       });
     } catch (_) {
-      // تبقى القيم السابقة إذا تعذرت القراءة.
+      // Keep the previous values if reading fails.
     }
   }
 
@@ -376,12 +379,6 @@ class _AdminFinanceScreenState extends State<AdminFinanceScreen> {
       _summary = result.fold((_) => null, (value) => value);
       _summaryFailed = _summary == null;
     });
-  }
-
-  String _sar(BuildContext context, double? value) {
-    if (value == null) return '—';
-    final text = _money.format(value);
-    return adminText(context, ar: '$text ج.م', en: 'EGP $text');
   }
 
   void _toast(String ar, String en, {bool success = true}) {
@@ -473,64 +470,7 @@ class _AdminFinanceScreenState extends State<AdminFinanceScreen> {
   Widget build(BuildContext context) {
     return AdminPage(
       children: [
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.primaryExtraDark,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const MotionIcon(Icons.shield_outlined, color: Colors.white),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      adminText(context,
-                          ar: 'جلسة اعتماد سيادية مشفرة', en: 'Encrypted sovereign approval session'),
-                      style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 14,
-                          fontWeight: FontWeight.bold),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      adminText(context,
-                          ar: 'صلاحية إطلاق الدفعات البنكية المباشرة عبر الربط المالي (SARIE)',
-                          en: 'Authority to release direct bank payments via SARIE'),
-                      style: const TextStyle(color: Colors.white70, fontSize: 10.5),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 8),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  adminText(context, ar: '2FA مفعل', en: '2FA on'),
-                  style: const TextStyle(
-                      color: AppPalette.teal5EEAD4,
-                      fontSize: 9.5,
-                      fontWeight: FontWeight.bold),
-                ),
-              ),
-            ],
-          ),
-        ),
+        const AdminSovereignSessionBanner(),
         const SizedBox(height: 12),
         if (_summaryFailed)
           Padding(
@@ -542,155 +482,12 @@ class _AdminFinanceScreenState extends State<AdminFinanceScreen> {
               style: TextStyle(fontSize: 11, color: AppColors.dangerDark),
             ),
           ),
-        AdminCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Container(
-                    width: 38,
-                    height: 38,
-                    decoration: BoxDecoration(
-                      color: AppColors.info.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: MotionIcon(Icons.account_balance_outlined,
-                        color: AppColors.info),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      adminText(context,
-                          ar: 'السيولة الإجمالية المتاحة', en: 'Total available liquidity'),
-                      style: TextStyle(
-                          fontSize: 12, color: AppColors.textSecondary),
-                    ),
-                  ),
-                  AdminChip(
-                      label: adminText(context, ar: 'جاهز للتسوية', en: 'Ready to settle'),
-                      tone: AdminTone.success),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                _sar(context, _summary?.totalLiquidity),
-                style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.bold,
-                    color: AppColors.ink),
-              ),
-              const SizedBox(height: 10),
-              Row(
-                children: [
-                  Text(
-                    adminText(context,
-                        ar: 'تغطية السيولة ${_summary?.instantLiquidityCoverageRatio.toStringAsFixed(1) ?? '—'}%',
-                        en: 'Liquidity coverage ${_summary?.instantLiquidityCoverageRatio.toStringAsFixed(1) ?? '—'}%'),
-                    style: TextStyle(
-                        fontSize: 10.5, color: AppColors.successDark),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: LinearProgressIndicator(
-                        value: ((_summary?.instantLiquidityCoverageRatio ?? 0) / 100)
-                            .clamp(0.0, 1.0)
-                            .toDouble(),
-                        minHeight: 7,
-                        backgroundColor: AppColors.surfaceLight,
-                        valueColor: AlwaysStoppedAnimation(AppColors.successDark),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
+        AdminLiquidityCard(summary: _summary),
         const SizedBox(height: 10),
-        IntrinsicHeight(
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: AdminCard(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        MotionIcon(Icons.circle, size: 8, color: AppColors.success),
-                        const SizedBox(width: 5),
-                        Expanded(
-                          child: Text(
-                            adminText(context, ar: 'عمولات المنصة (الشو)', en: 'Platform commissions'),
-                            style: TextStyle(
-                                fontSize: 10.5, color: AppColors.textSecondary),
-                          ),
-                        ),
-                      ]),
-                      const SizedBox(height: 8),
-                      Text(
-                        _sar(context, _summary?.monthlyCommissionEarned),
-                        style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.ink),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        adminText(context, ar: 'عمولة الشهر الحالي', en: 'This month'),
-                        style: TextStyle(
-                            fontSize: 10,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.successDark),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: AdminCard(
-                  padding: const EdgeInsets.all(12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(children: [
-                        MotionIcon(Icons.circle, size: 8, color: AppColors.danger),
-                        const SizedBox(width: 5),
-                        Expanded(
-                          child: Text(
-                            adminText(context, ar: 'بانتظار توقيع الأدمن', en: 'Awaiting admin signature'),
-                            style: TextStyle(
-                                fontSize: 10.5, color: AppColors.textSecondary),
-                          ),
-                        ),
-                      ]),
-                      const SizedBox(height: 8),
-                      Text(
-                        _sar(context, _pendingAmount),
-                        style: TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.bold,
-                            color: AppColors.dangerDark),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        adminText(context,
-                            ar: '$_pendingCount طلب بانتظار قرارك',
-                            en: '$_pendingCount request(s) awaiting you'),
-                        style: TextStyle(
-                            fontSize: 10, color: AppColors.textSecondary),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
+        AdminFinanceStatsRow(
+          summary: _summary,
+          pendingAmount: _pendingAmount,
+          pendingCount: _pendingCount,
         ),
         AdminSectionTitle(
           icon: Icons.inbox_outlined,
@@ -750,20 +547,12 @@ class _AdminFinanceScreenState extends State<AdminFinanceScreen> {
                 ),
               for (final entry in _entries.indexed) ...[
                 if (entry.$1 > 0) const Divider(height: 1),
-                _channelRow(
-                  key: entry.$2.key,
-                  icon: switch (entry.$2.key) {
-                    'rajhi' => Icons.account_balance_outlined,
-                    'ahli' => Icons.apartment_outlined,
-                    'sarie' => Icons.bolt_rounded,
-                    'gateways' => Icons.credit_card_outlined,
-                    _ => Icons.account_balance_wallet_outlined,
-                  },
+                AdminChannelRow(
+                  entry: entry.$2,
                   title: _entryTitle(entry.$2),
                   subtitle: _entrySubtitle(entry.$2),
-                  badge: entry.$2.key == 'rajhi' && entry.$2.title.isEmpty
-                      ? adminText(context, ar: 'رئيسي', en: 'Primary')
-                      : null,
+                  enabled: _channels[entry.$2.key] ?? false,
+                  onToggle: (v) => _setChannel(entry.$2.key, v),
                   onEdit: () => _editChannel(entry.$2),
                   onDelete: () => _removeChannel(entry.$2),
                 ),
@@ -827,101 +616,4 @@ class _AdminFinanceScreenState extends State<AdminFinanceScreen> {
     );
   }
 
-  Widget _channelRow({
-    required String key,
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    String? badge,
-    VoidCallback? onEdit,
-    VoidCallback? onDelete,
-  }) {
-    final hasMenu = onEdit != null || onDelete != null;
-    return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(12, 10, 6, 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: AppColors.infoLight,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: MotionIcon(icon, color: AppColors.info, size: 21),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 4,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(title,
-                        style: const TextStyle(
-                            fontSize: 13, fontWeight: FontWeight.bold)),
-                    if (badge != null)
-                      AdminChip(label: badge, tone: AdminTone.success),
-                  ],
-                ),
-                if (subtitle.isNotEmpty) ...[
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                        fontSize: 11,
-                        height: 1.35,
-                        color: AppColors.textSecondary),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          const SizedBox(width: 6),
-          Switch(
-            value: _channels[key] ?? false,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            activeThumbColor: AppColors.successDark,
-            onChanged: (v) => _setChannel(key, v),
-          ),
-          if (hasMenu)
-            PopupMenuButton<String>(
-              tooltip: adminText(context, ar: 'خيارات القناة', en: 'Channel options'),
-              icon: const MotionIcon(Icons.more_vert, size: 20),
-              padding: EdgeInsets.zero,
-              onSelected: (v) {
-                if (v == 'edit') onEdit?.call();
-                if (v == 'delete') onDelete?.call();
-              },
-              itemBuilder: (menuContext) => [
-                if (onEdit != null)
-                  PopupMenuItem(
-                    value: 'edit',
-                    child: Row(children: [
-                      const MotionIcon(Icons.edit_outlined, size: 18),
-                      const SizedBox(width: 10),
-                      Text(adminText(menuContext, ar: 'تعديل', en: 'Edit')),
-                    ]),
-                  ),
-                if (onDelete != null)
-                  PopupMenuItem(
-                    value: 'delete',
-                    child: Row(children: [
-                      MotionIcon(Icons.delete_outline,
-                          size: 18, color: AppColors.dangerDark),
-                      const SizedBox(width: 10),
-                      Text(adminText(menuContext, ar: 'حذف', en: 'Remove'),
-                          style: TextStyle(color: AppColors.dangerDark)),
-                    ]),
-                  ),
-              ],
-            ),
-        ],
-      ),
-    );
-  }
 }

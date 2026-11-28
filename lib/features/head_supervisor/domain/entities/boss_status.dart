@@ -1,4 +1,4 @@
-/// الفئة الموحدة لحالة يرسلها الباك إند بالعربي أو بالإنجليزي.
+/// Unified category of a status the backend sends in Arabic or English.
 enum BossStatusKind {
   open,
   pending,
@@ -13,10 +13,11 @@ enum BossStatusKind {
   unknown,
 }
 
-/// حالة من الخادم: النص الأصلي كما وصل + فئة آمنة للاستخدام في الواجهة.
-///
-/// القيم تخلط العربي والإنجليزي (`Rejected`, `مصعد لرئيس المشرفين`, `ناجح`)،
-/// وأي قيمة غير معروفة تتحول إلى [BossStatusKind.unknown] بدون أن تكسر الشاشة.
+/// A server status: the original text as received plus a category that is safe
+/// to use in the UI.
+/// Values mix English (`Rejected`) and Arabic text (such as "escalated to the
+/// head of supervisors" or "successful"), and any unknown value becomes
+/// [BossStatusKind.unknown] without breaking the screen.
 class BossStatus {
   final String raw;
   final BossStatusKind kind;
@@ -30,7 +31,7 @@ class BossStatus {
       kind == BossStatusKind.escalated ||
       kind == BossStatusKind.failed;
 
-  /// الحالات التي تعني أن الملف انتهى ولم يعد ينتظر قرارًا.
+  /// Statuses meaning the case is finished and no longer awaits a decision.
   bool get isFinal =>
       kind == BossStatusKind.approved ||
       kind == BossStatusKind.resolved ||

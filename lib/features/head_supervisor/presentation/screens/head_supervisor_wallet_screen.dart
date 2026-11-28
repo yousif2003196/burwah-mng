@@ -12,10 +12,12 @@ import 'package:barwah_app/features/head_supervisor/presentation/utils/boss_form
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/common/boss_state_views.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/wallet/wallet_cards.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/widgets/wallet/wallet_form_widgets.dart';
 
-/// محفظة رئيس المشرفين:
-/// - `GET api/BossOfSupervisor/wallet` للرصيد والسجل
-/// - `POST api/BossOfSupervisor/wallet/payout` طلب سحب يوافق عليه المشرف المالي
+/// Head of supervisors wallet:
+/// - `GET api/BossOfSupervisor/wallet` for the balance and history
+/// - `POST api/BossOfSupervisor/wallet/payout` a withdrawal request approved by
+/// the finance supervisor
 class HeadSupervisorWalletScreen extends StatelessWidget {
   const HeadSupervisorWalletScreen({super.key});
 
@@ -126,7 +128,8 @@ class _WalletBodyState extends State<_WalletBody> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// تحقق مبدئي قبل الإرسال. الخادم يكرر التحقق ويرجع رسالته العربية.
+  /// A first check before sending. The server checks again and returns its
+  /// Arabic message.
   String? _validate() {
     final wallet = widget.wallet;
     final amount = _amountValue;

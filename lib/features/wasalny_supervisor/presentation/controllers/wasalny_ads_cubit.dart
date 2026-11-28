@@ -43,16 +43,16 @@ class WasalnyAdsCubit extends Cubit<WasalnyAdsState> {
     }
   }
 
-  /// يحدّث القائمة من غير شاشة تحميل (للسحب للتحديث).
+  /// Refreshes the list without a loading screen (for pull-to-refresh).
   Future<void> refresh() async {
     try {
       emit(WasalnyAdsLoaded(await getAds()));
     } catch (_) {
-      // نسيب القائمة الحالية زي ما هي لو التحديث فشل.
+      // Keep the current list as is if the refresh fails.
     }
   }
 
-  /// رسالة السيرفر لآخر قرار فشل (لو موجودة).
+  /// Server message for the last failed decision, if any.
   String? lastError;
 
   Future<bool> decide({
@@ -76,7 +76,7 @@ class WasalnyAdsCubit extends Cubit<WasalnyAdsState> {
       );
       return true;
     } catch (error) {
-      // القائمة تفضل زي ما هي، وبنعرض سبب الرفض من السيرفر.
+      // The list stays as is and the server's rejection reason is shown.
       final body = error is DioException ? error.response?.data : null;
       final message = body is Map ? '${body['message'] ?? ''}'.trim() : '';
       lastError = message.isEmpty ? null : message;

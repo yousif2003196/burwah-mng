@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/theme/app_colors.dart';
-import 'package:barwah_app/features/admin/presentation/screens/puse/puse_tools_screens.dart';
+import 'package:barwah_app/features/admin/presentation/screens/puse/puse_logistics_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/puse/puse_marketing_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/puse/puse_cms_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/puse/puse_tickets_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/puse/puse_backup_screen.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 
-/// PUSE — المزيد: التوصيل، التسويق، الشروط والسياسات، الدعم الفني، النسخ والأمان.
+/// PUSE — more: delivery, marketing, terms and policies, technical support,
+/// backup and security.
 class PuseMoreScreen extends StatelessWidget {
   const PuseMoreScreen({super.key});
 

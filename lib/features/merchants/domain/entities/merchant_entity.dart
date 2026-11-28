@@ -2,10 +2,10 @@ import 'package:flutter/material.dart';
 
 enum MerchantStatus {
   active,
-  activeVerified, // نشط وموثق
-  underAudit, // قيد التدقيق
-  updateRequired, // تحديث بيانات مطلوب
-  temporarilySuspended // معلق مؤقتاً
+  activeVerified, // active and verified
+  underAudit, // under audit
+  updateRequired, // data update required
+  temporarilySuspended // temporarily suspended
 }
 
 enum MerchantAdvertisementStatus {
@@ -80,16 +80,17 @@ class MerchantEntity {
   final String? joinedDateEn;
   final double? commissionPercent;
 
-  /// مبلغ ثابت بالجنيه على كل طلب بدل النسبة (null = نسبة).
+  /// A fixed EGP amount per order instead of a percentage (null = percentage).
   final double? commissionFixedAmount;
 
-  /// percent | fixed | default (النسبة العامة).
+  /// percent | fixed | default (the general rate).
   final String commissionType;
 
-  /// النسبة العامة للمنصة (لما التاجر ملوش عمولة خاصة).
+  /// The platform's general rate (when the merchant has no special commission).
   final double? defaultCommissionPercent;
 
-  /// العمولة بالكلام زي ما السيرفر حسبها (خاصة بالتاجر أو العامة اللي حددها رئيس المشرفين).
+  /// The commission in words as the server computed it (merchant-specific, or
+  /// the general one set by the head of supervisors).
   final String? commissionLabel;
   final int? activeAdsCount;
   final int? underReviewAdsCount;

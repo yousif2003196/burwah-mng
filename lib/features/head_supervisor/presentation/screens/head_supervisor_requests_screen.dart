@@ -24,8 +24,8 @@ import 'package:barwah_app/features/head_supervisor/presentation/widgets/request
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/requests/boss_requests_governance_footer.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/requests/boss_requests_toolbar.dart';
 
-/// تبويب "كل الطلبات": العمليات الحرجة والنزاعات من
-/// `GET api/BossOfSupervisor/orders-and-disputes`.
+/// The "all requests" tab: critical operations and disputes from `GET
+/// api/BossOfSupervisor/orders-and-disputes`.
 class HeadSupervisorRequestsScreen extends StatelessWidget {
   const HeadSupervisorRequestsScreen({super.key});
 
@@ -87,7 +87,8 @@ class _RequestsViewState extends State<_RequestsView> {
     );
   }
 
-  /// البلاغ تذكرة عادية في صندوق رئيس المشرفين: يتفتح بشاشة تفاصيل الشكوى وقرارها.
+  /// A report is a regular ticket in the head of supervisors' inbox: it opens
+  /// in the complaint details screen with its decision.
   Future<void> _openReport(
       BossOperation operation, BossOperationsCubit cubit) async {
     final message = await Navigator.of(context).push<String>(

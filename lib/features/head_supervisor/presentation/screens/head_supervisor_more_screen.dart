@@ -16,8 +16,8 @@ import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_su
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_user_broadcast_sheet.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/profile/profile_cards.dart';
 
-/// تبويب "المزيد" عند رئيس المشرفين: أدوات إدارة المنصة والإشعارات العامة
-/// (كانت في البروفايل واتنقلت هنا).
+/// The head of supervisors' "more" tab: platform management tools and general
+/// notifications (moved here from the profile).
 class HeadSupervisorMoreScreen extends StatefulWidget {
   const HeadSupervisorMoreScreen({super.key});
 
@@ -26,10 +26,10 @@ class HeadSupervisorMoreScreen extends StatefulWidget {
 }
 
 class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
-  /// النطاقات الحالية من السيرفر (بتتعرض تحت كارت إعدادات النطاقات).
+  /// The current ranges from the server (shown under the ranges settings card).
   String? _ranges;
 
-  /// العمولة العامة الحالية على التجار.
+  /// The current general commission on merchants.
   String? _commission;
 
   @override
@@ -57,7 +57,7 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
         );
       });
     } on Object {
-      // الكارت بيفضل بالوصف العام لو السيرفر مش متاح.
+      // The card keeps its general description if the server isn't available.
     }
     try {
       final response = await sl<ApiConsumer>(instanceName: 'berwah').get<Object>(ApiEndpoints.bossMerchantCommission);
@@ -67,7 +67,7 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
       if (global is! Map || !mounted) return;
       setState(() => _commission = 'العامة: ${global['label'] ?? '—'}');
     } on Object {
-      // نفس الكلام.
+      // Same as above: the card keeps its general description.
     }
   }
 
@@ -210,7 +210,8 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
   }
 }
 
-/// نفس كارت الإدارة اللي كان في البروفايل، مع أيقونة في خلفية ملوّنة تميّز كل أداة.
+/// The management card that was in the profile, with an icon on a colored
+/// background for each tool.
 class _MoreEntry extends StatelessWidget {
   final IconData icon;
   final Color tint;

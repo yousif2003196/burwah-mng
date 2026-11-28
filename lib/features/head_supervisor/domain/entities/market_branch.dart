@@ -1,4 +1,5 @@
-/// فرع من فروع سوق برواح، بحساب تاجر خاص يدير أقسامه ومنتجاته.
+/// A Berwah market branch, with its own merchant account managing its sections
+/// and products.
 class MarketBranch {
   const MarketBranch({
     required this.id,
@@ -30,20 +31,21 @@ class MarketBranch {
   final String city;
   final String address;
 
-  /// يظهر للعملاء في سوق برواح.
+  /// Shown to customers in the Berwah market.
   final bool isActive;
 
-  /// رئيس المشرفين طلب حذفه والأدمن لم يقرر بعد.
+  /// The head of supervisors requested its deletion and the admin hasn't
+  /// decided yet.
   final bool deletionPending;
   final String deletionReason;
 
-  /// إيميل حساب التاجر الخاص بالفرع.
+  /// Email of the branch's merchant account.
   final String email;
   final int sectionsCount;
   final int productsCount;
 }
 
-/// بيانات الفرع التي يكتبها رئيس المشرفين.
+/// Branch data entered by the head of supervisors.
 class MarketBranchDraft {
   const MarketBranchDraft({
     required this.name,
@@ -65,12 +67,12 @@ class MarketBranchDraft {
   final String address;
   final bool isActive;
 
-  /// حساب الفرع الجديد (عند الإضافة فقط).
+  /// The new branch account (only when adding).
   final String email;
   final String password;
 }
 
-/// طلب حذف فرع معلق عند الأدمن.
+/// A branch deletion request pending with the admin.
 class MarketBranchDeletionRequest {
   const MarketBranchDeletionRequest({
     required this.id,

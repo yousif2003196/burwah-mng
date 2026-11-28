@@ -15,13 +15,14 @@ import 'package:barwah_app/features/head_supervisor/presentation/widgets/complai
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/complaints/complaint_decision_dialog.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/complaints/complaint_details_sections.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/complaints/complaint_link_widgets.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/widgets/complaints/complaint_action_sheets.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/complaints/summon_supervisor_sheet.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/complaints/unban_investigation_sheet.dart';
 
-/// تفاصيل التظلم والفحص الآلي: `GET complaints/{id}/details`
-/// + الإجراءات (استدعاء / فك حظر وتحقيق / قرار إداري).
-///
-/// عند نجاح أي إجراء ترجع الشاشة رسالة الخادم للقائمة لتحدّث نفسها.
+/// Complaint details and the automated check: `GET complaints/{id}/details`
+/// plus the actions (summon / unban and investigate / administrative decision).
+/// When any action succeeds, the screen returns the server message to the list
+/// so it refreshes itself.
 class HeadSupervisorComplaintDetailsScreen extends StatelessWidget {
   final MerchantComplaintSummary summary;
 
@@ -47,7 +48,8 @@ class _ComplaintDetailsView extends StatelessWidget {
   ) async {
     final result = await showSummonSupervisorSheet(context, details);
     if (result == null || !context.mounted) return;
-    // الاستدعاء بيوصل للمشرف إشعار ويتسجل في سجله وسجل الشكوى.
+    // Summoning notifies the supervisor and is recorded in their log and the
+    // complaint log.
     Navigator.of(context).pop(result.message);
   }
 
@@ -103,7 +105,8 @@ class _ComplaintDetailsView extends StatelessWidget {
     Navigator.of(context).pop(message);
   }
 
-  /// إنذار التاجر/الكابتن مش بيقفل الشكوى: نعرض الرسالة ونحدّث التفاصيل.
+  /// Warning the merchant/captain doesn't close the complaint: show the message
+  /// and refresh the details.
   Future<void> _warn(BuildContext context, MerchantComplaintDetails details, String party) async {
     final captain = party == 'captain';
     final cubit = context.read<ComplaintDetailsCubit>();

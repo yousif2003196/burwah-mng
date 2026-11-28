@@ -41,7 +41,7 @@ class BossRequestsSearchBar extends StatelessWidget {
       );
 }
 
-/// تبويبات `filterTab` التي يقبلها الخادم: الكل / الإعلانات / النزاعات / البلاغات.
+/// `filterTab` values accepted by the server: all / ads / disputes / reports.
 class BossRequestsFilterBar extends StatelessWidget {
   const BossRequestsFilterBar({
     super.key,
@@ -53,7 +53,7 @@ class BossRequestsFilterBar extends StatelessWidget {
   final BossOperationFilter selected;
   final ValueChanged<BossOperationFilter> onChanged;
 
-  /// عدد عناصر التبويب الحالي (يظهر على الشريحة المختارة فقط).
+  /// Item count of the current tab (shown on the selected chip only).
   final int? selectedCount;
 
   @override
@@ -103,7 +103,7 @@ class BossRequestsFilterBar extends StatelessWidget {
   }
 }
 
-/// إجمالي العمليات الحرجة (`totalOperations`).
+/// Total critical operations (`totalOperations`).
 class BossRequestsSummary extends StatelessWidget {
   const BossRequestsSummary({super.key, required this.count});
 

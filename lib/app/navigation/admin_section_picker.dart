@@ -10,10 +10,11 @@ import 'package:barwah_app/features/auth/domain/entities/user_entity.dart';
 import 'package:barwah_app/features/finance/presentation/widgets/finance_navigation.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 
-/// اختيار القسم لحساب الأدمن: لوحة الإدارة والأقسام الأربعة.
-///
-/// عند استعادة جلسة محفوظة ([requirePin]) يُطلب رمز التحقق الثاني أولًا ولا
-/// تظهر الأقسام قبل نجاحه، وفشله يُنهي الجلسة كما في شاشة الدخول.
+/// Section picker for the admin account: the admin dashboard and the four
+/// sections.
+/// When a saved session is restored ([requirePin]) the second-factor PIN is
+/// asked first and the sections stay hidden until it passes; a failure ends the
+/// session, as on the login screen.
 class AdminSectionPicker extends StatefulWidget {
   const AdminSectionPicker({
     super.key,
@@ -80,7 +81,7 @@ class _AdminSectionPickerState extends State<AdminSectionPicker> {
     widget.onLogout();
   }
 
-  /// لمسة واحدة تكفي: الشاشة تُستبدل بالقسم المختار.
+  /// A single tap is enough: the screen is replaced by the chosen section.
   void _open(AppSection section) {
     if (_opening) return;
     _opening = true;

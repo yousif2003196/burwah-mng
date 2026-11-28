@@ -4,7 +4,7 @@ import 'package:barwah_app/features/products/domain/entities/product_review.dart
 abstract class ProductReviewDataSource {
   Future<List<ProductReviewModel>> getProductReviews();
 
-  /// التفاصيل الكاملة لإعلان واحد (الصور والمواصفات والكمية والبائع).
+  /// Full details of one ad (photos, specs, quantity and seller).
   Future<ProductReviewModel> getProductReview(String id);
 
   Future<ProductReviewModel> updateProductReview(ProductReviewModel review);

@@ -4,12 +4,13 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/app_snack_bar.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
 enum _AppStatus { on, maintenance, stopped }
 
-/// PUSE — التحكم: حالة تطبيق borwah (Kill Switch)، المستخدمون النشطون،
-/// التحديث الإجباري، ومفاتيح الميزات.
+/// PUSE — control: borwah app status (kill switch), active users, forced
+/// update, and feature flags.
 class PuseControlScreen extends StatefulWidget {
   const PuseControlScreen({super.key});
 

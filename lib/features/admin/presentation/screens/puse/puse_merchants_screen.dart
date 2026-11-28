@@ -5,10 +5,12 @@ import 'package:barwah_app/core/widgets/app_snack_bar.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_collection_view.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-/// PUSE — التجار والمحافظ: حدود المحافظ، جدول التسويات، قائمة التجار والمناديب.
-/// المجموعات: 1 = تجار، 2 = مناديب، 3 = محافظ مجمدة.
+/// PUSE — merchants and wallets: wallet limits, settlement schedule, merchants
+/// and couriers list.
+/// Groups: 1 = merchants, 2 = couriers, 3 = frozen wallets.
 class PuseMerchantsScreen extends StatefulWidget {
   const PuseMerchantsScreen({super.key});
 
@@ -18,7 +20,7 @@ class PuseMerchantsScreen extends StatefulWidget {
 
 class _PuseMerchantsScreenState extends State<PuseMerchantsScreen> {
   double _cap = 20000;
-  int _schedule = 1; // 0 يومي، 1 أسبوعي، 2 شهري
+  int _schedule = 1; // 0 daily, 1 weekly, 2 monthly
 
   static const _items = <AdminItem>[
     AdminItem(

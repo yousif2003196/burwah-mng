@@ -1,8 +1,8 @@
 import 'package:barwah_app/features/head_supervisor/domain/entities/boss_status.dart';
 
-/// قراءة آمنة لحقول JSON في ردود `BossOfSupervisor`.
-///
-/// الأرقام قد تصل `int` أو `double` أو نصًا، فكلها تُقرأ من `num`.
+/// Safe reading of JSON fields in `BossOfSupervisor` responses.
+/// Numbers may arrive as `int`, `double` or text, so all are read through
+/// `num`.
 abstract final class BossJson {
   static Map<String, dynamic> map(Object? value) =>
       value is Map ? Map<String, dynamic>.from(value) : const {};
@@ -46,8 +46,8 @@ abstract final class BossJson {
     return false;
   }
 
-  /// تواريخ السيرفر UTC وبتيجي أحيانًا من غير `Z`، فبنعتبرها UTC صراحةً
-  /// (وإلا تظهر متأخرة ساعتين بتوقيت مصر).
+  /// Server dates are UTC and sometimes come without `Z`, so they're treated as
+  /// UTC explicitly (otherwise they show two hours late in Egypt time).
   static DateTime? date(Object? value) {
     final raw = text(value);
     if (raw.isEmpty) return null;
@@ -91,7 +91,7 @@ abstract final class BossJson {
     };
     final known = english[value];
     if (known != null) return known;
-    // العربية: نبحث عن الجذر بدل التطابق الكامل.
+    // Arabic: match the word root instead of the exact text.
     if (raw.contains('مصعد') || raw.contains('تصعيد')) {
       return BossStatusKind.escalated;
     }
