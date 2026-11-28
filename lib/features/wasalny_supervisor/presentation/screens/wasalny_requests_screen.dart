@@ -521,40 +521,14 @@ class _WasalnyRequestDetailsScreenState extends State<WasalnyRequestDetailsScree
     }
   }
 
-  Future<String?> _askReason(String title) async {
+  /// الـ controller بيتعمله dispose جوه ويدجت الدايلوج نفسه، بعد ما أنيميشن
+  /// القفل يخلص، عشان ميحصلش "TextEditingController was used after being disposed".
+  Future<String?> _askReason(String title) {
     final ar = _isArabic(context);
-    final controller = TextEditingController();
-    try {
-      return await showDialog<String>(
-        context: context,
-        builder: (ctx) => Directionality(
-          textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
-          child: AlertDialog(
-            title: Text(title),
-            content: TextField(
-              controller: controller,
-              autofocus: true,
-              maxLines: 3,
-              maxLength: 500,
-              decoration: InputDecoration(hintText: ar ? 'اكتب السبب' : 'Write the reason'),
-            ),
-            actions: [
-              TextButton(onPressed: () => Navigator.of(ctx).pop(), child: Text(ar ? 'إلغاء' : 'Cancel')),
-              FilledButton(
-                onPressed: () {
-                  final text = controller.text.trim();
-                  if (text.length < 3) return;
-                  Navigator.of(ctx).pop(text);
-                },
-                child: Text(ar ? 'تأكيد' : 'Confirm'),
-              ),
-            ],
-          ),
-        ),
-      );
-    } finally {
-      controller.dispose();
-    }
+    return showDialog<String>(
+      context: context,
+      builder: (_) => _ReasonDialog(title: title, arabic: ar),
+    );
   }
 
   Future<void> _decide(String path, {Map<String, dynamic>? data, required String done}) async {
@@ -943,6 +917,55 @@ class _PersonSection extends StatelessWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ReasonDialog extends StatefulWidget {
+  const _ReasonDialog({required this.title, required this.arabic});
+
+  final String title;
+  final bool arabic;
+
+  @override
+  State<_ReasonDialog> createState() => _ReasonDialogState();
+}
+
+class _ReasonDialogState extends State<_ReasonDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ar = widget.arabic;
+    return Directionality(
+      textDirection: ar ? TextDirection.rtl : TextDirection.ltr,
+      child: AlertDialog(
+        title: Text(widget.title),
+        content: TextField(
+          controller: _controller,
+          autofocus: true,
+          maxLines: 3,
+          maxLength: 500,
+          decoration: InputDecoration(hintText: ar ? 'اكتب السبب' : 'Write the reason'),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(ar ? 'إلغاء' : 'Cancel')),
+          FilledButton(
+            onPressed: () {
+              final text = _controller.text.trim();
+              if (text.length < 3) return;
+              Navigator.of(context).pop(text);
+            },
+            child: Text(ar ? 'تأكيد' : 'Confirm'),
+          ),
+        ],
+      ),
     );
   }
 }
