@@ -163,7 +163,8 @@ class _WavePainter extends CustomPainter {
     if (cover && alphaMul <= 0) return;
 
     // 1) Dark navy base, getting slightly deeper blue toward the bottom.
-    if (!cover) canvas.drawRect(
+    if (!cover) {
+      canvas.drawRect(
       Offset.zero & size,
       Paint()
         ..shader = ui.Gradient.linear(
@@ -173,6 +174,7 @@ class _WavePainter extends CustomPainter {
           const [0, 0.55, 1],
         ),
     );
+    }
 
     // 2) Glowing wave: one mesh with per-vertex colours.
     final pos = Float32List((_cols + 1) * _rows * 2);

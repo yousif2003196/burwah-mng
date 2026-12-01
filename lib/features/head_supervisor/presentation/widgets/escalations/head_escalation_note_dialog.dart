@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
-/// يطلب سببًا/ملاحظة قبل تنفيذ قرار على تصعيد. يرجع `null` عند الإلغاء.
+/// Asks for a reason/note before running a decision on an escalation. Returns
+/// `null` when cancelled.
 Future<String?> askHeadEscalationNote(
   BuildContext context, {
   required String title,

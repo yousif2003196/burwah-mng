@@ -11,7 +11,8 @@ enum AdminRequestStatus { pending, approved, frozen, rejected }
 
 enum AdminRequestPriority { normal, critical }
 
-/// طلب قرار وارد للأدمن من حساب آخر (مالية، رئيس مشرفين...).
+/// A decision request sent to the admin from another account (finance, head of
+/// supervisors...).
 class AdminRequest {
   final String id;
   final AdminRequestKind kind;
@@ -22,10 +23,11 @@ class AdminRequest {
   final String fromAr;
   final String fromEn;
 
-  /// مفتاح مستلم الإشعار الذي يُبلَّغ بالقرار (finance / head ...).
+  /// Key of the notification recipient told about the decision (finance / head
+  /// ...).
   final String origin;
 
-  /// مرجع الكيان الأصلي (رقم المصروف، رقم المشرف...).
+  /// Reference to the original entity (expense number, supervisor number...).
   final String refId;
   final double? amount;
   final DateTime createdAt;
@@ -34,19 +36,21 @@ class AdminRequest {
   final DateTime? decidedAt;
   final bool applied;
 
-  /// أولوية الطلب (التصعيدات السيادية = critical).
+  /// Request priority (sovereign escalations = critical).
   final AdminRequestPriority priority;
 
-  /// مهلة القرار (SLA)؛ null = بلا مهلة.
+  /// Decision deadline (SLA); null = no deadline.
   final DateTime? deadline;
 
-  /// الحساب الذي أحال الحالة أصلًا (merchant / wasalny / services ...).
+  /// The account that originally referred the case (merchant / wasalny /
+  /// services ...).
   final String sourceAccount;
 
-  /// إجراء ينفَّذ تلقائيًا عند اعتماد الأدمن ('' = لا شيء، 'liftAdBlock' = فك حظر إعلانات التاجر).
+  /// An action run automatically when the admin approves ('' = none,
+  /// 'liftAdBlock' = lift the merchant's ad block).
   final String requestedAction;
 
-  /// مرجع الهدف للإجراء (مثل كود التاجر).
+  /// Target reference for the action (e.g. the merchant code).
   final String targetRef;
 
   const AdminRequest({
@@ -75,7 +79,7 @@ class AdminRequest {
 
   bool get isPending => status == AdminRequestStatus.pending;
 
-  /// وصف الإجراء المطلوب تنفيذه تلقائيًا عند الاعتماد ('' = لا شيء).
+  /// Description of the action run automatically on approval ('' = none).
   (String, String) get requestedActionLabel {
     final parts = requestedAction.split(':');
     final amount = parts.length > 1 ? double.tryParse(parts[1]) : null;
@@ -98,7 +102,7 @@ class AdminRequest {
   bool get isOverdue =>
       isPending && deadline != null && DateTime.now().isAfter(deadline!);
 
-  /// أولوية قصوى: حرجة أو تجاوزت مهلتها.
+  /// Top priority: critical, or past its deadline.
   bool get isTopPriority =>
       isPending && (priority == AdminRequestPriority.critical || isOverdue);
 

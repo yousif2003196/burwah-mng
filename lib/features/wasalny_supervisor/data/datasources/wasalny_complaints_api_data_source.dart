@@ -4,8 +4,9 @@ import 'package:barwah_app/features/wasalny_supervisor/data/datasources/wasalny_
 import 'package:barwah_app/features/wasalny_supervisor/data/models/wasalny_complaint_model.dart';
 import 'package:barwah_app/features/wasalny_supervisor/domain/entities/wasalny_complaint.dart';
 
-/// شكاوى وصلني من السيرفر (`api/SupervisorUsed/complaints`): الشكاوى هي تذاكر
-/// المستخدمين على المنتجات المستعملة. التصعيد للرئيس والحل بيتسجلوا في السيرفر.
+/// Wasalny complaints from the server (`api/SupervisorUsed/complaints`): user
+/// tickets about used products. Escalations to the head and resolutions are
+/// recorded on the server.
 class WasalnyComplaintsApiDataSource implements WasalnyComplaintsDataSource {
   WasalnyComplaintsApiDataSource({required this.apiConsumer});
 
@@ -14,7 +15,7 @@ class WasalnyComplaintsApiDataSource implements WasalnyComplaintsDataSource {
   static const _pageSize = 100;
   static const _maxPages = 10;
 
-  /// كل الشكاوى صفحة ورا صفحة (مش أول 100 بس).
+  /// Loads every complaint page by page (not just the first 100).
   @override
   Future<List<WasalnyComplaintModel>> getComplaints() async {
     final result = <WasalnyComplaintModel>[];
@@ -98,7 +99,8 @@ class WasalnyComplaintsApiDataSource implements WasalnyComplaintsDataSource {
     final price = (row['itemPrice'] as num?)?.toDouble() ?? 0;
     final escalated = row['escalated'] == true;
     final closed = _text(row['status']) == 'Closed';
-    // قرار رئيس المشرفين على آخر تصعيد: returned / resolved / admin.
+    // The head of supervisors' decision on the latest escalation: returned /
+    // resolved / admin.
     final headDecision = _text(row['headDecision']);
     final headNote = _text(row['headNote']);
     final String note;
@@ -146,7 +148,7 @@ class WasalnyComplaintsApiDataSource implements WasalnyComplaintsDataSource {
     );
   }
 
-  /// تواريخ السيرفر UTC من غير "Z".
+  /// Server dates are UTC without a "Z".
   static DateTime? _utc(Object? raw) {
     final text = raw == null ? '' : '$raw'.trim();
     if (text.isEmpty || text == 'null') return null;

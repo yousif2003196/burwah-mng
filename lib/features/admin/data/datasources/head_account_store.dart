@@ -86,7 +86,7 @@ class HeadAccountStore {
     revision.value++;
   }
 
-  /// يرجع نص الخطأ إن وُجد (بريد مكرر)، وإلا null.
+  /// Returns the error text if any (duplicate email), otherwise null.
   Future<String?> add(HeadAccountRecord account) async {
     final accounts = await getAll();
     final email = account.email.trim().toLowerCase();

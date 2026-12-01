@@ -3,11 +3,10 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 
-/// بطاقة نموذج الدخول: البريد، كلمة المرور، تنبيه الأدوار، زر الدخول،
-/// ورابط استعادة الوصول.
-///
-/// تملك حقولها وتتحقق منها قبل استدعاء [onSubmit]؛ التحقق النهائي والرسائل
-/// القادمة من السيرفر مسؤولية `AuthCubit`.
+/// The sign-in form card: email, password, the roles notice, the sign-in button
+/// and the access recovery link.
+/// It owns its fields and validates them before calling [onSubmit]; final
+/// validation and server messages belong to `AuthCubit`.
 class LoginFormCard extends StatefulWidget {
   const LoginFormCard({
     super.key,
@@ -21,7 +20,7 @@ class LoginFormCard extends StatefulWidget {
   final bool isArabic;
   final bool isLoading;
 
-  /// `false` أثناء التحميل وأثناء حركة النجاح.
+  /// `false` while loading and during the success animation.
   final bool enabled;
   final void Function(String email, String password) onSubmit;
   final void Function(String email) onForgotPassword;
@@ -54,7 +53,7 @@ class _LoginFormCardState extends State<LoginFormCard> {
       return _t('أدخل البريد الإلكتروني', 'Enter your email');
     }
     final parts = email.split('@');
-    // نفس قاعدة AuthRepositoryImpl حتى لا يختلف الحكم بين الطبقتين.
+    // Same rule as AuthRepositoryImpl so both layers always agree.
     if (parts.length != 2 || parts.first.isEmpty || parts.last.isEmpty) {
       return _t('صيغة البريد الإلكتروني غير صحيحة', 'Enter a valid email');
     }
@@ -157,7 +156,6 @@ class _LoginFormCardState extends State<LoginFormCard> {
   }
 }
 
-/// زر الدخول مع حالة التحميل.
 class LoginSubmitButton extends StatelessWidget {
   const LoginSubmitButton({
     super.key,
@@ -223,7 +221,6 @@ class LoginSubmitButton extends StatelessWidget {
   }
 }
 
-/// غلاف زجاجي شفاف مع ظل خفيف.
 class _GlassCard extends StatelessWidget {
   const _GlassCard({required this.child});
 
@@ -287,7 +284,8 @@ class _FieldLabel extends StatelessWidget {
   }
 }
 
-/// حقل نصي بنمط شاشة الدخول. البريد وكلمة المرور دائمًا من اليسار لليمين.
+/// Text field in the login screen style. Email and password are always
+/// left-to-right.
 class _LoginTextField extends StatelessWidget {
   const _LoginTextField({
     required this.controller,

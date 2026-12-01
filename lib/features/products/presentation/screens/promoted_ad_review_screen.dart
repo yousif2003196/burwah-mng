@@ -11,8 +11,8 @@ import 'package:barwah_app/features/products/presentation/screens/product_review
 import 'package:barwah_app/features/products/presentation/widgets/product_review_dialogs.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 
-/// مراجعة إعلان مميز / VIP من تبويب ترويج المنتجات: نفس شاشة العرض والعمليات
-/// (قبول، رفض، إخفاء، تعليق، تعديل) المتاحة لإعلانات قيد المراجعة.
+/// Review of a featured / VIP ad from the products promotion tab: the same view
+/// and actions (approve, reject, hide, suspend, edit) as ads under review.
 class PromotedAdReviewScreen extends StatelessWidget {
   const PromotedAdReviewScreen({super.key, required this.adId});
 
@@ -37,7 +37,8 @@ class _Body extends StatelessWidget {
     final l10n = AppLocalizations.of(context)!;
     final isArabic = l10n.localeName.startsWith('ar');
     return BlocBuilder<ProductReviewCubit, ProductReviewState>(
-      // بعد أول تحميل لا نعيد بناء الشاشة حتى لا تضيع حالة التعديل.
+      // After the first load the screen isn't rebuilt, so the edit state isn't
+      // lost.
       buildWhen: (previous, current) => previous is! ProductReviewLoaded,
       builder: (context, state) {
         if (state is ProductReviewLoaded) {

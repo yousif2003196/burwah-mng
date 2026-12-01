@@ -9,8 +9,8 @@ import 'package:barwah_app/features/wasalny_supervisor/presentation/controllers/
 import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_complaints_screen.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-/// اختصار في البروفايل بعدادات التصعيد (من السيرفر). أي تصعيد بيعدي على
-/// رئيس المشرفين.
+/// Profile shortcut with the escalation counters (from the server). Every
+/// escalation goes through the head of supervisors.
 class WasalnyEscalationsEntry extends StatefulWidget {
   const WasalnyEscalationsEntry({super.key});
 

@@ -10,10 +10,9 @@ import 'package:barwah_app/features/head_supervisor/presentation/controllers/bos
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/intervention/intervention_cards.dart';
 
-/// التدخل الرقابي وحسم النزاع: `POST disputes/{id}/resolve`.
-///
-/// يرجع رسالة الخادم عند النجاح، ويُعرض خطأ 400 العربي كما هو.
-/// يحتاج [BossOperationsCubit] من الشاشة الأم.
+/// Oversight intervention and dispute resolution: `POST disputes/{id}/resolve`.
+/// Returns the server message on success, and a 400 Arabic error is shown as
+/// is. Needs [BossOperationsCubit] from the parent screen.
 class HeadSupervisorInterventionScreen extends StatefulWidget {
   final BossOperation operation;
 
@@ -24,7 +23,8 @@ class HeadSupervisorInterventionScreen extends StatefulWidget {
       _HeadSupervisorInterventionScreenState();
 }
 
-/// خيار حسم: القيمة المرسلة + العنوان + الشرح + نص تسبيب مقترح.
+/// A resolution option: the value sent + the title + the explanation +
+/// suggested reasoning text.
 typedef _ResolutionOption = (
   DisputeResolutionType type,
   String title,

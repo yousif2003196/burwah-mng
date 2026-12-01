@@ -10,9 +10,9 @@ import 'package:barwah_app/features/head_supervisor/presentation/controllers/com
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/complaints/complaint_common.dart';
 
-/// فك حظر الإعلان وفتح تحقيق: `POST complaints/{id}/unban-and-investigate`.
-///
-/// يرجع رسالة الخادم عند النجاح.
+/// Unbans the ad and opens an investigation: `POST
+/// complaints/{id}/unban-and-investigate`.
+/// Returns the server message on success.
 Future<String?> showUnbanInvestigationSheet(
   BuildContext context,
   MerchantComplaintDetails details,
@@ -345,7 +345,7 @@ class _UnbanMeasure extends StatelessWidget {
       );
 }
 
-/// اختيار عدد أيام الترويج المجانية (`promotionCompensationDays`).
+/// Picks the number of free promotion days (`promotionCompensationDays`).
 class _DaysStepper extends StatelessWidget {
   final int days;
   final ValueChanged<int>? onChanged;

@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/theme/app_colors.dart';
 
-/// رسالة "حسابك معلّق من قبل المدير التنفيذي" ومعاها رسالة المدير التنفيذي.
+/// Shows "your account was suspended by the executive manager" together with
+/// the manager's message.
 Future<void> showAccountSuspendedDialog(BuildContext context, String message) {
   return showDialog<void>(
     context: context,

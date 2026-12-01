@@ -9,10 +9,11 @@ import 'package:barwah_app/features/admin/presentation/screens/admin/admin_broad
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_subscriptions_screen.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/features/messaging/presentation/screens/account_conversations_screen.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-/// المزيد: الملف الشخصي، سجل التدقيق والإعدادات، اللغة، تسجيل الخروج.
+/// More: profile, audit log and settings, language, sign out.
 class AdminMoreScreen extends StatelessWidget {
   final VoidCallback onLogout;
 

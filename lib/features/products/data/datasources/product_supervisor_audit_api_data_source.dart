@@ -6,10 +6,11 @@ import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/features/products/data/datasources/product_supervisor_audit_data_source.dart';
 import 'package:barwah_app/features/products/domain/entities/product_supervisor_audit_entry.dart';
 
-/// السجل الرقابي: الأحداث اللي السيرفر بيسجلها بنفسه (قرارات الإعلانات، الترويج،
-/// إغلاق الشكاوى) بتتقرأ من `GET api/SupervisorForAd/audit-log` باسم المشرف
-/// والسبب. أحداث المحفظة والبروفايل بتتبعت للسيرفر `POST` بعد نجاحها، وباقي
-/// الأحداث المحلية (متابعة شكوى، رسائل…) تفضل في [local].
+/// The oversight log: events the server records itself (ad decisions,
+/// promotions, complaint closures) are read from `GET
+/// api/SupervisorForAd/audit-log` with the supervisor's name and reason. Wallet
+/// and profile events are sent to the server with `POST` after they succeed,
+/// and the other local events (complaint follow-up, messages…) stay in [local].
 class ProductSupervisorAuditApiDataSource
     implements ProductSupervisorAuditDataSource {
   ProductSupervisorAuditApiDataSource({
@@ -20,7 +21,7 @@ class ProductSupervisorAuditApiDataSource
   final ApiConsumer apiConsumer;
   final ProductSupervisorAuditDataSource local;
 
-  /// السيرفر هو اللي بيسجلها، فمنسجلهاش محليًا تاني.
+  /// The server records these itself, so they aren't recorded locally again.
   static const _serverLogged = {
     'product_approved',
     'product_rejected',
@@ -30,12 +31,14 @@ class ProductSupervisorAuditApiDataSource
     'promotion_approved',
     'promotion_rejected',
     'promotion_suspended',
-    // الحل والأرشفة بيقفلوا التذكرة، والسيرفر بيسجل "complaint_closed".
+    // Resolving and archiving close the ticket, and the server records
+    // "complaint_closed".
     'complaint_resolved',
     'complaint_archived',
   };
 
-  /// أحداث بتحصل في التطبيق فقط: بنبعتها للسيرفر عشان تظهر للأدمن والرئيس.
+  /// Events that only happen in the app: sent to the server so they show for
+  /// the admin and the head.
   static const _clientPosted = {
     'wallet_withdrawal_requested',
     'profile_field_availability_changed',
@@ -73,7 +76,7 @@ class ProductSupervisorAuditApiDataSource
         );
         return;
       } on Object catch (error) {
-        // لو السيرفر مش متاح نحفظها محليًا بدل ما تضيع.
+        // If the server isn't available, save it locally instead of losing it.
         debugPrint('Audit post failed, saved locally: $error');
       }
     }
@@ -82,7 +85,8 @@ class ProductSupervisorAuditApiDataSource
 
   Future<List<ProductSupervisorAuditEntry>> _loadRemote() => fetch(apiConsumer);
 
-  /// قراءة السجل من السيرفر. [mine] = إجراءات المشرف الحالي فقط.
+  /// Reads the log from the server. [mine] = the current supervisor's actions
+  /// only.
   static Future<List<ProductSupervisorAuditEntry>> fetch(
     ApiConsumer apiConsumer, {
     bool mine = false,

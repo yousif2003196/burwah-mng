@@ -17,7 +17,8 @@ String _fmt(DateTime d) {
 class ProductEscalationsScreen extends StatefulWidget {
   const ProductEscalationsScreen({super.key, this.embedded = false});
 
-  /// جوه تبويب "الشكاوى" (من غير شريط علوي خاص، ومسافة تحت للشريط السفلي).
+  /// Inside the "complaints" tab (no top bar of its own, and bottom spacing for
+  /// the bottom bar).
   final bool embedded;
 
   @override

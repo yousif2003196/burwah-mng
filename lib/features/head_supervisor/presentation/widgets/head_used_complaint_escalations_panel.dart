@@ -8,9 +8,10 @@ import 'package:barwah_app/features/head_supervisor/presentation/controllers/hea
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/escalations/head_escalation_note_dialog.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/escalations/head_escalations_panel_frame.dart';
 
-/// شكاوى المنتجات المستعملة اللي رفعها مشرف وصلني للرئيس
-/// (`GET api/SupervisorUsed/complaint-escalations`). الرئيس يحسم الشكوى
-/// (`POST complaints/{id}/resolve`) فتتقفل وتختفي من القائمة.
+/// Used-product complaints raised to the head by the Wasalny supervisor (`GET
+/// api/SupervisorUsed/complaint-escalations`). The head resolves the complaint
+/// (`POST complaints/{id}/resolve`), which closes it and removes it from the
+/// list.
 class HeadUsedComplaintEscalationsPanel extends StatelessWidget {
   const HeadUsedComplaintEscalationsPanel({super.key});
 

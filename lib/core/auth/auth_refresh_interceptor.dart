@@ -6,11 +6,10 @@ import 'package:barwah_app/core/auth/auth_token_store.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/network/api_endpoints.dart';
 
-/// عند 401 يجدّد التوكن مرة واحدة من [ApiEndpoints.refreshToken] ثم يعيد الطلب،
-/// ويحفظ التوكنات الجديدة لتبقى بعد إغلاق التطبيق.
-///
-/// لو فشل التجديد تُمسح الجلسة (من الذاكرة والتخزين) ويُستدعى
-/// [onSessionExpired] (للعودة لشاشة الدخول).
+/// On a 401, refreshes the token once via [ApiEndpoints.refreshToken], retries
+/// the request, and persists the new tokens.
+/// If the refresh fails, the session is cleared (memory and storage) and
+/// [onSessionExpired] is called to return to the login screen.
 class AuthRefreshInterceptor extends Interceptor {
   AuthRefreshInterceptor({
     required this.baseUrl,
@@ -23,7 +22,7 @@ class AuthRefreshInterceptor extends Interceptor {
   final String baseUrl;
   final Dio client;
 
-  /// طلب التجديد يمر بـ Dio منفصل، فيُضاف له `X-Device-Id` هنا.
+  /// The refresh request uses a separate Dio, so `X-Device-Id` is added here.
   final ApiDeviceIdProvider deviceIdProvider;
   final AuthTokenStore tokenStore;
   final void Function()? onSessionExpired;
@@ -36,7 +35,8 @@ class AuthRefreshInterceptor extends Interceptor {
     ErrorInterceptorHandler handler,
   ) async {
     final request = err.requestOptions;
-    // الحساب اتعلّق من رئيس المشرفين: نقفل الجلسة ونعرض رسالة التعليق.
+    // The account was suspended by the head of supervisors: end the session and
+    // show the suspension message.
     final suspended = AuthSession.suspensionFrom(err.response?.data);
     if (suspended != null &&
         AuthSession.isSignedIn &&
@@ -109,8 +109,8 @@ class AuthRefreshInterceptor extends Interceptor {
     }
   }
 
-  /// فشل الحفظ لا يُفشل الطلب الحالي؛ أسوأ حالة أن يُطلب الدخول مرة أخرى بعد
-  /// إعادة تشغيل التطبيق.
+  /// A failed save does not fail the current request; at worst the user signs
+  /// in again after restarting the app.
   Future<void> _saveTokens(String token, String refresh) async {
     try {
       await tokenStore.save(accessToken: token, refreshToken: refresh);

@@ -5,7 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:barwah_app/features/admin/domain/entities/admin_subscription.dart';
 
-/// اشتراكات المنظومة محليًا حتى يتوفر الـ backend.
+/// System subscriptions, kept locally until the backend is available.
 class AdminSubscriptionStore {
   static const _storageKey = 'admin_subscriptions_v1';
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);

@@ -8,7 +8,7 @@ import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supe
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/complaints/complaint_common.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/complaints/complaint_link_widgets.dart';
 
-/// أقسام شاشة تفاصيل التظلم (من `complaints/{id}/details`).
+/// Sections of the complaint details screen (from `complaints/{id}/details`).
 
 class ComplaintHeaderPanel extends StatelessWidget {
   final MerchantComplaintDetails details;
@@ -140,7 +140,7 @@ class ComplaintAutomatedAuditPanel extends StatelessWidget {
                   color: AppColors.surfaceLight,
                   borderRadius: BorderRadius.circular(11),
                   border: Border.all(color: AppColors.cardBorder)),
-              // سجل الإجراءات على الشكوى، سطر لكل إجراء بتاريخه.
+              // The complaint's action log, one line per action with its date.
               child: Text(audit.protocolAlert,
                   textAlign: TextAlign.right,
                   style: TextStyle(

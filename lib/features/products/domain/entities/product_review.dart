@@ -28,19 +28,22 @@ class ProductReview {
   final bool merchantNotificationRequested;
   final List<String> imageUrls;
 
-  /// معرّفات وتسمية التصنيف الحقيقي من الباك إند (null في الوضع التجريبي).
+  /// Ids and name of the real backend category (null in demo mode).
   final int? categoryId;
   final int? subCategoryId;
   final String? categoryName;
 
-  /// بيانات إضافية من الباك إند (حالة، موقع، بائع، خصائص…) بترتيب العرض.
+  /// Extra backend data (status, location, seller, attributes…) in display
+  /// order.
   final List<MapEntry<String, String>> details;
 
-  /// بريد المعلن وخطة الترويج (Free / Featured / VIP) من الباك إند.
+  /// The advertiser's email and promotion plan (Free / Featured / VIP) from the
+  /// backend.
   final String? sellerEmail;
   final String promotionPlan;
 
-  /// المشرف طلب من المعلن يعدّل الإعلان، والإعلان مستني التعديل.
+  /// The supervisor asked the advertiser to edit the ad, and the ad is waiting
+  /// for the edit.
   final bool editRequested;
 
   /// مكان الإعلان وبيانات صاحبه من رد التفاصيل (null في القائمة).

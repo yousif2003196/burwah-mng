@@ -6,8 +6,8 @@ import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 
-/// نافذة تغيير كلمة المرور (`POST api/Account/ChangePassword`).
-/// ترجع true لما تتغير الكلمة فعلًا.
+/// Change password dialog (`POST api/Account/ChangePassword`). Returns true
+/// when the password actually changed.
 Future<bool> showChangePasswordDialog(BuildContext context, {required bool arabic}) async {
   final current = TextEditingController();
   final next = TextEditingController();

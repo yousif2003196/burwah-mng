@@ -11,10 +11,10 @@ import 'package:barwah_app/features/head_supervisor/presentation/controllers/com
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/complaints/complaint_common.dart';
 
-/// استدعاء المشرف وبدء شات موثق: `POST complaints/{id}/summon-chat`.
-///
-/// يُفتح عبر [showSummonSupervisorSheet] ويستخدم [ComplaintDetailsCubit]
-/// الموجود في الشاشة الأم. يرجع نتيجة الاستدعاء عند النجاح.
+/// Summons the supervisor and starts a documented chat: `POST
+/// complaints/{id}/summon-chat`.
+/// Opened via [showSummonSupervisorSheet] and uses the [ComplaintDetailsCubit]
+/// of the parent screen. Returns the summon result on success.
 Future<SummonChatResult?> showSummonSupervisorSheet(
   BuildContext context,
   MerchantComplaintDetails details,

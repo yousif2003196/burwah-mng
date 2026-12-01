@@ -6,15 +6,18 @@ import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 
-/// بلاغات المزادات: الفائز بلّغ إن المنتج غير مطابق للإعلان. المشرف يراجع شات الصفقة
-/// ويؤكد البلاغ (يتجمد حساب البائع ويرجع تأمين الفائز) أو يتجاهله.
+/// Auction reports: the winner reported that the product doesn't match the ad.
+/// The supervisor reviews the deal chat and confirms the report (the seller's
+/// account is frozen and the winner's deposit returned) or ignores it.
 class AuctionMismatchReportsScreen extends StatefulWidget {
   const AuctionMismatchReportsScreen({super.key, this.openAuctionId, this.embedded = false});
 
-  /// جوه تبويب "الشكاوى" (من غير شريط علوي خاص، ومسافة تحت للشريط السفلي).
+  /// Inside the "complaints" tab (no top bar of its own, and bottom spacing for
+  /// the bottom bar).
   final bool embedded;
 
-  /// من الإشعار: يفتح تفاصيل البلاغ ده أول ما الشاشة تتحمل.
+  /// From a notification: opens this report's details as soon as the screen
+  /// loads.
   final int? openAuctionId;
 
   @override

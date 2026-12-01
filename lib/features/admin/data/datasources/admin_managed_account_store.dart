@@ -6,8 +6,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:barwah_app/core/theme/app_palette.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_record.dart';
 
-/// حسابات تنفيذية يديرها الأدمن وحده (لا تظهر لرئيس المشرفين)،
-/// مثل حساب المشرف المالي. تُحفظ حالة الإيقاف محليًا.
+/// Executive accounts managed by the admin alone (not visible to the head of
+/// supervisors), such as the finance supervisor account. Suspension state is
+/// stored locally.
 class AdminManagedAccountStore {
   static const _storageKey = 'admin_managed_accounts_v1';
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);

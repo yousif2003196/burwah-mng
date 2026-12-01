@@ -9,7 +9,8 @@ import 'package:barwah_app/core/widgets/app_snack_bar.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/controllers/boss_load_state.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/controllers/head_escalations_cubits.dart';
 
-/// يحدّث لوحة التصعيدات كل 45 ثانية وعند وصول إشعار لحظي من النوع [liveType].
+/// Refreshes the escalations panel every 45 seconds and when a live
+/// notification of type [liveType] arrives.
 class HeadEscalationsAutoRefresh<C extends HeadEscalationsCubit<Object?>>
     extends StatefulWidget {
   const HeadEscalationsAutoRefresh({
@@ -53,7 +54,7 @@ class _HeadEscalationsAutoRefreshState<
   Widget build(BuildContext context) => widget.child;
 }
 
-/// عنوان + بطاقات لوحة تصعيد (نفس شكل اللوحات السابقة).
+/// Title + cards of an escalations panel (same look as the previous panels).
 class HeadEscalationsPanelFrame<T> extends StatelessWidget {
   const HeadEscalationsPanelFrame({
     super.key,
@@ -110,7 +111,8 @@ class HeadEscalationsPanelFrame<T> extends StatelessWidget {
   }
 }
 
-/// يعرض نتيجة قرار على تصعيد: رسالة نجاح أو رسالة الخادم/العامة عند الفشل.
+/// Shows the result of a decision on an escalation: a success message, or the
+/// server/general message on failure.
 void showHeadEscalationOutcome(
   BuildContext context,
   BossActionResult<void> outcome, {

@@ -2,8 +2,9 @@ import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 
-/// يبلّغ السيرفر إن المشرف فتح عنصر (من الشاشات اللي مش بتطلب تفاصيله من السيرفر)،
-/// ومنه بيبدأ حساب وقت المراجعة لحد قراره. بيشتغل في الخلفية ومش بيوقف الشاشة.
+/// Tells the server the supervisor opened an item (for screens that don't fetch
+/// its details from the server), which starts the review timer until the
+/// decision. Runs in the background without blocking the screen.
 class ReviewTimer {
   ReviewTimer._();
 
@@ -16,7 +17,8 @@ class ReviewTimer {
   };
 
   /// [type]: ad / ticket / service / provider / merchant / order / wasalny / topup / withdrawal.
-  /// [reference]: الرقم أو مرجع فيه الرقم (SRV-12، AD-5، srv-wd-7، #TCK-3).
+  /// [reference]: the id or a reference containing it (SRV-12, AD-5, srv-wd-7,
+  /// #TCK-3).
   static void open(String type, Object? reference) {
     if (!AuthSession.isSignedIn || !_roles.contains(AuthSession.backendRole)) return;
     final match = RegExp(r'(\d+)').allMatches('${reference ?? ''}').lastOrNull;

@@ -12,10 +12,9 @@ import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supe
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/requests/boss_operation_card.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/review/review_cards.dart';
 
-/// إعادة مراجعة قرار مشرف: `POST requests/{id}/reevaluate`.
-///
-/// يرجع رسالة الخادم عند النجاح، ويُعرض خطأ 400 العربي كما هو.
-/// يحتاج [BossOperationsCubit] من الشاشة الأم.
+/// Reevaluating a supervisor's decision: `POST requests/{id}/reevaluate`.
+/// Returns the server message on success, and a 400 Arabic error is shown as
+/// is. Needs [BossOperationsCubit] from the parent screen.
 class HeadSupervisorRequestReviewScreen extends StatefulWidget {
   final BossOperation operation;
 

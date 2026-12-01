@@ -7,12 +7,14 @@ import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 
-/// إعدادات النطاقات: رئيس المشرفين بيحدد
-/// - نطاق خدمة كل التجار (الدايرة حوالين المحل)،
-/// - نطاق الكباتن على الدراجة الهوائية (لوحده)،
-/// - نطاق باقي وسائل التوصيل (مشترك).
-/// - سعر التوصيل: الأساسي لكل طلب، والرينج الطبيعي اللي بيغطيه، وسعر الكيلو الزيادة بعده.
-/// التغيير بيتطبّق فورًا على الكل وبيوصلهم إشعار (الطلبات القديمة بسعرها).
+/// Ranges settings. The head of supervisors sets:
+/// - the service radius of all merchants (the circle around the store),
+/// - the radius for bicycle captains (on its own),
+/// - the radius for the other delivery methods (shared),
+/// - the delivery price: the base per order, the normal range it covers, and
+/// the price per extra km after it.
+/// Changes apply to everyone immediately and notify them (old orders keep their
+/// price).
 class HeadSupervisorRadiusSettingsScreen extends StatefulWidget {
   const HeadSupervisorRadiusSettingsScreen({super.key});
 
@@ -27,7 +29,7 @@ class _RadiusField {
   final double max;
   final double step;
 
-  /// كم / ج
+  /// km / EGP
   final String unit;
   double current = 0;
   double value = 0;
@@ -191,7 +193,7 @@ class _HeadSupervisorRadiusSettingsScreenState
 
   bool get _pricingChanged => _baseFee.changed || _freeKm.changed || _perKm.changed;
 
-  /// مثال على السعر بالقيم اللي على الشاشة: طلب أبعد من الرينج بـ 3 كم.
+  /// A price example with the values on screen: an order 3 km beyond the range.
   String get _example {
     final km = _freeKm.value + 3;
     final total = _baseFee.value + 3 * _perKm.value;

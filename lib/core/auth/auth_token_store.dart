@@ -1,7 +1,7 @@
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// توكنات الجلسة محفوظة في التخزين الآمن للنظام (Keychain على iOS، وKeystore
-/// على أندرويد) لتبقى الجلسة بعد إغلاق التطبيق.
+/// Session tokens kept in the platform secure storage (Keychain on iOS,
+/// Keystore on Android) so the session survives app restarts.
 class AuthTokenStore {
   static const _storage = FlutterSecureStorage();
   static const _accessTokenKey = 'auth_access_token';
@@ -15,7 +15,6 @@ class AuthTokenStore {
     await _storage.write(key: _refreshTokenKey, value: refreshToken);
   }
 
-  /// يرجع null لو لا يوجد توكن وصول محفوظ.
   Future<({String accessToken, String refreshToken})?> read() async {
     final accessToken = await _storage.read(key: _accessTokenKey);
     if (accessToken == null || accessToken.isEmpty) return null;

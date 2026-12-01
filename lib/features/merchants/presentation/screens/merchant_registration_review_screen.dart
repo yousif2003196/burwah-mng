@@ -9,7 +9,8 @@ import 'package:barwah_app/features/merchants/data/datasources/merchants_api.dar
 import 'package:barwah_app/features/merchants/data/datasources/merchants_api_data_source.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_details_screen.dart';
 
-/// مراجعة تسجيل التجار الجدد: قبول / طلب استكمال بيانات / رفض بسبب.
+/// Reviews new merchant registrations: approve / request more data / reject
+/// with a reason.
 class MerchantRegistrationReviewScreen extends StatefulWidget {
   const MerchantRegistrationReviewScreen({super.key});
 

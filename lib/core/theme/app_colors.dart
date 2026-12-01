@@ -235,21 +235,19 @@ class AppColors {
   static Color? adaptOrNull(Color? color) =>
       color == null ? null : adapt(color);
 
-  // الألوان الأساسية
-  static Color get primaryDark => _set.primaryDark; // كحلي للأزرار والبطاقات الرئيسية
+  static Color get primaryDark => _set.primaryDark; // navy, for buttons and main cards
   static Color get primaryExtraDark => _set.primaryExtraDark;
-  static Color get ink => _set.ink; // لون النص والأيقونات القوي
+  static Color get ink => _set.ink; // strong color for text and icons
   static Color get background => _set.background;
 
-  // خلفية الوضع الداكن المتدرجة (تُرسم مرة واحدة خلف كل الشاشات).
-  // كحلي غامق في الأعلى وموجة زرقاء متحركة في الأسفل.
+  // Dark-mode gradient backdrop, painted once behind every screen: dark navy at
+  // the top and an animated blue wave at the bottom.
   static Color get backdropTop =>
       isDark ? const Color(0xFF080D1E) : const Color(0xFFF4FAFF);
   static Color get backdropMid =>
       isDark ? const Color(0xFF0B1230) : const Color(0xFFE4F1FF);
   static Color get backdropBottom =>
       isDark ? const Color(0xFF1818B4) : const Color(0xFFC9E3FF);
-  // توهج أفتح يتحرك مع الموجة.
   static Color get backdropGlow =>
       isDark ? const Color(0xFF2F7BE0) : const Color(0xFF6FA8FF);
   /// Bright edge of the animated wave in the backdrop.
@@ -259,8 +257,9 @@ class AppColors {
   /// Scaffold fill: always see-through, the animated backdrop shows behind it.
   static Color get scaffold => Colors.transparent;
 
-  // الكونتينرات الزرقاء في الوضع الداكن: تدرج متوهج مع حافة بيضاء شفافة وتوهج
-  // أزرق. في الوضع الفاتح تُرجع null فيبقى اللون المصمت كما هو.
+  // Blue containers in dark mode: a glowing gradient with a translucent white
+  // edge and a blue glow. Returns null in light mode so the solid color is
+  // kept.
   static Gradient? get blueFill => isDark
       ? LinearGradient(
           begin: Alignment.topLeft,
@@ -294,32 +293,27 @@ class AppColors {
   static Color get borderLight => _set.borderLight;
   static Color get borderMedium => _set.borderMedium;
 
-  // النصوص
   static Color get textPrimary => _set.textPrimary;
   static Color get textSecondary => _set.textSecondary;
   static Color get textMuted => _set.textMuted;
   static Color get textMutedDark => _set.textMutedDark;
   static Color get textSecondaryDark => _set.textSecondaryDark;
 
-  // الحالات: النجاح
   static Color get success => _set.success;
   static Color get successLight => _set.successLight;
   static Color get successBorder => _set.successBorder;
   static Color get successDark => _set.successDark;
 
-  // الحالات: التحذير
   static Color get warning => _set.warning;
   static Color get warningLight => _set.warningLight;
   static Color get warningBorder => _set.warningBorder;
   static Color get warningDark => _set.warningDark;
 
-  // الحالات: الخطر
   static Color get danger => _set.danger;
   static Color get dangerLight => _set.dangerLight;
   static Color get dangerBorder => _set.dangerBorder;
   static Color get dangerDark => _set.dangerDark;
 
-  // الحالات: المعلومات
   static Color get info => _set.info;
   static Color get infoLight => _set.infoLight;
   static Color get infoBorder => _set.infoBorder;

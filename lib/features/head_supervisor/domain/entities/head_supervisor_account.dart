@@ -1,106 +1,8 @@
-/// بيانات حساب رئيس المشرفين كما يرجعها الباك إند
-/// (`api/BossOfSupervisor/profile` و`api/BossOfSupervisor/wallet`).
+/// Head-of-supervisors account data as the backend returns it
+/// (`api/BossOfSupervisor/profile` and `api/BossOfSupervisor/wallet`).
 
-class HeadSupervisorAuditLogItem {
-  const HeadSupervisorAuditLogItem({
-    required this.code,
-    required this.title,
-    required this.status,
-    required this.note,
-    this.reviewedAt,
-  });
-
-  final String code;
-  final String title;
-  final String status;
-  final String note;
-  final DateTime? reviewedAt;
-}
-
-class HeadSupervisorProfile {
-  const HeadSupervisorProfile({
-    required this.userId,
-    required this.fullName,
-    required this.roleTitle,
-    required this.badgeCode,
-    required this.email,
-    required this.phoneNumber,
-    required this.supervisionScope,
-    required this.totalBalance,
-    required this.availableForWithdrawal,
-    required this.lockedBalance,
-    required this.approvedInterventions,
-    required this.governanceScore,
-    required this.managedSupervisors,
-    required this.recentAuditLogs,
-  });
-
-  final int userId;
-  final String fullName;
-  final String roleTitle;
-  final String badgeCode;
-  final String email;
-  final String phoneNumber;
-  final String supervisionScope;
-  final double totalBalance;
-  final double availableForWithdrawal;
-  final double lockedBalance;
-  final int approvedInterventions;
-  final String governanceScore;
-  final int managedSupervisors;
-  final List<HeadSupervisorAuditLogItem> recentAuditLogs;
-}
-
-class HeadSupervisorWalletTransaction {
-  const HeadSupervisorWalletTransaction({
-    required this.referenceCode,
-    required this.kind,
-    required this.amount,
-    required this.description,
-    required this.status,
-    this.createdAt,
-  });
-
-  final String referenceCode;
-  final String kind;
-  final double amount;
-  final String description;
-  final String status;
-  final DateTime? createdAt;
-}
-
-class HeadSupervisorWallet {
-  const HeadSupervisorWallet({
-    required this.totalBalance,
-    required this.availableForWithdrawal,
-    required this.lockedBalance,
-    required this.minimumWithdrawal,
-    required this.payoutMethods,
-    required this.transactions,
-  });
-
-  final double totalBalance;
-  final double availableForWithdrawal;
-  final double lockedBalance;
-  final double minimumWithdrawal;
-  final List<String> payoutMethods;
-  final List<HeadSupervisorWalletTransaction> transactions;
-}
-
-/// نتيجة طلب سحب ناجح.
-class HeadSupervisorPayoutResult {
-  const HeadSupervisorPayoutResult({
-    required this.message,
-    required this.transactionId,
-    required this.remainingBalance,
-  });
-
-  final String message;
-  final String transactionId;
-  final double remainingBalance;
-}
-
-/// حالة حساب مشرف ومؤشراته الفعلية (`supervisors/{id}/profile`).
+/// A supervisor's account status and real indicators
+/// (`supervisors/{id}/profile`).
 class HeadSupervisorAccountInfo {
   const HeadSupervisorAccountInfo({
     required this.activeSessions,
@@ -136,31 +38,33 @@ class HeadSupervisorAccountInfo {
   final DateTime? lastPasswordChange;
   final DateTime? createdAt;
 
-  /// نهاية التعليق؛ null مع [frozen] = تعليق لحين انتهاء التحقيق.
+  /// End of the suspension; null with [frozen] = suspended until the
+  /// investigation ends.
   final DateTime? suspendedUntil;
   final String suspensionNote;
   final bool canReviewAds;
   final bool canHideAds;
 
-  /// دور الحساب في السيرفر (SupervisorForAd ...).
+  /// The account's server role (SupervisorForAd ...).
   final String role;
   final int decisionsLast7Days;
   final int decisionsLast30Days;
 
-  /// نسبة القبول من قرارات الإعلانات (null لو مفيش قرارات).
+  /// Approval rate of ad decisions (null when there are no decisions).
   final int? approvalRate;
 
-  /// متوسط دقائق مراجعة الإعلان في آخر 30 يوم.
+  /// Average ad review minutes over the last 30 days.
   final double? avgReviewMinutes;
 
-  /// عدد القرارات اللي اتقاس وقت مراجعتها (من فتح العنصر للقرار).
+  /// Decisions whose review time was measured (from opening the item to the
+  /// decision).
   final int measuredDecisions;
 
   bool get handlesAds =>
       role == 'SupervisorForAd' || role == 'SupervisorUsed';
 }
 
-/// معاينة إعلان (قراءة بس) من سجل المشرف.
+/// Read-only ad preview from the supervisor's log.
 class HeadSupervisorAdPreview {
   const HeadSupervisorAdPreview({
     required this.id,
@@ -187,7 +91,7 @@ class HeadSupervisorAdPreview {
   final DateTime? reviewedAt;
 }
 
-/// طلب حذف مشرف معلق عند الأدمن (`deletion-requests`).
+/// A supervisor deletion request pending with the admin (`deletion-requests`).
 class HeadSupervisorDeletionRequest {
   const HeadSupervisorDeletionRequest({
     required this.supervisorId,
@@ -208,7 +112,7 @@ class HeadSupervisorDeletionRequest {
   final DateTime requestedAt;
 }
 
-/// رفض من السيرفر برسالة مفهومة للمستخدم (مثل رصيد غير كافٍ).
+/// A server rejection with a user-friendly message (e.g. insufficient balance).
 class HeadSupervisorApiRejection implements Exception {
   const HeadSupervisorApiRejection(this.message);
   final String message;
@@ -217,7 +121,7 @@ class HeadSupervisorApiRejection implements Exception {
   String toString() => message;
 }
 
-/// يوم في اتجاه قرارات الأقسام (لوحة "نظرة عامة").
+/// One day of the departments' decision trend ("overview" dashboard).
 class HeadSupervisorTrendDay {
   const HeadSupervisorTrendDay({
     required this.date,
@@ -234,7 +138,7 @@ class HeadSupervisorTrendDay {
   final int services;
 }
 
-/// مؤشرات لوحة رئيس المشرفين من `dashboard-overview`.
+/// Head-of-supervisors dashboard indicators from `dashboard-overview`.
 class HeadSupervisorDashboard {
   const HeadSupervisorDashboard({
     required this.todayActions,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_record.dart';
 
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
@@ -55,7 +56,8 @@ const _headSupervisorLocationsEn = <String, String>{
 String _headSupervisorOptionText(BuildContext context, String value) =>
     headSupervisorText(context, arabic: value, english: _headSupervisorLocationsEn[value] ?? value);
 
-/// محافظات ومدن نطاق الإشراف (نفس قايمة تعديل الصلاحيات) لاستخدامها في إضافة مشرف.
+/// Supervision governorates and cities (same list as the permissions editor),
+/// used when adding a supervisor.
 const supervisorGovernorates = _HeadSupervisorEditPermissionsSheetState._governorates;
 const supervisorCitiesByGovernorate =
     _HeadSupervisorEditPermissionsSheetState._citiesByGovernorate;
@@ -71,28 +73,9 @@ class HeadSupervisorPermissionsDraft {
 }
 
 class HeadSupervisorEditPermissionsSheet extends StatefulWidget {
-  final String supervisorId;
-  final String name;
-  final String department;
-  final String area;
-  final String city;
-  final bool reviewAds;
-  final bool hideAds;
-  final String avatar;
-  final Color avatarColor;
+  final HeadSupervisorRecord supervisor;
 
-  const HeadSupervisorEditPermissionsSheet({
-    super.key,
-    required this.supervisorId,
-    required this.name,
-    required this.department,
-    required this.area,
-    required this.city,
-    required this.reviewAds,
-    required this.hideAds,
-    required this.avatar,
-    required this.avatarColor,
-  });
+  const HeadSupervisorEditPermissionsSheet({super.key, required this.supervisor});
 
   @override
   State<HeadSupervisorEditPermissionsSheet> createState() =>
@@ -138,16 +121,16 @@ class _HeadSupervisorEditPermissionsSheetState
     'الوادي الجديد': ['الخارجة', 'الداخلة', 'الفرافرة', 'باريس'],
   };
 
-  late String _department = _departmentFromName(widget.department);
-  late String _governorate = _governorates.contains(widget.area) ? widget.area : _governorates.first;
-  late String _city = (_citiesByGovernorate[widget.area] ?? _citiesByGovernorate[_governorates.first]!).contains(widget.city)
-      ? widget.city
-      : (_citiesByGovernorate[widget.area] ?? _citiesByGovernorate[_governorates.first]!).first;
-  late bool _reviewAds = widget.reviewAds;
-  late bool _hideAds = widget.hideAds;
+  late String _department = _departmentFromName(widget.supervisor.department);
+  late String _governorate = _governorates.contains(widget.supervisor.area) ? widget.supervisor.area : _governorates.first;
+  late String _city = (_citiesByGovernorate[widget.supervisor.area] ?? _citiesByGovernorate[_governorates.first]!).contains(widget.supervisor.city)
+      ? widget.supervisor.city
+      : (_citiesByGovernorate[widget.supervisor.area] ?? _citiesByGovernorate[_governorates.first]!).first;
+  late bool _reviewAds = widget.supervisor.reviewAds;
+  late bool _hideAds = widget.supervisor.hideAds;
 
   /// المشرف ملوش نطاق متسجل ولسه محدش اختار محافظة: ما نبعتش "القاهرة" الافتراضية.
-  late bool _scopeUnset = !_governorates.contains(widget.area);
+  late bool _scopeUnset = !_governorates.contains(widget.supervisor.area);
 
   String _departmentFromName(String value) {
     if (value.contains('منتج') || value.contains('إعلان')) return 'إعلانات جديدة';
@@ -179,7 +162,7 @@ class _HeadSupervisorEditPermissionsSheetState
               const SizedBox(height: 8),
               _Header(onClose: () => Navigator.pop(context)),
               Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(18, 5, 18, 14), children: [
-                _SupervisorSummary(id: widget.supervisorId, name: widget.name, department: widget.department, avatar: widget.avatar, color: widget.avatarColor),
+                _SupervisorSummary(id: widget.supervisor.id, name: widget.supervisor.name, department: widget.supervisor.department, avatar: widget.supervisor.avatar, color: widget.supervisor.color),
                 const SizedBox(height: 15),
                 Row(mainAxisAlignment: MainAxisAlignment.end, children: [Text(headSupervisorText(context, arabic: 'نطاق البيانات والصلاحية المكانية', english: 'Data and geographic access scope'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.ink)), const SizedBox(width: 5), MotionIcon(Icons.public_outlined, size: 16, color: AppColors.infoDark)]),
                 const SizedBox(height: 8),

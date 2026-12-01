@@ -5,10 +5,10 @@ import 'package:barwah_app/core/widgets/app_snack_bar.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_collection_view.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_extra_widgets.dart';
-import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-/// PUSE — المنتجات والمستعمل والخدمات.
+/// PUSE — products, used goods and services.
 class PuseCatalogScreen extends StatefulWidget {
   const PuseCatalogScreen({super.key});
 
@@ -19,7 +19,7 @@ class PuseCatalogScreen extends StatefulWidget {
 class _PuseCatalogScreenState extends State<PuseCatalogScreen> {
   int _tab = 0;
 
-  // المنتجات: 1 جديد، 2 أسواق، 3 بقالة، 4 مطاعم
+  // Products: 1 new, 2 markets, 3 grocery, 4 restaurants
   static const _products = <AdminItem>[
     AdminItem(
       title: (ar: 'هاتف Galaxy S25', en: 'Galaxy S25 phone'),
@@ -68,7 +68,7 @@ class _PuseCatalogScreenState extends State<PuseCatalogScreen> {
     ),
   ];
 
-  // المستعمل: 1 بانتظار المراجعة، 2 بيانات الاتصال مخفية، 3 محظور
+  // Used goods: 1 awaiting review, 2 contact details hidden, 3 blocked
   static const _used = <AdminItem>[
     AdminItem(
       title: (ar: 'آيفون 13 مستعمل', en: 'Used iPhone 13'),
@@ -111,7 +111,7 @@ class _PuseCatalogScreenState extends State<PuseCatalogScreen> {
     ),
   ];
 
-  // الخدمات: 1 نشطة، 2 معطلة
+  // Services: 1 active, 2 disabled
   static const _services = <AdminItem>[
     AdminItem(
       title: (ar: 'صيانة تكييف', en: 'AC maintenance'),

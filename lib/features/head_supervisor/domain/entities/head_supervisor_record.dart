@@ -105,7 +105,7 @@ class HeadSupervisorRecord {
       return 'wasalny';
     }
     if (department.contains('خدمات')) return 'services';
-    // "إعلانات جديدة" = قسم المنتجات الجديدة (مش المستعمل).
+    // "New ads" = the new products department (not used goods).
     if (department.contains('منتجات') || department.contains('إعلانات جديدة')) {
       return 'products';
     }

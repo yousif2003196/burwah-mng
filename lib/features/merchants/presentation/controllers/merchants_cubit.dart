@@ -30,8 +30,9 @@ class MerchantsCubit extends Cubit<MerchantsState> {
     return super.close();
   }
 
-  /// يعيد تحميل التجار من السيرفر بعد أي إجراء (إيقاف/عمولة/إخفاء منتج)
-  /// بدون وميض شاشة التحميل، مع الحفاظ على الفلتر والبحث.
+  /// Reloads the merchants from the server after any action
+  /// (suspend/commission/hide product) without flashing the loading screen,
+  /// keeping the filter and search.
   Future<void> _silentRefresh() async {
     final current = state;
     if (current is! MerchantsLoaded || isClosed) return;
@@ -51,15 +52,17 @@ class MerchantsCubit extends Cubit<MerchantsState> {
         ),
       ));
     } catch (_) {
-      // نسيب القائمة الحالية زي ما هي لو التحديث فشل.
+      // Keep the current list as is if the refresh fails.
     }
   }
 
-  /// آخر تحميل كان لتجار المشرف بس ولا لكل التجار (التحديث يكمّل على نفس المصدر).
+  /// Whether the last load was the supervisor's merchants only or all merchants
+  /// (refresh continues from the same source).
   bool _supervised = false;
 
-  /// سحب للتحديث: القائمة تفضل ظاهرة (من غير شاشة تحميل تشيل الـ ListView
-  /// من تحت مؤشر السحب) والفلتر والبحث يفضلوا زي ما هما.
+  /// Pull-to-refresh: the list stays visible (no loading screen pulling the
+  /// ListView out from under the refresh indicator) and the filter and search
+  /// are kept.
   Future<void> refresh() async {
     if (state is! MerchantsLoaded) {
       return _supervised ? loadSupervisedMerchants() : loadMerchants();

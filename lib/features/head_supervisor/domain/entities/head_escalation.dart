@@ -1,4 +1,5 @@
-/// طلب خدمة مشبوه أحاله مشرف الخدمات لرئيس المشرفين.
+/// A suspicious service request referred to the head of supervisors by the
+/// services supervisor.
 class HeadServiceEscalation {
   final int id;
   final String subCategory;
@@ -19,7 +20,8 @@ class HeadServiceEscalation {
   });
 }
 
-/// مزود خدمة رفعه مشرف الخدمات لرئيس المشرفين.
+/// A service provider raised to the head of supervisors by the services
+/// supervisor.
 class HeadProviderEscalation {
   final int providerId;
   final String name;
@@ -38,7 +40,8 @@ class HeadProviderEscalation {
   });
 }
 
-/// شكوى منتج مستعمل رفعها مشرف وصلني لرئيس المشرفين.
+/// A used-product complaint raised to the head of supervisors by the Wasalny
+/// supervisor.
 class HeadUsedComplaintEscalation {
   final int complaintId;
   final String title;
@@ -57,5 +60,5 @@ class HeadUsedComplaintEscalation {
   });
 }
 
-/// قرار رئيس المشرفين على طلب خدمة مشبوه.
+/// The head of supervisors' decision on a suspicious service request.
 enum ServiceEscalationDecision { approve, reject, returnToSupervisor }

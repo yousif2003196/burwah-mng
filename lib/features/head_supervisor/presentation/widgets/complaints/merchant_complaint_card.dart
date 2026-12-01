@@ -8,7 +8,7 @@ import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supe
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/complaints/complaint_common.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/complaints/complaint_link_widgets.dart';
 
-/// بطاقة تظلم من `merchant-complaints`.
+/// A complaint card from `merchant-complaints`.
 class MerchantComplaintCard extends StatelessWidget {
   final MerchantComplaintSummary complaint;
   final VoidCallback onTap;

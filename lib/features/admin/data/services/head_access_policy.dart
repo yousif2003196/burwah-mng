@@ -4,11 +4,12 @@ import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/features/admin/data/datasources/head_account_store.dart';
 import 'package:barwah_app/features/admin/domain/entities/head_account.dart';
 
-/// سياسة صلاحيات رئيس المشرفين الحالي كما حددها الأدمن.
-///
-/// الحسابات التي لا تأتي من مخزن الأدمن (الدخول ببادئة `head` فقط) لا تُقيَّد.
+/// The current head of supervisors' permissions as set by the admin.
+/// Accounts that don't come from the admin store (signed in with the `head`
+/// prefix only) are not restricted.
 class HeadAccessPolicy {
-  /// بريد رئيس المشرفين المسجّل حاليًا (يضبطه الدخول ويمسحه الخروج).
+  /// Email of the signed-in head of supervisors (set on sign-in, cleared on
+  /// logout).
   static String? activeEmail;
 
   final HeadAccountRecord? account;
@@ -38,7 +39,7 @@ class HeadAccessPolicy {
 
 }
 
-/// يتحقق من الصلاحية ويعرض رسالة رفض إن لم تكن ممنوحة.
+/// Checks the permission and shows a rejection message if it isn't granted.
 Future<bool> ensureHeadPermission(
   BuildContext context,
   HeadPermission permission,

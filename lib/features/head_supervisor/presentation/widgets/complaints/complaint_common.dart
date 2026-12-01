@@ -6,7 +6,7 @@ import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/boss_status.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 
-/// ألوان شارة حالة الشكوى حسب فئتها.
+/// Complaint status badge colors by category.
 ({Color color, Color background}) complaintStatusColors(BossStatus status) {
   if (status.isFinal) {
     return (color: AppColors.success, background: AppColors.successBorder);
@@ -167,7 +167,7 @@ class ComplaintActionButton extends StatelessWidget {
       );
 }
 
-/// رأس الـ bottom sheet (المقبض + زر الإغلاق + العنوان + الأيقونة).
+/// Bottom sheet header (handle + close button + title + icon).
 class ComplaintSheetHeader extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -228,7 +228,7 @@ class ComplaintSheetHeader extends StatelessWidget {
       ]);
 }
 
-/// أزرار التأكيد/الإلغاء أسفل الـ bottom sheet.
+/// Confirm/cancel buttons at the bottom of a bottom sheet.
 class ComplaintSheetActions extends StatelessWidget {
   final String confirmLabel;
   final IconData confirmIcon;

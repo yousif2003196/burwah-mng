@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
+import 'package:barwah_app/app/navigation/tab_shell_bars.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:barwah_app/core/widgets/rolling_app_bar.dart';
@@ -28,7 +28,7 @@ import 'package:barwah_app/core/widgets/motion_icon.dart';
 class ProductSupervisorTabsShell extends StatefulWidget {
   final VoidCallback onLogout;
 
-  /// للأدمن فقط: العودة لشاشة اختيار القسم.
+  /// Admin only: return to the section picker.
   final VoidCallback? onSwitchSection;
 
   const ProductSupervisorTabsShell({
@@ -43,12 +43,10 @@ class ProductSupervisorTabsShell extends StatefulWidget {
 }
 
 class _ProductSupervisorTabsShellState
-    extends State<ProductSupervisorTabsShell> {
+    extends State<ProductSupervisorTabsShell>
+    with TabShellBars<ProductSupervisorTabsShell> {
   late final PageController _pageController = PageController(initialPage: 3);
   int _currentIndex = 3;
-  bool _isBarsVisible = true;
-  // الشريط العلوي له حالة مستقلة: لا يرجع بالسحب لأعلى، فقط عند أول الصفحة.
-  bool _topDocked = true;
   int _unreadNotifications = 0;
 
   @override
@@ -58,7 +56,8 @@ class _ProductSupervisorTabsShellState
     // الحساب الحقيقي: عدّاد إشعارات السيرفر (نفس اللي في قسم التجار).
     RealtimeHub.instance.unread.addListener(_loadUnreadNotifications);
     _loadUnreadNotifications();
-    // عدّاد تبويب الشكاوى (شكاوى مفتوحة + تصعيدات رجعت + بلاغات مزادات بانتظار القرار).
+    // Complaints tab counter (open complaints + returned escalations + auction
+    // reports awaiting a decision).
     ProductComplaintsCounts.current.addListener(_onCounts);
     ProductComplaintsCounts.refresh();
   }
@@ -103,21 +102,9 @@ class _ProductSupervisorTabsShellState
     if (index == _currentIndex) return;
     setState(() {
       _currentIndex = index;
-      _isBarsVisible = true;
+      barsVisible = true;
     });
-    // عند القفز لتبويب بعيد ننتقل أولاً لجاره مباشرة، ثم نحرّك خطوة واحدة،
-    // فلا تُبنى التبويبات الوسيطة ولا يظهر تقطيع.
-    if (_pageController.positions.length == 1) {
-      final from = (_pageController.page ?? _pageController.initialPage.toDouble()).round();
-      if ((index - from).abs() > 1) {
-        _pageController.jumpToPage(index > from ? index - 1 : index + 1);
-      }
-    }
-    _pageController.animateToPage(
-      index,
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeInOutCubic,
-    );
+    animateToTab(_pageController, index);
   }
 
   /// الحساب الحقيقي: الشاشة المشتركة لإشعارات السيرفر؛ المحلية للوضع التجريبي بس.
@@ -136,7 +123,6 @@ class _ProductSupervisorTabsShellState
         icon: Icons.person_outline,
         label: l10n.productAccountTab,
       ),
-      // التقارير اتنقلت للبروفايل، والشكاوى خدت مكانها.
       FinanceNavigationItem(
         icon: Icons.report_gmailerrorred_outlined,
         label: 'الشكاوى',
@@ -171,7 +157,7 @@ class _ProductSupervisorTabsShellState
       backgroundColor: AppColors.scaffold,
       extendBody: true,
       appBar: RollingAppBar(
-        docked: _topDocked,
+        docked: topDocked,
         badge: const UnreadEventsDot(recipient: 'products'),
         bar: FinancePageAppBar(
                 title: titles[_currentIndex],
@@ -239,61 +225,7 @@ class _ProductSupervisorTabsShellState
               ),
       ),
       body: NotificationListener<Notification>(
-        onNotification: (event) {
-          // لو المحتوى لم يعد قابلاً للتمرير (مثلاً بعد اختفاء الشريطين واتساع
-          // الشاشة) لا يوجد سكرول يعيد الشريطين، فنعيدهما هنا.
-          if (event is ScrollMetricsNotification) {
-            if (event.metrics.axis == Axis.vertical &&
-                event.metrics.maxScrollExtent <= 4 &&
-                (!_topDocked || !_isBarsVisible)) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (!mounted) return;
-                setState(() {
-                  _topDocked = true;
-                  _isBarsVisible = true;
-                });
-              });
-            }
-            return false;
-          }
-          if (event is! ScrollNotification) return false;
-          final notification = event;
-          if (notification.metrics.axis == Axis.vertical) {
-            final direction = notification is UserScrollNotification
-                ? notification.direction
-                : null;
-            final atTop = notification.metrics.pixels <= 4;
-            // الشريط العلوي لما يتلف بيكبّر مساحة المحتوى بارتفاعه. لو المحتوى
-            // أقصر من كده، لفّه بيلغي السكرول فيرجع الشريط تاني ويتكرر (رعشة
-            // الهيدر واختفاء/ظهور الشريط مع السحب للتحديث). فمنخبيش إلا لو فيه مساحة.
-            final roomy = notification.metrics.maxScrollExtent >
-                (_topDocked
-                    ? MediaQuery.paddingOf(context).top + kToolbarHeight + 32
-                    : 4);
-            var bars = _isBarsVisible;
-            var top = _topDocked;
-            if (direction == ScrollDirection.reverse && roomy) {
-              bars = false;
-            } else if (direction == ScrollDirection.forward) {
-              bars = true;
-            }
-            if (atTop && notification is ScrollEndNotification) {
-              top = true;
-            } else if (roomy &&
-                notification is ScrollUpdateNotification &&
-                (notification.scrollDelta ?? 0) > 0 &&
-                notification.metrics.pixels > 24) {
-              top = false;
-            }
-            if (bars != _isBarsVisible || top != _topDocked) {
-              setState(() {
-                _isBarsVisible = bars;
-                _topDocked = top;
-              });
-            }
-          }
-          return false;
-        },
+        onNotification: handleBarsNotification,
         child: EdgeSwipeOpener(
           controller: _pageController,
           onOpen: () => showSidePanel<void>(
@@ -306,15 +238,16 @@ class _ProductSupervisorTabsShellState
           allowImplicitScrolling: true,
           onPageChanged: (index) => setState(() {
               _currentIndex = index;
-              _topDocked = true;
+              topDocked = true;
             }),
           children: TabPageTransition.wrap(_pageController, pages),
         ),
         ),
       ),
       bottomNavigationBar: HidingBottomBar(
-        // بيستخبى بالتزحلق لتحت (ارتفاعه ثابت)، فالصفحة مش بتتقاس من الأول وإنت بتسحب.
-        visible: _isBarsVisible,
+        // Hides by sliding down (its height stays fixed), so the page isn't
+        // re-measured while dragging.
+        visible: barsVisible,
         child: FinanceBottomNavigationBar(
               currentIndex: _currentIndex,
               onTap: _selectPage,

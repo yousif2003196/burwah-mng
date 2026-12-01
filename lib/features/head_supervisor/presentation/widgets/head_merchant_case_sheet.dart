@@ -5,10 +5,10 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/head_merchant_actions_api.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/supervisor_escalations_api.dart';
 
-/// ملف التاجر عند رئيس المشرفين: بياناته وحالته وقرار مشرفه، مع إيقافه أو
-/// إعادة تفعيله. لو اتفتح من تصعيد معلّق، الإجراء يقدر يحسم التصعيد كمان.
-///
-/// يرجع true لو اتنفذ إجراء (عشان اللي فتحه يعيد التحميل).
+/// The merchant file for the head of supervisors: its data, status and the
+/// supervisor's decision, with suspend or reactivate. When opened from a
+/// pending escalation, the action can also resolve the escalation.
+/// Returns true when an action ran (so the caller reloads).
 Future<bool?> showHeadMerchantCaseSheet(
   BuildContext context, {
   required int merchantId,

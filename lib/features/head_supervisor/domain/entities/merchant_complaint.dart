@@ -1,6 +1,6 @@
 import 'package:barwah_app/features/head_supervisor/domain/entities/boss_status.dart';
 
-/// عنصر من قائمة تظلمات التجار ضد المشرفين.
+/// An item in the list of merchant complaints against supervisors.
 class MerchantComplaintSummary {
   final int id;
   final String code;
@@ -13,7 +13,8 @@ class MerchantComplaintSummary {
   /// ad / service / order / auction / none.
   final String linkType;
 
-  /// مشرف صعّدها لرئيس المشرفين (مش موجهة له مباشرة).
+  /// Escalated to the head of supervisors by a supervisor (not addressed to
+  /// them directly).
   final bool escalated;
 
   const MerchantComplaintSummary({
@@ -29,14 +30,14 @@ class MerchantComplaintSummary {
   });
 }
 
-/// طرف في محل الشكوى (تاجر أو كابتن).
+/// A party to the complaint (merchant or captain).
 class ComplaintParty {
   final int id;
   final String name;
   const ComplaintParty({required this.id, required this.name});
 }
 
-/// سطر في الأوردر محل الشكوى.
+/// A line of the order the complaint is about.
 class ComplaintLinkItem {
   final String name;
   final int quantity;
@@ -44,7 +45,7 @@ class ComplaintLinkItem {
   const ComplaintLinkItem({required this.name, required this.quantity, required this.price});
 }
 
-/// محل الشكوى: طلب خدمة أو أوردر.
+/// What the complaint is about: a service request or an order.
 class ComplaintLink {
   final String type;
   final int id;
@@ -59,7 +60,7 @@ class ComplaintLink {
   final List<ComplaintParty> merchants;
   final ComplaintParty? captain;
 
-  /// قيمة الطلب (أقصى تعويض).
+  /// Order value (the maximum compensation).
   final double amount;
 
   const ComplaintLink({
@@ -96,7 +97,7 @@ class ComplaintAccusedSupervisor {
   final String code;
   final int approvedDecisionsCount;
 
-  /// آخر قرار للمشرف على محل الشكوى.
+  /// The supervisor's latest decision on the complaint subject.
   final String lastDecision;
   final DateTime? lastDecisionAt;
 
@@ -147,7 +148,7 @@ class ComplaintEvidence {
   });
 }
 
-/// الملف الكامل للتظلم من `complaints/{id}/details`.
+/// The full complaint file from `complaints/{id}/details`.
 class MerchantComplaintDetails {
   final int complaintId;
   final String code;

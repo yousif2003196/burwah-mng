@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// سلوك سكرول موحّد للتطبيق: بلا تأثير تمدد (stretch) أو وهج عند حافة
-/// القائمة، فلا تتمدد الشاشة عند السحب فوق النهاية، ولا يُرسم مؤشر إضافي.
+/// App-wide scroll behavior with no stretch or glow at the list edge, so the
+/// screen doesn't stretch when dragged past the end and no extra indicator is
+/// drawn.
 class AppScrollBehavior extends MaterialScrollBehavior {
   const AppScrollBehavior();
 

@@ -3,8 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/features/products/domain/entities/product_promotion_request.dart';
 
-/// طلبات ترويج الإعلانات (Featured / VIP) من الباك إند.
-///
+/// Ad promotion requests (Featured / VIP) from the backend.
 /// - GET  api/AdPromotion/All
 /// - POST api/AdPromotion/{id}/Approve
 /// - POST api/AdPromotion/{id}/Reject بجسم { "reason": "..." }
@@ -116,7 +115,8 @@ class ProductPromotionApiDataSource {
         data: {'reason': (reason ?? '').trim()},
       );
 
-  /// POST api/AdPromotion/{id}/Suspend — يوقف باقة سارية ويرجع المبلغ المردود للمحفظة.
+  /// POST api/AdPromotion/{id}/Suspend: stops an active package and returns the
+  /// amount refunded to the wallet.
   Future<double> suspend(String id, {required String reason, required bool refund}) async {
     try {
       final response = await apiConsumer.post<Object>(
@@ -132,14 +132,16 @@ class ProductPromotionApiDataSource {
     }
   }
 
-  /// POST api/AdPromotionOffer/Purchase/{id} — المشرف يقترح مدة وسعرًا إجماليًا جديدًا.
+  /// POST api/AdPromotionOffer/Purchase/{id}: the supervisor proposes a new
+  /// duration and total price.
   Future<void> sendOffer(String purchaseId,
       {required int days, required double price, String? note}) async {
     await _postWithMessage('api/AdPromotionOffer/Purchase/$purchaseId',
         {'days': days, 'price': price, 'note': (note ?? '').trim()});
   }
 
-  /// POST api/AdPromotionOffer/{offerId}/Supervisor — قبول/رفض العرض المضاد من العميل.
+  /// POST api/AdPromotionOffer/{offerId}/Supervisor: accept/reject the
+  /// customer's counter-offer.
   Future<void> answerCounter(String offerId, {required bool accept}) async {
     await _postWithMessage('api/AdPromotionOffer/$offerId/Supervisor',
         {'action': accept ? 'accept' : 'reject'});

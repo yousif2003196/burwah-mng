@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:barwah_app/features/services_supervisor/presentation/widgets/services_wallet/services_wallet_parts.dart' show SupervisorWalletOwner;
 import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';

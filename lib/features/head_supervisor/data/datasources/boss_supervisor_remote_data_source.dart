@@ -9,10 +9,10 @@ import 'package:barwah_app/features/head_supervisor/domain/entities/boss_decisio
 import 'package:barwah_app/features/head_supervisor/domain/entities/boss_operation.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/boss_wallet.dart';
 
-/// نداءات `api/BossOfSupervisor` عبر [ApiConsumer] المشترك.
-///
-/// كل الردود على شكل `{status, message?, data}`. قائمة `orders-and-disputes`
-/// وحدها متداخلة في `data.data`، والباقي في `data` مباشرة.
+/// `api/BossOfSupervisor` calls through the shared [ApiConsumer].
+/// Every response is shaped `{status, message?, data}`. Only the
+/// `orders-and-disputes` list is nested in `data.data`; the rest are directly
+/// in `data`.
 class BossSupervisorRemoteDataSource {
   BossSupervisorRemoteDataSource({required this.apiConsumer});
 
@@ -181,7 +181,8 @@ class BossSupervisorRemoteDataSource {
   }
 }
 
-/// رد 200 لكن `status` ليس `success`: الرسالة من الخادم تُعرض كما هي.
+/// A 200 response whose `status` isn't `success`: the server message is shown
+/// as is.
 class BossApiException implements Exception {
   final String message;
 

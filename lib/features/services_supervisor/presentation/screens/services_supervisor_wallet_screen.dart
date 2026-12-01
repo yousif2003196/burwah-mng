@@ -6,20 +6,16 @@ import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/network/api_endpoints.dart';
 
-import 'package:barwah_app/core/widgets/motion.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/finance/domain/entities/withdrawal_request_entity.dart';
 import 'package:barwah_app/features/finance/domain/repositories/finance_repository.dart';
 import 'package:barwah_app/features/finance/presentation/utils/financial_request_notifications.dart';
-import 'package:barwah_app/features/finance/presentation/widgets/withdrawal_request_details_sheet.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
-
-enum _WalletPayoutMethod { instapay, mobileWallet, bank }
-
-enum SupervisorWalletOwner { merchant, product, services, wasalny }
+import 'package:barwah_app/features/services_supervisor/presentation/widgets/services_wallet/services_wallet_parts.dart';
+import 'package:barwah_app/features/services_supervisor/presentation/widgets/services_wallet/services_wallet_wallet_summary_card.dart';
 
 class ServicesSupervisorWalletScreen extends StatefulWidget {
   final SupervisorWalletOwner owner;
@@ -37,13 +33,13 @@ class ServicesSupervisorWalletScreen extends StatefulWidget {
 class _ServicesSupervisorWalletScreenState
     extends State<ServicesSupervisorWalletScreen> {
   num _availableBalance = 0;
-  bool _balanceLoaded = false;
 
   Future<void> _loadBalance() async {
     if (!AuthSession.isSignedIn) return;
     try {
       final response = await sl<ApiConsumer>(instanceName: 'berwah')
-          // كل المشرفين: محفظة الحساب على السيرفر (هي اللي السحب بيتخصم منها).
+          // All supervisors: the account's server wallet (withdrawals are
+          // deducted from it).
           .get<Object>(ApiEndpoints.walletSummary);
       final body = response.data;
       final data = body is Map ? (body['data'] ?? body) : null;
@@ -51,7 +47,6 @@ class _ServicesSupervisorWalletScreenState
       if (balance is num && mounted) {
         setState(() {
           _availableBalance = balance;
-          _balanceLoaded = true;
         });
       }
     } on Object catch (error) {
@@ -64,8 +59,6 @@ class _ServicesSupervisorWalletScreenState
   final _instapayController = TextEditingController();
   final _walletPhoneController = TextEditingController();
   final _bankAccountController = TextEditingController();
-
-  /// مشرف المنتجات والتجار بيسحبوا من محفظتهم الحقيقية، والطلب بيروح للمشرف المالي.
   bool get _serverWallet =>
       AuthSession.isSignedIn &&
       (widget.owner == SupervisorWalletOwner.product ||
@@ -73,7 +66,7 @@ class _ServicesSupervisorWalletScreenState
           widget.owner == SupervisorWalletOwner.wasalny ||
           widget.owner == SupervisorWalletOwner.services);
 
-  _WalletPayoutMethod _selectedMethod = _WalletPayoutMethod.instapay;
+  ServicesWalletWalletPayoutMethod _selectedMethod = ServicesWalletWalletPayoutMethod.instapay;
   FinancialOperationType _operationType = FinancialOperationType.withdrawal;
   List<WithdrawalRequestEntity> _requests = [];
   bool _isLoadingRequests = true;
@@ -210,7 +203,7 @@ class _ServicesSupervisorWalletScreenState
             physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(18, 10, 18, 24),
           children: [
-            ScrollFx(child: _WalletSummaryCard(
+            ScrollFx(child: ServicesWalletWalletSummaryCard(
                 l10n: l10n,
                 balance: _availableBalance,
                 pending: _requests
@@ -222,9 +215,9 @@ class _ServicesSupervisorWalletScreenState
             const SizedBox(height: 15),
             ScrollFx(child: _buildWithdrawalForm(l10n)),
             const SizedBox(height: 18),
-            ScrollFx(child: _buildHistory(l10n)),
+            ScrollFx(child: ServicesWalletHistory(l10n: l10n, isLoadingRequests: _isLoadingRequests, loadRequests: _loadRequests, requestsLoadFailed: _requestsLoadFailed, requests: _requests, hostContext: context)),
             const SizedBox(height: 14),
-            ScrollFx(child: _buildComplianceNote(l10n)),
+            ScrollFx(child: servicesWalletComplianceNote(l10n)),
           ],
         )),
       ),
@@ -339,7 +332,7 @@ class _ServicesSupervisorWalletScreenState
                   Expanded(
                     child: Padding(
                       padding: const EdgeInsetsDirectional.only(end: 7),
-                      child: _AmountPreset(
+                      child: ServicesWalletAmountPreset(
                         label: '$percent%',
                         onTap: () => _setAmount(
                             (_availableBalance * percent / 100).round()),
@@ -347,7 +340,7 @@ class _ServicesSupervisorWalletScreenState
                     ),
                   ),
                 Expanded(
-                  child: _AmountPreset(
+                  child: ServicesWalletAmountPreset(
                     label: l10n.servicesWalletMaxAmount,
                     emphasized: true,
                     onTap: () => _setAmount(_availableBalance.round()),
@@ -366,7 +359,7 @@ class _ServicesSupervisorWalletScreenState
             ),
           ),
           const SizedBox(height: 8),
-          RadioGroup<_WalletPayoutMethod>(
+          RadioGroup<ServicesWalletWalletPayoutMethod>(
             groupValue: _selectedMethod,
             onChanged: (value) {
               if (value != null) setState(() => _selectedMethod = value);
@@ -374,28 +367,28 @@ class _ServicesSupervisorWalletScreenState
             child: Column(
               children: [
                 _buildMethodCard(
-                  method: _WalletPayoutMethod.instapay,
+                  method: ServicesWalletWalletPayoutMethod.instapay,
                   title: l10n.servicesWalletInstapay,
                   subtitle: l10n.servicesWalletInstapayDetails,
                   icon: Icons.bolt,
-                  isSelected: _selectedMethod == _WalletPayoutMethod.instapay,
+                  isSelected: _selectedMethod == ServicesWalletWalletPayoutMethod.instapay,
                   child: TextField(
                     key: const ValueKey('services_wallet_instapay'),
                     controller: _instapayController,
                     textDirection: TextDirection.ltr,
                     textAlign: TextAlign.end,
                     decoration:
-                        _destinationDecoration(l10n.servicesWalletInstapayId),
+                        servicesWalletDestinationDecoration(l10n.servicesWalletInstapayId),
                   ),
                 ),
                 const SizedBox(height: 8),
                 _buildMethodCard(
-                  method: _WalletPayoutMethod.mobileWallet,
+                  method: ServicesWalletWalletPayoutMethod.mobileWallet,
                   title: l10n.servicesWalletMobileWallet,
                   subtitle: l10n.servicesWalletMobileWalletDetails,
                   icon: Icons.account_balance_wallet_outlined,
                   isSelected:
-                      _selectedMethod == _WalletPayoutMethod.mobileWallet,
+                      _selectedMethod == ServicesWalletWalletPayoutMethod.mobileWallet,
                   child: TextField(
                     key: const ValueKey('services_wallet_phone'),
                     controller: _walletPhoneController,
@@ -403,23 +396,23 @@ class _ServicesSupervisorWalletScreenState
                     textDirection: TextDirection.ltr,
                     textAlign: TextAlign.end,
                     decoration:
-                        _destinationDecoration(l10n.servicesWalletMobileNumber),
+                        servicesWalletDestinationDecoration(l10n.servicesWalletMobileNumber),
                   ),
                 ),
                 const SizedBox(height: 8),
                 _buildMethodCard(
-                  method: _WalletPayoutMethod.bank,
+                  method: ServicesWalletWalletPayoutMethod.bank,
                   title: l10n.servicesWalletBank,
                   subtitle: l10n.servicesWalletBankDetails,
                   icon: Icons.account_balance_outlined,
-                  isSelected: _selectedMethod == _WalletPayoutMethod.bank,
+                  isSelected: _selectedMethod == ServicesWalletWalletPayoutMethod.bank,
                   child: TextField(
                     key: const ValueKey('services_wallet_bank'),
                     controller: _bankAccountController,
                     textDirection: TextDirection.ltr,
                     textAlign: TextAlign.end,
                     decoration:
-                        _destinationDecoration(l10n.servicesWalletBankAccount),
+                        servicesWalletDestinationDecoration(l10n.servicesWalletBankAccount),
                   ),
                 ),
               ],
@@ -481,7 +474,7 @@ class _ServicesSupervisorWalletScreenState
   }
 
   Widget _buildMethodCard({
-    required _WalletPayoutMethod method,
+    required ServicesWalletWalletPayoutMethod method,
     required String title,
     required String subtitle,
     required IconData icon,
@@ -529,7 +522,7 @@ class _ServicesSupervisorWalletScreenState
                     ],
                   ),
                 ),
-                Radio<_WalletPayoutMethod>(
+                Radio<ServicesWalletWalletPayoutMethod>(
                   value: method,
                 ),
               ],
@@ -540,115 +533,6 @@ class _ServicesSupervisorWalletScreenState
             ],
           ],
         ),
-      ),
-    );
-  }
-
-  InputDecoration _destinationDecoration(String label) => InputDecoration(
-        labelText: label,
-        filled: true,
-        fillColor: AppColors.surface,
-        isDense: true,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide.none,
-        ),
-      );
-
-  Widget _buildHistory(AppLocalizations l10n) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                l10n.servicesWalletHistoryTitle,
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-            TextButton.icon(
-              onPressed: _isLoadingRequests ? null : _loadRequests,
-              icon: const MotionIcon(Icons.refresh, size: 16),
-              label: Text(l10n.refreshBalances),
-            ),
-          ],
-        ),
-        if (_isLoadingRequests)
-          const Center(child: CircularProgressIndicator())
-        else if (_requestsLoadFailed)
-          TextButton.icon(
-            onPressed: _loadRequests,
-            icon: const MotionIcon(Icons.refresh),
-            label: Text(l10n.financeWalletHistoryLoadError),
-          )
-        else if (_requests.isEmpty)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14),
-            child: Text(
-              l10n.financeWalletNoRequests,
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.textSecondary),
-            ),
-          )
-        else
-          for (final request in _requests)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 8),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () =>
-                    showWithdrawalRequestDetailsSheet(context, request),
-                child: _TransactionTile(
-                  transaction: _WalletTransaction.fromRequest(request, l10n),
-                  l10n: l10n,
-                ),
-              ),
-            ),
-      ],
-    );
-  }
-
-  Widget _buildComplianceNote(AppLocalizations l10n) {
-    return Container(
-      padding: const EdgeInsets.all(13),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(13),
-      ),
-      child: Row(
-        children: [
-          MotionIcon(Icons.security_outlined, color: AppColors.infoDark),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  l10n.servicesWalletComplianceTitle,
-                  style: TextStyle(
-                    color: AppColors.ink,
-                    fontWeight: FontWeight.w800,
-                    fontSize: 12,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  l10n.servicesWalletComplianceBody,
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 10,
-                    height: 1.5,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -673,9 +557,9 @@ class _ServicesSupervisorWalletScreenState
     }
 
     final destination = switch (_selectedMethod) {
-      _WalletPayoutMethod.instapay => _instapayController.text.trim(),
-      _WalletPayoutMethod.mobileWallet => _walletPhoneController.text.trim(),
-      _WalletPayoutMethod.bank => _bankAccountController.text.trim(),
+      ServicesWalletWalletPayoutMethod.instapay => _instapayController.text.trim(),
+      ServicesWalletWalletPayoutMethod.mobileWallet => _walletPhoneController.text.trim(),
+      ServicesWalletWalletPayoutMethod.bank => _bankAccountController.text.trim(),
     };
     if (destination.isEmpty) {
       _showMessage(l10n.servicesWalletDestinationError);
@@ -726,9 +610,9 @@ class _ServicesSupervisorWalletScreenState
           data: {
             'amount': amount,
             'method': switch (_selectedMethod) {
-              _WalletPayoutMethod.instapay => 'instapay',
-              _WalletPayoutMethod.mobileWallet => 'cash',
-              _WalletPayoutMethod.bank => 'bank',
+              ServicesWalletWalletPayoutMethod.instapay => 'instapay',
+              ServicesWalletWalletPayoutMethod.mobileWallet => 'cash',
+              ServicesWalletWalletPayoutMethod.bank => 'bank',
             },
             'destination': destination.replaceAll(' ', ''),
             'holderName': AuthSession.name,
@@ -751,9 +635,9 @@ class _ServicesSupervisorWalletScreenState
       return;
     }
     final method = switch (_selectedMethod) {
-      _WalletPayoutMethod.instapay => l10n.servicesWalletInstapay,
-      _WalletPayoutMethod.mobileWallet => l10n.servicesWalletMobileWallet,
-      _WalletPayoutMethod.bank => l10n.servicesWalletBank,
+      ServicesWalletWalletPayoutMethod.instapay => l10n.servicesWalletInstapay,
+      ServicesWalletWalletPayoutMethod.mobileWallet => l10n.servicesWalletMobileWallet,
+      ServicesWalletWalletPayoutMethod.bank => l10n.servicesWalletBank,
     };
     final requester = switch (widget.owner) {
       SupervisorWalletOwner.merchant => (
@@ -862,446 +746,4 @@ class _ServicesSupervisorWalletScreenState
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
   }
-}
-
-class _WalletSummaryCard extends StatelessWidget {
-  final AppLocalizations l10n;
-
-  const _WalletSummaryCard({required this.l10n, this.balance, this.pending = 0});
-
-  /// مجموع طلبات السحب اللي لسه بتتراجع عند المالية.
-  final num pending;
-
-  /// null = demo data; otherwise the real balance from the server.
-  final num? balance;
-
-  String get _money {
-    final v = balance;
-    if (v == null) return '';
-    final s = v.round().toString();
-    return s.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ',');
-  }
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          gradient: AppColors.blueFill,
-          border: AppColors.blueEdge,
-          color: AppColors.primaryDark,
-          borderRadius: BorderRadius.circular(17),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primaryDark.withValues(alpha: .12),
-              blurRadius: 10,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                MotionIcon(
-                  Icons.account_balance_wallet_outlined,
-                  color: AppColors.infoBorder,
-                  size: 20,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    l10n.servicesWalletSummaryTitle,
-                    style: TextStyle(
-                      color: AppColors.info,
-                      fontSize: 12,
-                    ),
-                  ),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .08),
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                  child: Row(
-                    children: [
-                      MotionIcon(Icons.circle,
-                          color: AppColors.success, size: 7),
-                      const SizedBox(width: 5),
-                      Text(
-                        l10n.servicesWalletLiveUpdate,
-                        style: TextStyle(
-                          color: AppColors.cardBorder,
-                          fontSize: 9,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 18),
-            Text(
-              l10n.servicesWalletTotalBalance,
-              style: TextStyle(
-                color: AppColors.info,
-                fontSize: 11,
-              ),
-            ),
-            const SizedBox(height: 5),
-            Text.rich(
-              TextSpan(
-                children: [
-                  TextSpan(
-                    text: balance == null ? '6,050 ' : '$_money ',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 31,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  TextSpan(
-                    text: l10n.servicesProfileCurrency,
-                    style: TextStyle(
-                      color: AppColors.cardBorder,
-                      fontSize: 13,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            Row(
-              children: [
-                Expanded(
-                  child: _BalanceMetric(
-                    title: l10n.servicesWalletAvailable,
-                    amount: balance == null ? '4,850' : _money,
-                    detail: l10n.servicesWalletReadyForTransfer,
-                    icon: Icons.circle,
-                    iconColor: AppColors.success,
-                    l10n: l10n,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: _BalanceMetric(
-                    title: l10n.servicesWalletPending,
-                    amount: balance == null
-                        ? '1,200'
-                        : pending.round().toString().replaceAllMapped(
-                            RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ','),
-                    detail: l10n.localeName.startsWith('ar')
-                        ? 'طلبات سحب بتتراجع'
-                        : 'Withdrawals under review',
-                    icon: Icons.hourglass_bottom,
-                    iconColor: AppColors.warning,
-                    l10n: l10n,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 9),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 9),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: .09),
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Row(
-                children: [
-                  MotionIcon(
-                    Icons.verified_user_outlined,
-                    color: AppColors.infoBorder,
-                    size: 17,
-                  ),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: Text(
-                      l10n.servicesWalletMonthlyCommissions,
-                      style: TextStyle(
-                        color: AppColors.cardBorder,
-                        fontSize: 10,
-                      ),
-                    ),
-                  ),
-                  CountText(
-                    '3,500 ${l10n.servicesProfileCurrency}',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-}
-
-class _BalanceMetric extends StatelessWidget {
-  final String title;
-  final String amount;
-  final String detail;
-  final IconData icon;
-  final Color iconColor;
-  final AppLocalizations l10n;
-
-  const _BalanceMetric({
-    required this.title,
-    required this.amount,
-    required this.detail,
-    required this.icon,
-    required this.iconColor,
-    required this.l10n,
-  });
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(10),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .08),
-          borderRadius: BorderRadius.circular(11),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    title,
-                    style: TextStyle(
-                      color: AppColors.info,
-                      fontSize: 9,
-                    ),
-                  ),
-                ),
-                MotionIcon(icon, color: iconColor, size: 9),
-              ],
-            ),
-            const SizedBox(height: 7),
-            CountText(
-              '$amount ${l10n.servicesProfileCurrency}',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 15,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              detail,
-              style: TextStyle(color: iconColor, fontSize: 8),
-            ),
-          ],
-        ),
-      );
-}
-
-class _AmountPreset extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-  final bool emphasized;
-
-  const _AmountPreset({
-    required this.label,
-    required this.onTap,
-    this.emphasized = false,
-  });
-
-  @override
-  Widget build(BuildContext context) => SizedBox(
-        height: 34,
-        child: FilledButton(
-          onPressed: onTap,
-          style: FilledButton.styleFrom(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            backgroundColor:
-                emphasized ? AppColors.primaryDark : AppColors.surfaceLight,
-            foregroundColor:
-                emphasized ? Colors.white : AppColors.textSecondary,
-            textStyle:
-                const TextStyle(fontSize: 10, fontWeight: FontWeight.w700),
-          ),
-          child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
-        ),
-      );
-}
-
-class _WalletTransaction {
-  final String amount;
-  final String reference;
-  final String title;
-  final String detail;
-  final String status;
-  final IconData icon;
-  final Color color;
-  final Color statusColor;
-
-  const _WalletTransaction({
-    required this.amount,
-    required this.reference,
-    required this.title,
-    required this.detail,
-    required this.status,
-    required this.icon,
-    required this.color,
-    required this.statusColor,
-  });
-
-  factory _WalletTransaction.fromRequest(
-    WithdrawalRequestEntity request,
-    AppLocalizations l10n,
-  ) {
-    final status = switch (request.status) {
-      RequestStatus.pending => l10n.withdrawalDetailsStatusPending,
-      RequestStatus.underInvestigation ||
-      RequestStatus.frozen =>
-        l10n.withdrawalDetailsStatusFrozen,
-      RequestStatus.approved => l10n.withdrawalDetailsStatusApproved,
-      RequestStatus.rejected => l10n.withdrawalDetailsStatusRejected,
-    };
-    final statusColor = switch (request.status) {
-      RequestStatus.pending => AppColors.warningBorder,
-      RequestStatus.underInvestigation ||
-      RequestStatus.frozen =>
-        AppColors.dangerLight,
-      RequestStatus.approved => AppColors.successBorder,
-      RequestStatus.rejected => AppColors.dangerLight,
-    };
-    return _WalletTransaction(
-      amount: request.netAmount.toStringAsFixed(
-        request.netAmount.truncateToDouble() == request.netAmount ? 0 : 2,
-      ),
-      reference: request.requestNumber,
-      title: request.operationType == FinancialOperationType.withdrawal
-          ? l10n.financeWalletWithdrawal
-          : l10n.financeWalletDeposit,
-      detail: '${request.bankName} · ${request.dateText}',
-      status: status,
-      icon: request.operationType == FinancialOperationType.withdrawal
-          ? Icons.arrow_upward
-          : Icons.arrow_downward,
-      color: request.status == RequestStatus.approved
-          ? AppColors.successDark
-          : request.status == RequestStatus.rejected ||
-                  request.status == RequestStatus.frozen ||
-                  request.status == RequestStatus.underInvestigation
-              ? AppColors.danger
-              : AppColors.warningDark,
-      statusColor: statusColor,
-    );
-  }
-}
-
-class _TransactionTile extends StatelessWidget {
-  final _WalletTransaction transaction;
-  final AppLocalizations l10n;
-
-  const _TransactionTile({
-    required this.transaction,
-    required this.l10n,
-  });
-
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(11),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.surfaceHighlight),
-        ),
-        child: Row(
-          children: [
-            CircleAvatar(
-              radius: 17,
-              backgroundColor: transaction.statusColor,
-              child: MotionIcon(transaction.icon, color: transaction.color, size: 18),
-            ),
-            const SizedBox(width: 9),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Expanded(
-                        child: CountText(
-                          '${transaction.amount} ${l10n.servicesProfileCurrency}',
-                          style: TextStyle(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w800,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ),
-                      Flexible(
-                        child: Text(
-                          transaction.title,
-                          textAlign: TextAlign.end,
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 10,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 5),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          '#${transaction.reference}',
-                          style: TextStyle(
-                            color: AppColors.textMuted,
-                            fontSize: 9,
-                          ),
-                        ),
-                      ),
-                      Flexible(
-                        child: Text(
-                          transaction.detail,
-                          textAlign: TextAlign.end,
-                          style: TextStyle(
-                            color: AppColors.textSecondary,
-                            fontSize: 9,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 6),
-                  Align(
-                    alignment: AlignmentDirectional.centerEnd,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: transaction.statusColor,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        transaction.status,
-                        style: TextStyle(
-                          color: transaction.color,
-                          fontSize: 9,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
 }

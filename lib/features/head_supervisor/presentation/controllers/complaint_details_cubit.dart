@@ -10,7 +10,8 @@ import 'package:barwah_app/features/head_supervisor/presentation/controllers/bos
 
 typedef ComplaintDetailsState = BossLoadState<MerchantComplaintDetails>;
 
-/// تفاصيل تظلم واحد + إجراءاته (استدعاء / فك حظر وتحقيق / قرار).
+/// A single complaint's details plus its actions (summon / unban and
+/// investigate / decision).
 class ComplaintDetailsCubit extends Cubit<ComplaintDetailsState> {
   ComplaintDetailsCubit({
     required this.getDetails,

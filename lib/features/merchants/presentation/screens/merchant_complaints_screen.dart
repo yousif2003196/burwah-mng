@@ -5,7 +5,7 @@ import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchants_api.dart';
-import 'package:barwah_app/features/merchants/presentation/screens/merchant_server_escalations_screen.dart';
+import 'package:barwah_app/features/merchants/presentation/widgets/escalations/merchant_escalation_sheet.dart';
 import 'package:barwah_app/features/support/data/datasources/support_inbox_api_data_source.dart';
 
 /// شكاوى التجار: تذاكر الدعم من السيرفر (api/Supporter/Inbox) اللي تصنيفها "التجار".

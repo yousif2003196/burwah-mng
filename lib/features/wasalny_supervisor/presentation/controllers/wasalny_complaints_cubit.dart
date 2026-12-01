@@ -47,7 +47,7 @@ class WasalnyComplaintsCubit extends Cubit<WasalnyComplaintsState> {
     }
   }
 
-  /// يحدّث القائمة من غير شاشة تحميل (للسحب للتحديث).
+  /// Refreshes the list without a loading screen (for pull-to-refresh).
   Future<void> refresh() async {
     try {
       emit(WasalnyComplaintsLoaded(await getComplaints()));

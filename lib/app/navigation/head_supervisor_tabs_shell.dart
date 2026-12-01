@@ -1,6 +1,6 @@
 import 'package:flutter/gestures.dart' show PointerDeviceKind;
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
+import 'package:barwah_app/app/navigation/tab_shell_bars.dart';
 
 import 'package:barwah_app/core/widgets/rolling_app_bar.dart';
 import 'package:barwah_app/features/messaging/presentation/widgets/unread_events_dot.dart';
@@ -34,7 +34,8 @@ class HeadSupervisorTabsShell extends StatefulWidget {
   State<HeadSupervisorTabsShell> createState() => _HeadSupervisorTabsShellState();
 }
 
-class _HeadSupervisorTabsShellState extends State<HeadSupervisorTabsShell> {
+class _HeadSupervisorTabsShellState extends State<HeadSupervisorTabsShell>
+    with TabShellBars<HeadSupervisorTabsShell> {
   final _events = LocalEventStore();
   late final PageController _pageController = PageController();
   static const List<Widget> _pages = [
@@ -42,30 +43,19 @@ class _HeadSupervisorTabsShellState extends State<HeadSupervisorTabsShell> {
     HeadSupervisorSupervisorsScreen(),
     HeadSupervisorRequestsScreen(),
     HeadSupervisorComplaintsScreen(),
-    // أدوات الإدارة والإشعارات العامة (اتنقلت من البروفايل).
+    // Admin tools and general notifications (moved here from the profile).
     HeadSupervisorMoreScreen(),
   ];
   int _currentIndex = 0;
-  bool _barsVisible = true;
   int _unreadNotifications = 0;
-  // الشريط العلوي له حالة مستقلة: لا يرجع بالسحب لأعلى، فقط عند أول الصفحة.
-  bool _topDocked = true;
 
   void _selectPage(int index) {
     if (index == _currentIndex) return;
     setState(() {
       _currentIndex = index;
-      _barsVisible = true;
+      barsVisible = true;
     });
-    // عند القفز لتبويب بعيد ننتقل أولاً لجاره مباشرة، ثم نحرّك خطوة واحدة،
-    // فلا تُبنى التبويبات الوسيطة ولا يظهر تقطيع.
-    if (_pageController.positions.length == 1) {
-      final from = (_pageController.page ?? _pageController.initialPage.toDouble()).round();
-      if ((index - from).abs() > 1) {
-        _pageController.jumpToPage(index > from ? index - 1 : index + 1);
-      }
-    }
-    _pageController.animateToPage(index, duration: const Duration(milliseconds: 320), curve: Curves.easeInOutCubic);
+    animateToTab(_pageController, index);
   }
 
   Future<void> _showProfile() async {
@@ -147,8 +137,9 @@ class _HeadSupervisorTabsShellState extends State<HeadSupervisorTabsShell> {
       backgroundColor: AppColors.scaffold,
       extendBody: true,
       appBar: RollingAppBar(
-        // ثابت دايمًا عند رئيس المشرفين: لفّ الشريط كان بيخفيه ويغيّر ارتفاع
-        // المحتوى فجأة أثناء السكرول (قفزة)، ومكانش بيرجع غير عند أول الصفحة.
+        // Always docked for the head of supervisors: rolling the bar hid it and
+        // changed the content height abruptly while scrolling (a jump), and it
+        // only came back at the top of the page.
         docked: true,
         badge: const UnreadEventsDot(recipient: 'head'),
         bar: FinancePageAppBar(
@@ -205,61 +196,7 @@ class _HeadSupervisorTabsShellState extends State<HeadSupervisorTabsShell> {
               ),
       ),
       body: NotificationListener<Notification>(
-        onNotification: (event) {
-          // لو المحتوى لم يعد قابلاً للتمرير (مثلاً بعد اختفاء الشريطين واتساع
-          // الشاشة) لا يوجد سكرول يعيد الشريطين، فنعيدهما هنا.
-          if (event is ScrollMetricsNotification) {
-            if (event.metrics.axis == Axis.vertical &&
-                event.metrics.maxScrollExtent <= 4 &&
-                (!_topDocked || !_barsVisible)) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (!mounted) return;
-                setState(() {
-                  _topDocked = true;
-                  _barsVisible = true;
-                });
-              });
-            }
-            return false;
-          }
-          if (event is! ScrollNotification) return false;
-          final notification = event;
-          if (notification.metrics.axis == Axis.vertical) {
-            final direction = notification is UserScrollNotification
-                ? notification.direction
-                : null;
-            final atTop = notification.metrics.pixels <= 4;
-            // الشريط العلوي لما يتلف بيكبّر مساحة المحتوى بارتفاعه. لو المحتوى
-            // أقصر من كده، لفّه بيلغي السكرول فيرجع الشريط تاني ويتكرر (رعشة
-            // الهيدر واختفاء/ظهور الشريط مع السحب للتحديث). فمنخبيش إلا لو فيه مساحة.
-            final roomy = notification.metrics.maxScrollExtent >
-                (_topDocked
-                    ? MediaQuery.paddingOf(context).top + kToolbarHeight + 32
-                    : 4);
-            var bars = _barsVisible;
-            var top = _topDocked;
-            if (direction == ScrollDirection.reverse && roomy) {
-              bars = false;
-            } else if (direction == ScrollDirection.forward) {
-              bars = true;
-            }
-            if (atTop && notification is ScrollEndNotification) {
-              top = true;
-            } else if (roomy &&
-                notification is ScrollUpdateNotification &&
-                (notification.scrollDelta ?? 0) > 0 &&
-                notification.metrics.pixels > 24) {
-              top = false;
-            }
-            if (bars != _barsVisible || top != _topDocked) {
-              setState(() {
-                _barsVisible = bars;
-                _topDocked = top;
-              });
-            }
-          }
-          return false;
-        },
+        onNotification: handleBarsNotification,
         child: ScrollConfiguration(
           behavior: const MaterialScrollBehavior().copyWith(
             dragDevices: {
@@ -282,7 +219,7 @@ class _HeadSupervisorTabsShellState extends State<HeadSupervisorTabsShell> {
             allowImplicitScrolling: true,
             onPageChanged: (index) => setState(() {
               _currentIndex = index;
-              _topDocked = true;
+              topDocked = true;
             }),
             children: TabPageTransition.wrap(_pageController, _pages),
           ),
@@ -290,8 +227,9 @@ class _HeadSupervisorTabsShellState extends State<HeadSupervisorTabsShell> {
         ),
       ),
       bottomNavigationBar: HidingBottomBar(
-        // بيستخبى بالتزحلق لتحت (ارتفاعه ثابت)، فالصفحة مش بتتقاس من الأول وإنت بتسحب.
-        visible: _barsVisible,
+        // Hides by sliding down (its height stays fixed), so the page isn't
+        // re-measured while dragging.
+        visible: barsVisible,
         child: FinanceBottomNavigationBar(currentIndex: _currentIndex, onTap: _selectPage, items: navItems),
       ),
     );

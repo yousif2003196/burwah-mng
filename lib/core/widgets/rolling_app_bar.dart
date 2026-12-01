@@ -6,18 +6,16 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/theme/floating_bar.dart';
 
-/// الشريط العلوي الملفوف.
-///
-/// - [docked] = true: الشريط ظاهر كالمعتاد في مكانه.
-/// - [docked] = false (مثلاً أثناء النزول بالسكرول): ينلفّ الشريط كله مثل ورقة/
-///   سجادة داخل زر البروفايل العائم في الزاوية العلوية (يمين في العربية،
-///   يسار في الإنجليزية).
-/// - الضغط على الزر يفتح الشريط عائماً فوق المحتوى (يتفرد من الزر)، ويلتف
-///   من جديد عند الضغط خارجه أو عند السحب.
-///
-/// الشريط نفسه يُرسم مرة واحدة فقط داخل Overlay (نفس ويدجت الشاشة الأصلية)،
-/// والأنيميشن كله مجرد clip + رسم أسطوانة صغيرة، فلا يوجد إعادة بناء للمحتوى
-/// أثناء الحركة.
+/// The rolling top bar.
+/// - [docked] = true: the bar is shown in place as usual.
+/// - [docked] = false (e.g. while scrolling down): the whole bar rolls up like
+/// a sheet into the floating profile button in the top corner (right in Arabic,
+/// left in English).
+/// - Tapping the button unrolls the bar floating over the content, and it rolls
+/// up again on a tap outside or a drag.
+/// The bar is built once inside an Overlay (the same widget as the original
+/// screen), and the animation is only a clip plus a small cylinder, so the
+/// content is never rebuilt during the motion.
 class RollingAppBar extends StatefulWidget implements PreferredSizeWidget {
   const RollingAppBar({
     super.key,
@@ -27,16 +25,17 @@ class RollingAppBar extends StatefulWidget implements PreferredSizeWidget {
     this.badge,
   });
 
-  /// هل الشريط مثبّت في مكانه (يحجز مساحة) أم ملفوف في الزر.
+  /// Whether the bar is docked in place (taking up space) or rolled into the
+  /// button.
   final bool docked;
 
-  /// الشريط الأصلي (FinancePageAppBar / AdminTopBar ...).
+  /// The original bar (FinancePageAppBar / AdminTopBar ...).
   final Widget bar;
 
-  /// ارتفاع الشريط بدون الـ status bar.
+  /// Bar height without the status bar.
   final double toolbarHeight;
 
-  /// شارة اختيارية فوق زر البروفايل (مثل نقطة الإشعارات).
+  /// Optional badge on the profile button (e.g. the notifications dot).
   final Widget? badge;
 
   @override
@@ -133,7 +132,7 @@ class _RollingAppBarState extends State<RollingAppBar>
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final arabic = Localizations.localeOf(context).languageCode == 'ar';
 
-    // مستطيل البطاقة الكاملة، ومستطيل الزر (عند بداية الحافة).
+    // The full card rect, and the button rect (at the start edge).
     const gapX = FloatingBarFrame.horizontalGap;
     const gapY = FloatingBarFrame.verticalGap;
     final card = Rect.fromLTRB(
@@ -147,7 +146,7 @@ class _RollingAppBarState extends State<RollingAppBar>
         ? Rect.fromLTWH(card.right - d, card.top, d, d)
         : Rect.fromLTWH(card.left, card.top, d, d);
 
-    // الشريط نفسه: يُبنى مرة واحدة ويُعاد استخدامه في كل إطار.
+    // The bar itself is built once and reused every frame.
     final bar = SizedBox(
       width: width,
       height: barHeight,
@@ -308,7 +307,8 @@ class _WindowClipper extends CustomClipper<RRect> {
   bool shouldReclip(_WindowClipper oldClipper) => oldClipper.rrect != rrect;
 }
 
-/// أسطوانة اللفّة عند حافة النافذة المتحركة + ظل خفيف على الجزء المكشوف.
+/// The roll cylinder at the edge of the moving window, plus a light shadow on
+/// the revealed part.
 class _RollPainter extends CustomPainter {
   const _RollPainter({
     required this.window,
@@ -333,7 +333,6 @@ class _RollPainter extends CustomPainter {
     final x = rtl ? window.left : window.right;
     final inward = rtl ? 1.0 : -1.0;
 
-    // ظل الورقة عند اللفّة.
     final shadowRect = rtl
         ? Rect.fromLTWH(x, window.top, 14, window.height)
         : Rect.fromLTWH(x - 14, window.top, 14, window.height);
@@ -350,7 +349,6 @@ class _RollPainter extends CustomPainter {
         ).createShader(shadowRect),
     );
 
-    // جسم الأسطوانة.
     final body = RRect.fromRectAndRadius(
       Rect.fromLTWH(x - _w / 2 + inward * 2, window.top - 1, _w, window.height + 2),
       const Radius.circular(_w / 2),

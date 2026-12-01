@@ -8,7 +8,7 @@ import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-/// قنوات الدفع التي يتحكم بها الأدمن: تفعيل/إيقاف، حدود، ورسوم.
+/// Payment channels controlled by the admin: enable/disable, limits and fees.
 class AdminPaymentChannelsPanel extends StatefulWidget {
   const AdminPaymentChannelsPanel({super.key});
 

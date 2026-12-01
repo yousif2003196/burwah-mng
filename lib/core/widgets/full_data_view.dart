@@ -7,7 +7,8 @@ import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 
-/// أي شاشة مشرف تفتح "كل البيانات" لإعلان/طلب خدمة: نفس ما يشوفه اليوزر + بيانات الأطراف كاملة.
+/// Supervisor screens open "all data" for an ad or service request: what the
+/// user sees plus the full details of every party.
 enum FullDataKind { newAd, usedAd, service }
 
 class FullDataScreen extends StatefulWidget {
@@ -22,7 +23,6 @@ class FullDataScreen extends StatefulWidget {
   final String path;
   final String title;
 
-  /// زر جاهز تحطه في أي شاشة تفاصيل.
   static Widget button(
     BuildContext context, {
     required FullDataKind kind,

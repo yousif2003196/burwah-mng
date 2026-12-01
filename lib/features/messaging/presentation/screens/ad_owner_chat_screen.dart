@@ -12,36 +12,21 @@ import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/realtime/realtime_hub.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/features/messaging/presentation/widgets/ad_owner_chat/chat_input_bars.dart';
+import 'package:barwah_app/features/messaging/presentation/widgets/ad_owner_chat/chat_message.dart';
+import 'package:barwah_app/features/messaging/presentation/widgets/ad_owner_chat/chat_message_bubble.dart';
+import 'package:barwah_app/features/messaging/presentation/widgets/ad_owner_chat/chat_sheets.dart';
+import 'package:barwah_app/features/messaging/presentation/widgets/ad_owner_chat/chat_thread_parts.dart';
 import 'package:barwah_app/features/messaging/presentation/widgets/chat_media.dart';
-
-class _Msg {
-  _Msg({
-    required this.id,
-    required this.text,
-    required this.mine,
-    required this.at,
-    this.imageUrl,
-    this.videoUrl,
-    this.audioUrl,
-    this.seconds = 0,
-  });
-  final int id;
-  final String text;
-  final bool mine;
-  final DateTime at;
-  final String? imageUrl;
-  final String? videoUrl;
-  final String? audioUrl;
-  final int seconds;
-}
 
 const _kMaxImageBytes = 8 * 1024 * 1024;
 const _kMaxVideoBytes = 50 * 1024 * 1024;
 const _kMaxVideoSeconds = 120;
 const _kMaxVoiceSeconds = 300;
 
-/// محادثة مشرف المنتجات مع صاحب الإعلان. بتتقفل تلقائيًا أول ما المشرف
-/// ياخد قرار على الإعلان (قبول / رفض / إخفاء). بتدعم نص وصور وفيديو ورسائل صوتية.
+/// Chat between the products supervisor and the ad owner. It closes
+/// automatically once the supervisor decides on the ad (approve / reject /
+/// hide). Supports text, images, video and voice messages.
 class AdOwnerChatScreen extends StatefulWidget {
   const AdOwnerChatScreen({
     super.key,
@@ -76,7 +61,7 @@ class AdOwnerChatScreen extends StatefulWidget {
   /// The other side's name, when the chat is opened from the chats list.
   final String? title;
 
-  /// What the chat is about (shown under the name), e.g. «طلب وصلني».
+  /// What the chat is about (shown under the name), e.g. "Wasalny request".
   final String? subtitle;
 
   @override
@@ -89,14 +74,14 @@ class _AdOwnerChatScreenState extends State<AdOwnerChatScreen> {
   final _scroll = ScrollController();
   final _picker = ImagePicker();
   final _recorder = AudioRecorder();
-  final List<_Msg> _msgs = [];
+  final List<ChatMessage> _msgs = [];
   int? _conversationId;
   bool _loading = true;
   bool _closed = false;
   bool _sending = false;
   bool _hasText = false;
 
-  /// آخر رسالة من رسايلي اتقرت عند الطرف التاني (الصحّين).
+  /// The last of my messages the other side has read (double tick).
   int _readUpTo = 0;
   String? _error;
   Timer? _poll;
@@ -108,8 +93,6 @@ class _AdOwnerChatScreenState extends State<AdOwnerChatScreen> {
   Timer? _recTimer;
   StreamSubscription<Amplitude>? _ampSub;
   final List<double> _live = List<double>.filled(22, 6);
-
-  Color get _navy => AppColors.primaryDark;
 
   String get _name =>
       widget.title ??
@@ -175,7 +158,8 @@ class _AdOwnerChatScreenState extends State<AdOwnerChatScreen> {
       _poll = Timer.periodic(const Duration(seconds: 10), (_) => _fetch());
       if (mounted) setState(() => _loading = false);
     } catch (e) {
-      // رسالة السيرفر لو موجودة (مثلًا: صاحب الشكوى مش مسجل في التطبيق).
+      // The server message, if any (e.g. the complainant isn't registered in
+      // the app).
       final body = e is DioException ? e.response?.data : null;
       final message = body is Map ? '${body['message'] ?? ''}'.trim() : '';
       if (mounted) {
@@ -197,11 +181,11 @@ class _AdOwnerChatScreenState extends State<AdOwnerChatScreen> {
       final body = r.data;
       if (body is! Map) return;
       final list = body['data'];
-      final fresh = <_Msg>[
+      final fresh = <ChatMessage>[
         if (list is List)
           for (final m in list)
             if (m is Map)
-              _Msg(
+              ChatMessage(
                 id: (m['id'] as num).toInt(),
                 text: '${m['text'] ?? ''}',
                 mine: m['mine'] == true,
@@ -223,7 +207,7 @@ class _AdOwnerChatScreenState extends State<AdOwnerChatScreen> {
     } catch (_) {}
   }
 
-  /// السيرفر بيبعت الوقت UTC من غير Z.
+  /// The server sends times in UTC without a Z.
   static DateTime? _utc(Object? raw) {
     final t = '${raw ?? ''}'.trim();
     if (t.isEmpty || t == 'null') return null;
@@ -305,100 +289,7 @@ class _AdOwnerChatScreenState extends State<AdOwnerChatScreen> {
     final choice = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: Colors.transparent,
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: Container(
-          padding: const EdgeInsets.fromLTRB(18, 10, 18, 26),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: const BorderRadius.vertical(top: Radius.circular(26)),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Center(
-                child: Container(
-                  width: 44,
-                  height: 5,
-                  decoration: BoxDecoration(
-                    color: AppColors.borderMedium,
-                    borderRadius: BorderRadius.circular(3),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text('إرفاق في المحادثة',
-                        style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.textPrimary)),
-                  ),
-                  IconButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    icon: const Icon(Icons.close_rounded),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  _AttachTile(
-                    icon: Icons.photo_camera_outlined,
-                    label: 'الكاميرا',
-                    bg: AppColors.infoLight,
-                    fg: AppColors.infoDark,
-                    onTap: () => Navigator.pop(ctx, 'camera'),
-                  ),
-                  const SizedBox(width: 12),
-                  _AttachTile(
-                    icon: Icons.image_outlined,
-                    label: 'صورة',
-                    bg: AppColors.successLight,
-                    fg: AppColors.successDark,
-                    onTap: () => Navigator.pop(ctx, 'image'),
-                  ),
-                  const SizedBox(width: 12),
-                  _AttachTile(
-                    icon: Icons.videocam_outlined,
-                    label: 'فيديو',
-                    bg: AppColors.warningLight,
-                    fg: AppColors.warningDark,
-                    onTap: () => Navigator.pop(ctx, 'video'),
-                  ),
-                  const SizedBox(width: 12),
-                  _AttachTile(
-                    icon: Icons.quickreply_outlined,
-                    label: 'رد جاهز',
-                    bg: AppColors.surfaceLight,
-                    fg: AppColors.ink,
-                    onTap: () => Navigator.pop(ctx, 'reply'),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceMuted,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  'الحد الأقصى: صورة ٨ ميجا، وفيديو ٥٠ ميجا بمدة لا تتجاوز دقيقتين.',
-                  style: TextStyle(
-                      fontSize: 11,
-                      height: 1.6,
-                      color: AppColors.textSecondary),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
+      builder: (_) => const ChatAttachSheet(),
     );
     switch (choice) {
       case 'camera':
@@ -583,7 +474,6 @@ class _AdOwnerChatScreenState extends State<AdOwnerChatScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final initial = _name.trim().isEmpty ? '؟' : _name.trim().characters.first;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -596,67 +486,10 @@ class _AdOwnerChatScreenState extends State<AdOwnerChatScreen> {
           scrolledUnderElevation: 0,
           titleSpacing: 0,
           shape: Border(bottom: BorderSide(color: AppColors.cardBorder)),
-          title: Row(
-            children: [
-              CircleAvatar(
-                radius: 19,
-                backgroundColor: AppColors.surfaceHighlight,
-                child: Text(initial,
-                    style: TextStyle(
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15)),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(_name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 14.5,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.ink)),
-                    const SizedBox(height: 1),
-                    Row(
-                      children: [
-                        if (_closed)
-                          Icon(Icons.lock_outline_rounded,
-                              size: 12, color: AppColors.textMuted)
-                        else
-                          Container(
-                            width: 7,
-                            height: 7,
-                            decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: AppColors.success),
-                          ),
-                        const SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            [
-                              _closed ? 'مقفولة' : 'مفتوحة',
-                              if ((widget.subtitle ?? '').isNotEmpty)
-                                widget.subtitle!,
-                            ].join(' • '),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w600,
-                                color: _closed
-                                    ? AppColors.textMuted
-                                    : AppColors.successDark),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          title: ChatAppBarTitle(
+            name: _name,
+            closed: _closed,
+            subtitle: widget.subtitle,
           ),
         ),
         body: _loading
@@ -681,10 +514,18 @@ class _AdOwnerChatScreenState extends State<AdOwnerChatScreen> {
                   )
                 : Column(
                     children: [
-                      if (widget.adTitle.isNotEmpty) _contextCard(),
+                      if (widget.adTitle.isNotEmpty)
+                        ChatContextCard(
+                          title: widget.adTitle,
+                          subtitle: widget.subtitle,
+                        ),
                       Expanded(
                         child: _msgs.isEmpty
-                            ? _emptyThread()
+                            ? ChatEmptyThread(
+                                headline: widget.conversationId != null
+                                    ? 'ابدأ المحادثة'
+                                    : 'ابدأ المحادثة مع ${_name.trim().isEmpty ? 'الطرف التاني' : _name}',
+                              )
                             : ListView(
                                 controller: _scroll,
                                 padding:
@@ -694,54 +535,34 @@ class _AdOwnerChatScreenState extends State<AdOwnerChatScreen> {
                       ),
                       if (_sending) const LinearProgressIndicator(minHeight: 2),
                       if (_closed)
-                        _closedBar()
+                        const ChatClosedBar()
                       else if (_recording)
-                        _recordingBar()
+                        ChatRecordingBar(
+                          seconds: _recSeconds,
+                          levels: _live,
+                          onCancel: () => _finishRecording(send: false),
+                          onSend: () => _finishRecording(send: true),
+                        )
                       else ...[
-                        _quickRepliesRow(),
-                        _composer(),
+                        ChatQuickRepliesRow(
+                          replies: _quickReplies,
+                          enabled: !_sending,
+                          onPick: _useReply,
+                        ),
+                        ChatComposer(
+                          controller: _input,
+                          hasText: _hasText,
+                          sending: _sending,
+                          onAttach: _openAttach,
+                          onSend: _send,
+                          onStartRecording: _startRecording,
+                        ),
                       ],
                     ],
                   ),
       ),
     );
   }
-
-  Widget _emptyThread() => Center(
-        child: Padding(
-          padding: const EdgeInsets.all(28),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceHighlight,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Icon(Icons.chat_bubble_outline_rounded,
-                    size: 30, color: AppColors.ink),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                widget.conversationId != null
-                    ? 'ابدأ المحادثة'
-                    : 'ابدأ المحادثة مع ${_name.trim().isEmpty ? 'الطرف التاني' : _name}',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14),
-              ),
-              const SizedBox(height: 4),
-              Text('اكتب رسالة أو اختار رد جاهز من تحت',
-                  style:
-                      TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-            ],
-          ),
-        ),
-      );
 
   // ───────────────────────── thread layout ─────────────────────────
 
@@ -757,7 +578,8 @@ class _AdOwnerChatScreenState extends State<AdOwnerChatScreen> {
     return '${d.day}/${d.month}/${d.year}';
   }
 
-  /// فواصل الأيام + الرسايل؛ رسايل نفس الشخص ورا بعض (خلال 3 دقايق) بتتجمع.
+  /// Day separators + messages; consecutive messages from the same person
+  /// (within 3 minutes) are grouped.
   List<Widget> _threadItems() {
     final items = <Widget>[];
     for (var i = 0; i < _msgs.length; i++) {
@@ -765,72 +587,20 @@ class _AdOwnerChatScreenState extends State<AdOwnerChatScreen> {
       final prev = i > 0 ? _msgs[i - 1] : null;
       final next = i + 1 < _msgs.length ? _msgs[i + 1] : null;
       if (prev == null || !_sameDay(prev.at, m.at)) {
-        items.add(_daySeparator(_dayLabel(m.at)));
+        items.add(ChatDaySeparator(label: _dayLabel(m.at)));
       }
       final groupedWithNext = next != null &&
           next.mine == m.mine &&
           _sameDay(next.at, m.at) &&
           next.at.difference(m.at).inMinutes < 3;
-      items.add(_bubble(m, tail: !groupedWithNext));
+      items.add(ChatMessageBubble(
+        message: m,
+        read: m.mine && m.id <= _readUpTo,
+        tail: !groupedWithNext,
+      ));
     }
     return items;
   }
-
-  Widget _daySeparator(String label) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        child: Center(
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceHighlight,
-              borderRadius: BorderRadius.circular(99),
-            ),
-            child: Text(label,
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textSecondary)),
-          ),
-        ),
-      );
-
-  Widget _closedBar() => Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.cardBorder)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: Row(
-              children: [
-                Container(
-                  width: 34,
-                  height: 34,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceLight,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Icon(Icons.lock_outline_rounded,
-                      size: 18, color: AppColors.textSecondary),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    'المحادثة اتقفلت بعد القرار. السجل متاح للقراءة بس.',
-                    style: TextStyle(
-                        fontSize: 12,
-                        height: 1.5,
-                        color: AppColors.textSecondary),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
 
   // ───────────────────────── quick replies ─────────────────────────
 
@@ -843,34 +613,12 @@ class _AdOwnerChatScreenState extends State<AdOwnerChatScreen> {
     'شكرًا لتواصلك معانا',
   ];
 
-  /// الرد الجاهز بيتكتب في الخانة عشان المشرف يعدّله لو حب قبل الإرسال.
+  /// A quick reply is put in the input so the supervisor can edit it before
+  /// sending.
   void _useReply(String text) {
     _input.text = text;
     _input.selection = TextSelection.collapsed(offset: text.length);
   }
-
-  Widget _quickRepliesRow() => SizedBox(
-        height: 42,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.fromLTRB(12, 4, 12, 6),
-          itemCount: _quickReplies.length,
-          separatorBuilder: (_, __) => const SizedBox(width: 6),
-          itemBuilder: (_, i) => ActionChip(
-            label: Text(_quickReplies[i]),
-            onPressed: _sending ? null : () => _useReply(_quickReplies[i]),
-            labelStyle: TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w600,
-                color: AppColors.ink),
-            backgroundColor: AppColors.surface,
-            side: BorderSide(color: AppColors.borderMedium),
-            shape: const StadiumBorder(),
-            visualDensity: VisualDensity.compact,
-            padding: const EdgeInsets.symmetric(horizontal: 4),
-          ),
-        ),
-      );
 
   Future<void> _openQuickReplies() async {
     final picked = await showModalBottomSheet<String>(
@@ -879,462 +627,9 @@ class _AdOwnerChatScreenState extends State<AdOwnerChatScreen> {
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
           borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
-      builder: (ctx) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
-                child: Text('ردود جاهزة',
-                    style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.textPrimary)),
-              ),
-              for (final r in _quickReplies)
-                ListTile(
-                  leading: Icon(Icons.quickreply_outlined,
-                      color: AppColors.textSecondary),
-                  title: Text(r,
-                      style: TextStyle(
-                          fontSize: 13.5, color: AppColors.textPrimary)),
-                  onTap: () => Navigator.pop(ctx, r),
-                ),
-              const SizedBox(height: 8),
-            ],
-          ),
-        ),
-      ),
+      builder: (_) => const ChatQuickRepliesSheet(replies: _quickReplies),
     );
     if (picked != null && mounted) _useReply(picked);
   }
 
-  Widget _contextCard() => Container(
-        width: double.infinity,
-        margin: const EdgeInsets.fromLTRB(12, 10, 12, 0),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.cardBorder),
-        ),
-        child: Row(
-          children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceHighlight,
-                borderRadius: BorderRadius.circular(10),
-              ),
-              child: Icon(Icons.sell_outlined, size: 20, color: AppColors.ink),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(widget.adTitle,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.textPrimary)),
-                  if ((widget.subtitle ?? '').isNotEmpty)
-                    Text(widget.subtitle!,
-                        style: TextStyle(
-                            fontSize: 11, color: AppColors.textMuted)),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-
-  Widget _bubble(_Msg m, {bool tail = true}) {
-    final fg = m.mine ? Colors.white : AppColors.textPrimary;
-    final hasMedia = m.imageUrl != null || m.videoUrl != null;
-    final Widget content;
-    if (m.audioUrl != null) {
-      content =
-          VoiceMessageView(url: m.audioUrl!, seconds: m.seconds, mine: m.mine);
-    } else if (m.imageUrl != null) {
-      content = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          GestureDetector(
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => ChatImageViewer(url: m.imageUrl!))),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: Image.network(
-                m.imageUrl!,
-                width: 220,
-                height: 220,
-                fit: BoxFit.cover,
-                loadingBuilder: (_, child, p) => p == null
-                    ? child
-                    : const SizedBox(
-                        width: 220,
-                        height: 220,
-                        child: Center(child: CircularProgressIndicator())),
-                errorBuilder: (_, __, ___) => const SizedBox(
-                    width: 220,
-                    height: 120,
-                    child: Icon(Icons.broken_image_outlined)),
-              ),
-            ),
-          ),
-          if (m.text.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(m.text, style: TextStyle(color: fg, height: 1.5)),
-          ],
-        ],
-      );
-    } else if (m.videoUrl != null) {
-      content = Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          GestureDetector(
-            onTap: () => Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => ChatVideoPlayerScreen(url: m.videoUrl!))),
-            child: Container(
-              width: 220,
-              height: 140,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(10),
-                gradient: LinearGradient(
-                  begin: Alignment.topRight,
-                  end: Alignment.bottomLeft,
-                  colors: [AppColors.primaryDark.withValues(alpha: 0.78), AppColors.primaryDark],
-                ),
-              ),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  Container(
-                    width: 52,
-                    height: 52,
-                    decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.white.withValues(alpha: 0.92)),
-                    child: Icon(Icons.play_arrow_rounded,
-                        size: 34, color: _navy),
-                  ),
-                  if (m.seconds > 0)
-                    Positioned(
-                      bottom: 8,
-                      left: 8,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: Colors.black54,
-                          borderRadius: BorderRadius.circular(99),
-                        ),
-                        child: Text(formatChatDuration(m.seconds),
-                            style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700)),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          if (m.text.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(m.text, style: TextStyle(color: fg, height: 1.5)),
-          ],
-        ],
-      );
-    } else {
-      content = Text(m.text, style: TextStyle(color: fg, height: 1.55));
-    }
-
-    final t =
-        '${m.at.hour.toString().padLeft(2, '0')}:${m.at.minute.toString().padLeft(2, '0')}';
-    final read = m.mine && m.id <= _readUpTo;
-    const r = Radius.circular(18);
-    const small = Radius.circular(5);
-    // RTL: رسايلي على اليمين، والطرف التاني على الشمال.
-    return Align(
-      alignment: m.mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: EdgeInsets.only(bottom: tail ? 8 : 3),
-        padding: EdgeInsets.fromLTRB(
-            hasMedia ? 5 : 12, hasMedia ? 5 : 8, hasMedia ? 5 : 12, 5),
-        constraints:
-            BoxConstraints(maxWidth: MediaQuery.of(context).size.width * 0.78),
-        decoration: BoxDecoration(
-          color: m.mine ? _navy : AppColors.surface,
-          borderRadius: BorderRadius.only(
-            topLeft: r,
-            topRight: r,
-            bottomRight: m.mine && tail ? small : r,
-            bottomLeft: !m.mine && tail ? small : r,
-          ),
-          border: m.mine ? null : Border.all(color: AppColors.cardBorder),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Align(alignment: AlignmentDirectional.centerStart, child: content),
-            const SizedBox(height: 2),
-            Padding(
-              padding: EdgeInsets.symmetric(horizontal: hasMedia ? 4 : 0),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(t,
-                      style: TextStyle(
-                          fontSize: 10,
-                          color: m.mine ? Colors.white70 : AppColors.textMuted)),
-                  if (m.mine) ...[
-                    const SizedBox(width: 3),
-                    // صح واحد = اتبعتت، صحّين فاتحين = اتقرت.
-                    Icon(read ? Icons.done_all_rounded : Icons.done_rounded,
-                        size: 14,
-                        color: read ? const Color(0xFF7DD3FC) : Colors.white70),
-                  ],
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _composer() => Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.cardBorder)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                InkWell(
-                  onTap: _sending ? null : _openAttach,
-                  customBorder: const CircleBorder(),
-                  child: Container(
-                    width: 42,
-                    height: 42,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: AppColors.surfaceLight,
-                    ),
-                    child: Icon(Icons.add_rounded,
-                        color: AppColors.textSecondary, semanticLabel: 'إرفاق'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: TextField(
-                    controller: _input,
-                    minLines: 1,
-                    maxLines: 4,
-                    textInputAction: TextInputAction.newline,
-                    style: TextStyle(color: AppColors.textPrimary, fontSize: 14),
-                    decoration: InputDecoration(
-                      hintText: 'اكتب رسالة...',
-                      hintStyle: TextStyle(color: AppColors.textMuted),
-                      isDense: true,
-                      filled: true,
-                      fillColor: AppColors.surfaceMuted,
-                      contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16, vertical: 12),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(22),
-                        borderSide: BorderSide(color: AppColors.borderLight),
-                      ),
-                      focusedBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(22),
-                        borderSide: BorderSide(color: AppColors.borderMedium),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                InkWell(
-                  onTap: _sending ? null : (_hasText ? _send : _startRecording),
-                  customBorder: const CircleBorder(),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 160),
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(shape: BoxShape.circle, color: _navy),
-                    child: Icon(
-                      _hasText ? Icons.send_rounded : Icons.mic_rounded,
-                      color: Colors.white,
-                      size: 21,
-                      semanticLabel: _hasText ? 'إرسال' : 'تسجيل رسالة صوتية',
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-
-  Widget _recordingBar() => Container(
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.cardBorder)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            child: Row(
-              children: [
-                InkWell(
-                  onTap: () => _finishRecording(send: false),
-                  borderRadius: BorderRadius.circular(14),
-                  child: Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: AppColors.dangerLight,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Icon(Icons.delete_outline_rounded,
-                        color: AppColors.danger),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Container(
-                    height: 44,
-                    padding: const EdgeInsets.symmetric(horizontal: 14),
-                    decoration: BoxDecoration(
-                      color: AppColors.dangerLight,
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: AppColors.danger,
-                            boxShadow: [
-                              BoxShadow(
-                                  color: AppColors.danger
-                                      .withValues(alpha: 0.2),
-                                  spreadRadius: 5)
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Text(formatChatDuration(_recSeconds),
-                            style: TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.dangerDark)),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.end,
-                            crossAxisAlignment: CrossAxisAlignment.center,
-                            children: [
-                              for (var i = 0; i < _live.length; i++)
-                                Padding(
-                                  padding: const EdgeInsets.only(left: 2),
-                                  child: Container(
-                                    width: 3,
-                                    height: _live[i],
-                                    decoration: BoxDecoration(
-                                      borderRadius: BorderRadius.circular(2),
-                                      color: AppColors.danger.withValues(
-                                          alpha: 0.35 +
-                                              0.65 * (i + 1) / _live.length),
-                                    ),
-                                  ),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                InkWell(
-                  onTap: () => _finishRecording(send: true),
-                  customBorder: const CircleBorder(),
-                  child: Container(
-                    width: 48,
-                    height: 48,
-                    decoration: BoxDecoration(
-                        shape: BoxShape.circle, color: _navy),
-                    child: const Icon(Icons.send_rounded, color: Colors.white),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      );
-}
-
-class _AttachTile extends StatelessWidget {
-  const _AttachTile({
-    required this.icon,
-    required this.label,
-    required this.bg,
-    required this.fg,
-    required this.onTap,
-  });
-  final IconData icon;
-  final String label;
-  final Color bg;
-  final Color fg;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) => Expanded(
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(18),
-          child: Container(
-            padding: const EdgeInsets.fromLTRB(6, 16, 6, 12),
-            decoration: BoxDecoration(
-              color: AppColors.surfaceMuted,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Column(
-              children: [
-                Container(
-                  width: 52,
-                  height: 52,
-                  decoration: BoxDecoration(
-                      color: bg, borderRadius: BorderRadius.circular(16)),
-                  child: Icon(icon, size: 26, color: fg),
-                ),
-                const SizedBox(height: 8),
-                Text(label,
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.textPrimary)),
-              ],
-            ),
-          ),
-        ),
-      );
 }

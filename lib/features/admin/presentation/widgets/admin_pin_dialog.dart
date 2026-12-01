@@ -3,8 +3,8 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/features/admin/data/datasources/admin_security_store.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 
-/// يطلب رمز التحقق الثاني (PIN) من الأدمن. يرجع true عند النجاح أو إذا كان
-/// التحقق بخطوتين معطلًا. بعد 3 محاولات خاطئة يرجع false.
+/// Asks the admin for the second-factor PIN. Returns true on success or when
+/// two-step verification is disabled. Returns false after 3 wrong attempts.
 Future<bool> confirmAdminPin(
   BuildContext context, {
   String? reasonAr,
@@ -91,11 +91,12 @@ Future<bool> confirmAdminPin(
     );
     return result ?? false;
   } finally {
-    // يُترك المتحكم ليُتلف مع مسار الحوار حتى لا يُستخدم بعد التخلص منه.
+    // The controller is left to be disposed with the dialog route so it's never
+    // used after disposal.
   }
 }
 
-/// يحوّل الأرقام العربية/الفارسية (٠١٢...) إلى 0123 حتى يقبلها التحقق.
+/// Converts Arabic-Indic/Persian digits to 0-9 so validation accepts them.
 String _westernDigits(String input) {
   const arabic = '٠١٢٣٤٥٦٧٨٩';
   const persian = '۰۱۲۳۴۵۶۷۸۹';

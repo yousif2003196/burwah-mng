@@ -40,7 +40,8 @@ class RealtimeChatMessage {
   final DateTime createdAt;
 }
 
-/// اتصال SignalR واحد بالباك إند (`/notificationHub`) طول ما المشرف مسجل دخول.
+/// One SignalR connection to the backend (`/notificationHub`) while a
+/// supervisor is signed in.
 class RealtimeHub {
   RealtimeHub._();
   static final RealtimeHub instance = RealtimeHub._();

@@ -37,7 +37,7 @@ void main() {
     expect(adminEvents.any((e) => e.messageAr.contains('250')), isTrue);
     expect((await FinanceAuditStore().getRecent()).isNotEmpty, isTrue);
 
-    // لا يمكن حسم تعليمة محسومة مرة ثانية.
+    // A resolved instruction cannot be resolved again.
     await store.resolve('i1', FinanceInstructionStatus.failed, 'x');
     expect((await store.getAll()).single.status, FinanceInstructionStatus.executed);
   });

@@ -4,8 +4,10 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/app_snack_bar.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 
-/// عنصر قائمة عام (مشرف، تصعيد، طلب، مستخدم...) ببيانات ثنائية اللغة.
+/// A generic list item (supervisor, escalation, request, user...) with
+/// bilingual data.
 class AdminItem {
   final Bi title;
   final Bi subtitle;
@@ -13,7 +15,7 @@ class AdminItem {
   final AdminTone tone;
   final Bi status;
 
-  /// رقم الفئة المرتبطة بشريط الفلاتر (0 = الكل لا يُستخدم هنا).
+  /// Category number tied to the filter bar (0 = "all", not used here).
   final int group;
   final List<(Bi, Bi)> details;
 
@@ -28,7 +30,7 @@ class AdminItem {
   });
 }
 
-/// إجراء يظهر أسفل ورقة التفاصيل.
+/// An action shown at the bottom of the details sheet.
 class AdminAction {
   final Bi label;
   final Bi toast;
@@ -44,7 +46,8 @@ class AdminAction {
   }) : _color = color;
 }
 
-/// شاشة قائمة عامة: عناصر علوية + بحث + فلاتر + عناصر + ورقة تفاصيل بإجراءات.
+/// A generic list screen: top items + search + filters + items + a details
+/// sheet with actions.
 class AdminCollectionView extends StatefulWidget {
   final List<Widget> header;
   final List<Bi> filters;
@@ -54,7 +57,7 @@ class AdminCollectionView extends StatefulWidget {
   final Bi listTitle;
   final IconData listIcon;
 
-  /// نص الحالة الفارغة عندما لا توجد عناصر إطلاقًا (اختياري).
+  /// Empty-state text when there are no items at all (optional).
   final Bi? emptyHint;
 
   const AdminCollectionView({

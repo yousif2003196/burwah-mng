@@ -8,7 +8,8 @@ import 'package:barwah_app/features/products/domain/entities/product_review.dart
 import 'package:barwah_app/features/products/presentation/controllers/ad_quick_review_cubit.dart';
 import 'package:barwah_app/features/products/presentation/controllers/ad_quick_review_state.dart';
 
-/// بتفتح من إشعار "إعلان جديد": تفاصيل الإعلان + شات صاحب الإعلان + القرار.
+/// Opened from a "new ad" notification: the ad details + the ad owner chat +
+/// the decision.
 class AdQuickReviewScreen extends StatelessWidget {
   const AdQuickReviewScreen({super.key, required this.adId});
 
@@ -138,7 +139,7 @@ class _AdQuickReviewView extends StatelessWidget {
           const SizedBox(height: 8),
           Text(review.descriptionAr),
         ],
-        // المواصفات والكمية والموقع والبائع من تفاصيل الإعلان.
+        // Specs, quantity, location and seller from the ad details.
         for (final detail in review.details)
           Padding(
             padding: const EdgeInsets.only(top: 6),

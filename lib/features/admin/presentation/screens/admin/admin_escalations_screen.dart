@@ -6,9 +6,11 @@ import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_extra_widgets.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_request_widgets.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-/// غرفة القرارات السيادية: تصعيدات بانتظار قرار الأدمن + الأرشيف (بيانات حقيقية).
+/// The sovereign decisions room: escalations awaiting the admin's decision +
+/// the archive (real data).
 class AdminEscalationsScreen extends StatefulWidget {
   const AdminEscalationsScreen({super.key});
 
@@ -163,7 +165,7 @@ class _AdminEscalationsScreenState extends State<AdminEscalationsScreen> {
   }
 }
 
-/// مسار التصعيد: المشرف ← رئيس المشرفين ← الأدمن (القرار النهائي).
+/// Escalation path: supervisor → head of supervisors → admin (final decision).
 class _EscalationPath extends StatelessWidget {
   const _EscalationPath();
 

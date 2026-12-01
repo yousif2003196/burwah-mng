@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'package:barwah_app/features/services_supervisor/data/datasources/services_provider_state_store.dart';
@@ -10,12 +9,13 @@ import 'package:barwah_app/features/services_supervisor/data/datasources/service
 import 'package:barwah_app/features/services_supervisor/domain/entities/service_kind.dart';
 import 'package:barwah_app/features/services_supervisor/domain/entities/service_provider.dart';
 
-/// مقدمو الخدمات الحقيقيون من `api/SupervisorForSR/providers-directory`،
-/// وإعادة الإسناد `reassign/{id}`.
+/// Real service providers from `api/SupervisorForSR/providers-directory`, and
+/// reassignment via `reassign/{id}`.
 class ServicesProviderApiDataSource {
   ServicesProviderApiDataSource._();
 
-  /// حالة كل مزود (إيقاف/توثيق وسبب الإيقاف) كما على السيرفر، بعد آخر تحميل.
+  /// Each provider's state (suspension/verification and the suspension reason)
+  /// as on the server, after the last load.
   static final Map<String, ServicesProviderState> serverStates = {};
 
   static ServiceProviderCategory _categoryFor(String trade) {

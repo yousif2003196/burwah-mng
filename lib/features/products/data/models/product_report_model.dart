@@ -3,7 +3,7 @@ import 'package:barwah_app/features/products/domain/entities/product_report.dart
 int _int(Object? v) => (v as num?)?.toInt() ?? 0;
 double _double(Object? v) => (v as num?)?.toDouble() ?? 0;
 
-/// كائن `data` في رد `GET reports?period=`.
+/// The `data` object of the `GET reports?period=` response.
 class ProductReportModel extends ProductReport {
   const ProductReportModel({
     required super.reviewed,

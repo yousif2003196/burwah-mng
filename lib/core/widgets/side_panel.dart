@@ -2,9 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/theme/app_colors.dart';
 
-/// يعرض [builder] في لوحة جانبية تغطي نحو نصف الشاشة وتنزلق من اليسار في
-/// العربية ومن اليمين في الإنجليزية (تتبع اتجاه الواجهة)، ويبقى باقي التطبيق
-/// ظاهراً خلفها بتعتيم خفيف. تُغلق بالضغط خارجها أو بسحبها نحو حافتها.
+/// Shows [builder] in a side panel covering about half the screen, sliding in
+/// from the left in Arabic and from the right in English (following the UI
+/// direction), with the rest of the app dimmed behind it. Closes on a tap
+/// outside or a drag towards its edge.
 Future<T?> showSidePanel<T>(
   BuildContext context,
   WidgetBuilder builder,

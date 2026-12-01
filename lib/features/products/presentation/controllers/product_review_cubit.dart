@@ -27,11 +27,11 @@ class ProductReviewCubit extends Cubit<ProductReviewState> {
   final ChangeProductReviewStatusUseCase changeProductReviewStatus;
   final UpdateProductReviewUseCase updateProductReview;
 
-  /// التفاصيل الكاملة لإعلان (`GET ad/{id}`)؛ null في الوضع التجريبي.
+  /// Full ad details (`GET ad/{id}`); null in demo mode.
   final GetProductReviewUseCase? getProductReview;
   final ProductSupervisorAuditRepository? auditRepository;
 
-  /// يحمّل تصنيفات الباك إند (null في الوضع التجريبي).
+  /// Loads the backend categories (null in demo mode).
   final Future<List<ProductCategoryOption>> Function()? categoryLoader;
 
   ProductReviewCubit({
@@ -58,7 +58,8 @@ class ProductReviewCubit extends Cubit<ProductReviewState> {
     }
   }
 
-  /// رسالة آخر فشل (من السيرفر لو موجودة) عشان الشاشة تعرضها بدل رسالة عامة.
+  /// The last failure message (from the server when available) so the screen
+  /// shows it instead of a generic one.
   String? lastError;
 
   ProductReviewApiDataSource? get _api {
@@ -66,7 +67,7 @@ class ProductReviewCubit extends Cubit<ProductReviewState> {
     return source is ProductReviewApiDataSource ? source : null;
   }
 
-  /// فيه إعلانات أقدم على السيرفر للحالة دي.
+  /// Whether older ads exist on the server for this status.
   bool hasMore(ProductReviewStatus status) => _api?.hasMore(status) ?? false;
 
   bool _loadingMore = false;
@@ -83,7 +84,8 @@ class ProductReviewCubit extends Cubit<ProductReviewState> {
     }
   }
 
-  /// طلب تعديل من المعلن: الإعلان بيرجعله بالسبب ويفضل مستني التعديل.
+  /// Asks the advertiser to edit: the ad goes back to them with the reason and
+  /// waits for the edit.
   Future<bool> requestEdit(String id, String reason) async {
     final current = state;
     final adId = int.tryParse(id);
@@ -159,7 +161,7 @@ class ProductReviewCubit extends Cubit<ProductReviewState> {
     return super.close();
   }
 
-  /// تحديث بدون شاشة تحميل ولا فقدان الفلاتر.
+  /// Refreshes without a loading screen and without losing the filters.
   Future<void> refresh() async {
     final current = state;
     if (current is! ProductReviewLoaded) {
@@ -215,7 +217,7 @@ class ProductReviewCubit extends Cubit<ProductReviewState> {
                   : review.copyWith(categoryName: names[review.categoryId]),
           ];
         } catch (_) {
-          // التصنيفات اختيارية: نكمل بالقائمة بدونها.
+          // Categories are optional: continue with the list without them.
         }
       }
       emit(ProductReviewLoaded(
@@ -237,8 +239,9 @@ class ProductReviewCubit extends Cubit<ProductReviewState> {
     }
   }
 
-  /// يجلب التفاصيل الكاملة للإعلان (المواصفات والكمية والبائع) ويحدّث نسخته في
-  /// القائمة. يرجع null لو تعذّر ذلك، فتبقى بيانات القائمة معروضة.
+  /// Fetches the ad's full details (specs, quantity and seller) and updates its
+  /// copy in the list. Returns null when that fails, so the list data stays
+  /// shown.
   Future<ProductReview?> loadDetails(String id) async {
     final loader = getProductReview;
     if (loader == null) return null;
@@ -315,7 +318,8 @@ class ProductReviewCubit extends Cubit<ProductReviewState> {
       return true;
     } catch (error) {
       debugPrint('ProductReview save failed: $error');
-      // نسيب القائمة زي ما هي ونعرض السبب بدل ما الشاشة كلها تتحول لخطأ.
+      // Keep the list as is and show the reason instead of turning the whole
+      // screen into an error.
       lastError = error is ProductReviewApiFailure ? error.message : null;
       return false;
     }

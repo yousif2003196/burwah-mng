@@ -15,7 +15,7 @@ import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/core/auth/auth_session.dart';
-import 'package:barwah_app/features/merchants/presentation/screens/merchant_server_escalations_screen.dart';
+import 'package:barwah_app/features/merchants/presentation/widgets/escalations/merchant_server_escalations_button.dart';
 
 class MerchantsDashboardScreen extends StatefulWidget {
   final bool showAppBar;
@@ -131,7 +131,8 @@ class _MerchantsDashboardScreenState extends State<MerchantsDashboardScreen> {
 
                     if (AuthSession.isSignedIn) ...[
                       const SizedBox(height: 12),
-                      // 1.1 التصعيدات لرئيس المشرفين (من السيرفر).
+                      // 1.1 Escalations to the head of supervisors (from the
+                      // server).
                       const ScrollFx(child: MerchantServerEscalationsButton()),
                     ],
 

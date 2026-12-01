@@ -14,8 +14,8 @@ import 'package:barwah_app/features/head_supervisor/presentation/widgets/complai
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/complaints/complaint_filters.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/complaints/merchant_complaint_card.dart';
 
-/// تبويب "الشكاوى": تظلمات التجار ضد المشرفين من
-/// `GET api/BossOfSupervisor/merchant-complaints`.
+/// The "complaints" tab: merchant complaints against supervisors from `GET
+/// api/BossOfSupervisor/merchant-complaints`.
 class HeadSupervisorComplaintsScreen extends StatelessWidget {
   const HeadSupervisorComplaintsScreen({super.key});
 

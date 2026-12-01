@@ -45,8 +45,9 @@ class _ProductSupervisorWalletScreenState
     _loadFinancialRequests();
   }
 
-  /// [quiet] = سحب للتحديث أو تحديث بعد إجراء: المحتوى يفضل ظاهر (من غير
-  /// سبينر يشيل القائمة من تحت مؤشر السحب فالشاشة تتنطط).
+  /// [quiet] = pull-to-refresh or a refresh after an action: the content stays
+  /// visible (no spinner pulling the list out from under the refresh indicator,
+  /// which makes the screen jump).
   Future<void> _loadFinancialRequests({bool quiet = false}) async {
     if (mounted && !quiet) {
       setState(() {

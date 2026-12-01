@@ -7,12 +7,6 @@ enum WasalnyComplaintStatus {
   escalatedToAdmin,
 }
 
-enum WasalnyComplaintFilter {
-  all,
-  awaitingFollowUp,
-  escalatedToChief,
-}
-
 class WasalnyComplaint {
   final String id;
   final String titleAr;

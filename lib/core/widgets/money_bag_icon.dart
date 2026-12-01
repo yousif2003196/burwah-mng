@@ -3,20 +3,20 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/core/icons/app_glyph.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-/// أيقونة "كيس الفلوس" التي تحل محل أيقونة البنك في حساب المشرف المالي.
-///
-/// مرسومة بنفس أسلوب باقي أيقونات التطبيق (AppGlyph): عملة تقفز من الكيس
-/// والكيس ينضغط ويرتد. بيضاء حين تكون الخلفية داكنة/ملونة، وإلا بأزرق الهوية.
+/// The "money bag" icon that replaces the bank icon in the finance supervisor
+/// account.
+/// Drawn in the AppGlyph style: a coin pops out of the bag and the bag squashes
+/// and bounces. White on dark or colored backgrounds, otherwise brand blue.
 class MoneyBagIcon extends StatelessWidget {
   const MoneyBagIcon({super.key, this.size = 24, this.onDarkSurface = false});
 
   final double size;
 
-  /// true حين تكون الخلفية داكنة/ملونة حتى في الوضع الفاتح (مثل كارت السيولة)،
-  /// فتُرسم الأيقونة بيضاء.
+  /// True when the background is dark or colored even in light mode (e.g. the
+  /// liquidity card), so the icon is drawn white.
   final bool onDarkSurface;
 
-  /// أيقونات البنك التي تُستبدل بها.
+  /// The bank icons it replaces.
   static bool matches(IconData? icon) =>
       icon != null &&
       (icon.codePoint == Icons.account_balance.codePoint ||

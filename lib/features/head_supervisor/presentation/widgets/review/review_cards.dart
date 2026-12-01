@@ -4,8 +4,6 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 
-/// بطاقات شاشة "إعادة مراجعة القرار" (نفس التصميم، مقسمة لملف منفصل).
-
 class ReviewSessionCard extends StatelessWidget {
   final String trackingNumber;
   final String status;
@@ -61,7 +59,8 @@ class ReviewSupervisorDecisionCard extends StatelessWidget {
   final String reason;
   final Color statusColor;
 
-  /// اسم المشرف اللي اتخذ الإجراء + القسم المسؤول + وقت القرار.
+  /// Name of the supervisor who acted + the responsible department + the
+  /// decision time.
   final String supervisorName;
   final String department;
   final String decidedAtLabel;

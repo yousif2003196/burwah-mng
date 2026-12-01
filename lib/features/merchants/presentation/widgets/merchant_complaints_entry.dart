@@ -7,7 +7,6 @@ import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_complaints_screen.dart';
 import 'package:barwah_app/features/support/data/datasources/support_inbox_api_data_source.dart';
 
-/// بطاقة الملف الشخصي اللي بتفتح شكاوى التجار وبتعرض عدد المفتوح منها.
 class MerchantComplaintsEntry extends StatefulWidget {
   const MerchantComplaintsEntry({super.key});
 

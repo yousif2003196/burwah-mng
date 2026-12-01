@@ -14,8 +14,9 @@ import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 
-/// تقرير مشرف وصلني من السيرفر (`GET api/SupervisorUsed/reports?period=`):
-/// مراجعة الإعلانات المستعملة وطلبات وصلني وطلبات الشراء والشكاوى.
+/// Wasalny supervisor report from the server (`GET
+/// api/SupervisorUsed/reports?period=`): used-ads review, Wasalny requests,
+/// purchase requests and complaints.
 class WasalnyReportsScreen extends StatefulWidget {
   const WasalnyReportsScreen({super.key});
 
@@ -37,8 +38,9 @@ class _WasalnyReportsScreenState extends State<WasalnyReportsScreen> {
     _load();
   }
 
-  /// [quiet] = سحب للتحديث أو تحديث بعد إجراء: المحتوى يفضل ظاهر (من غير
-  /// سبينر يشيل القائمة من تحت مؤشر السحب فالشاشة تتنطط).
+  /// [quiet] = pull-to-refresh or a refresh after an action: the content stays
+  /// visible (no spinner pulling the list out from under the refresh indicator,
+  /// which makes the screen jump).
   Future<void> _load({bool quiet = false}) async {
     if (!AuthSession.isSignedIn) {
       setState(() => _loading = false);

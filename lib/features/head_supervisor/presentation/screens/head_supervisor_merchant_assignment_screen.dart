@@ -25,9 +25,11 @@ String? _s(Object? v) {
   return t.isEmpty || t == 'null' ? null : t;
 }
 
-/// توزيع التجار على مشرفي التجار عند رئيس المشرفين:
-/// - "من غير مشرف": التجار القدام (شغالين عادي لحد ما يتوزعوا) والجداد اللي مفيش مشرف في منطقتهم (مستنيين موافقتك).
-/// - "كل التجار": مشرف كل تاجر، ونقل أي تاجر لمشرف تاني.
+/// Assigning merchants to merchants supervisors:
+/// - "Without supervisor": old merchants (working normally until assigned) and
+/// new ones with no supervisor in their area (awaiting your approval).
+/// - "All merchants": each merchant's supervisor, and moving any merchant to
+/// another supervisor.
 class HeadSupervisorMerchantAssignmentScreen extends StatefulWidget {
   const HeadSupervisorMerchantAssignmentScreen({super.key});
 
@@ -120,7 +122,8 @@ class _HeadSupervisorMerchantAssignmentScreenState extends State<HeadSupervisorM
     if (mounted) setState(() => _busy.remove(id));
   }
 
-  /// اختيار مشرف للتاجر (ولو جديد مستني الموافقة: يتوافق عليه كمان).
+  /// Picks a supervisor for the merchant (and approves a new merchant awaiting
+  /// approval).
   Future<void> _pickSupervisor(Map<String, dynamic> m) async {
     final pending = m['status'] == 'pending';
     final current = (m['supervisorId'] as num?)?.toInt();
@@ -198,7 +201,8 @@ class _HeadSupervisorMerchantAssignmentScreenState extends State<HeadSupervisorM
     await _submit(m, supervisorId: picked == current ? null : picked, approve: approve);
   }
 
-  /// ملف التاجر: مراجعة قرار مشرفه (إيقاف / رفض) وإلغاؤه أو إيقاف تاجر شغال.
+  /// The merchant file: review the supervisor's decision (suspend / reject) and
+  /// cancel it, or suspend a working merchant.
   Future<void> _openCase(Map<String, dynamic> m) async {
     final changed = await showHeadMerchantCaseSheet(
       context,

@@ -8,7 +8,7 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 
-/// فئة المستلمين في تطبيق اليوزر.
+/// Recipient category in the user app.
 enum UserBroadcastAudience {
   all('all', 'كل المستخدمين', 'Everyone', Icons.groups_outlined),
   customers('customers', 'العملاء', 'Customers', Icons.person_outline),
@@ -22,8 +22,9 @@ enum UserBroadcastAudience {
   final IconData icon;
 }
 
-/// إشعار من رئيس المشرفين لمستخدمين تطبيق اليوزر (كلهم أو فئة)،
-/// مع عدد المستلمين قبل الإرسال. يرجّع رسالة السيرفر لو اتبعت.
+/// A notification from the head of supervisors to user-app users (all or a
+/// category), showing the recipient count before sending. Returns the server
+/// message when sent.
 class HeadSupervisorUserBroadcastSheet extends StatefulWidget {
   const HeadSupervisorUserBroadcastSheet({super.key});
 

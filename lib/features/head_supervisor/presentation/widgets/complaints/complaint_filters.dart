@@ -6,7 +6,7 @@ import 'package:barwah_app/core/widgets/motion.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 
-/// تصنيف الشكاوى حسب حالتها في الخادم.
+/// Complaint grouping by their server status.
 enum ComplaintsTab { underReview, archive }
 
 class ComplaintFilters extends StatelessWidget {

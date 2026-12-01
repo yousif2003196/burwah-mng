@@ -80,7 +80,7 @@ class SupervisorAppBar extends StatelessWidget implements PreferredSizeWidget {
                             ),
                           ),
 
-                          // Role Badge Pill [مشرف تجار]
+                          // Role badge pill (merchants supervisor)
                           Container(
                             padding: const EdgeInsets.symmetric(
                                 horizontal: 6, vertical: 2),

@@ -6,7 +6,6 @@ import 'package:barwah_app/features/head_supervisor/presentation/controllers/bos
 
 typedef MerchantComplaintsState = BossLoadState<List<MerchantComplaintSummary>>;
 
-/// قائمة تظلمات التجار ضد المشرفين.
 class MerchantComplaintsCubit extends Cubit<MerchantComplaintsState> {
   MerchantComplaintsCubit({required this.getComplaints})
       : super(const BossLoading());

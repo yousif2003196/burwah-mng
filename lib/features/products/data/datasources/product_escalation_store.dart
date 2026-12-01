@@ -177,7 +177,8 @@ class ProductEscalationStore {
     if (existing != null && !existing.canEscalateAgain) {
       throw StateError('This item already has an open escalation.');
     }
-    // السيرفر أولًا: التصعيد يوصل لرئيس المشرفين على أي جهاز ويوصله إشعار.
+    // Server first: the escalation reaches the head of supervisors on any
+    // device and notifies them.
     if (SupervisorEscalationsApi.supervisorCanUse) {
       try {
         await sl<SupervisorEscalationsApi>().create(
@@ -222,7 +223,8 @@ class ProductEscalationStore {
     await _save(all);
   }
 
-  /// قرارات رئيس المشرفين من السيرفر على تصعيدات المشرف ده.
+  /// The head of supervisors' server decisions on this supervisor's
+  /// escalations.
   Future<bool> _syncServerDecisions(Map<String, ProductEscalation> all) async {
     if (!SupervisorEscalationsApi.supervisorCanUse) return false;
     final List<SupervisorEscalationRecord> rows;

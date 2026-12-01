@@ -12,6 +12,7 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_merchant_assignment_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_requests_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/ads_management_screen.dart';
+import 'package:barwah_app/features/merchants/presentation/screens/merchant_product_details_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_complaints_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_server_escalations_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_registration_review_screen.dart';
@@ -26,6 +27,7 @@ import 'package:barwah_app/features/services_supervisor/presentation/screens/pro
 import 'package:barwah_app/features/wasalny_supervisor/presentation/controllers/wasalny_complaints_cubit.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_complaints_screen.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_requests_screen.dart';
+import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_request_details_screen.dart';
 
 class _ServerNotice {
   const _ServerNotice({
@@ -51,7 +53,8 @@ class _ServerNotice {
       );
 }
 
-/// إشعارات المشرف الحقيقية من السيرفر. الضغط على إشعار يفتح الشاشة المناسبة.
+/// The supervisor's real server notifications. Tapping one opens the matching
+/// screen.
 class ServerNotificationsScreen extends StatefulWidget {
   const ServerNotificationsScreen({super.key, required this.title});
 
@@ -209,7 +212,8 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     return 'منذ ${d.inDays} يوم';
   }
 
-  /// مشرف وصلني: الشكاوى وقرارات رئيس المشرفين بتفتح الشكاوى، وطلبات وصلني بتفتح الطلب.
+  /// Wasalny supervisor: complaints and head-of-supervisors decisions open the
+  /// complaints; Wasalny requests open the request.
   Widget? _wasalnyTarget(_ServerNotice n) {
     Widget complaints(String filter) => BlocProvider(
           create: (_) => sl<WasalnyComplaintsCubit>()..loadComplaints(),

@@ -2,8 +2,9 @@ import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/theme/app_colors.dart';
 
-/// شعار التطبيق: نفس أيقونة التطبيق تماماً — مربع مدوّر بتدرج أزرق، ودرع
-/// أبيض بعلامة ✓. بدون دائرة خلفه، ويتغيّر الظل فقط حسب المظهر.
+/// The app logo, identical to the app icon: a rounded square with a blue
+/// gradient and a white shield with a check mark. No circle behind it; only the
+/// shadow changes with the theme.
 class AppBrandMark extends StatelessWidget {
   const AppBrandMark({
     required this.size,
@@ -15,7 +16,7 @@ class AppBrandMark extends StatelessWidget {
   final double size;
   final double iconSize;
 
-  /// تدرج كحلي بدل الأزرق في المظهر الفاتح (شاشة الدخول).
+  /// Navy gradient instead of blue in light mode (login screen).
   final bool navyInLight;
 
   static const Color _top = Color(0xFF7FB0FF);
@@ -58,7 +59,6 @@ class AppBrandMark extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            // لمعة خفيفة في الزاوية العلوية.
             Positioned.fill(
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -84,13 +84,13 @@ class AppBrandMark extends StatelessWidget {
   }
 }
 
-/// الدرع الأبيض بعلامة ✓ (نفس رسم أيقونة التطبيق).
 class _ShieldCheckPainter extends CustomPainter {
   const _ShieldCheckPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
-    // الدرع يشغل 60×77 داخل شبكة 100، فنكبّر ليملأ الحجم بهامش بسيط.
+    // The shield occupies 60×77 of a 100 grid, so scale it up to fill the size
+    // with a small margin.
     final scale = size.width / 90;
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2);

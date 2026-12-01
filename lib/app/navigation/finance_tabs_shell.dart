@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
+import 'package:barwah_app/app/navigation/tab_shell_bars.dart';
 
 import 'package:barwah_app/core/widgets/rolling_app_bar.dart';
 import 'package:barwah_app/features/messaging/presentation/widgets/unread_events_dot.dart';
@@ -32,13 +32,11 @@ class FinanceTabsShell extends StatefulWidget {
   State<FinanceTabsShell> createState() => _FinanceTabsShellState();
 }
 
-class _FinanceTabsShellState extends State<FinanceTabsShell> {
+class _FinanceTabsShellState extends State<FinanceTabsShell>
+    with TabShellBars<FinanceTabsShell> {
   final LocalEventStore _eventStore = LocalEventStore();
   late final PageController _pageController = PageController(initialPage: 4);
   int _currentIndex = 4;
-  bool _isBarsVisible = true;
-  // الشريط العلوي له حالة مستقلة: لا يرجع بالسحب لأعلى، فقط عند أول الصفحة.
-  bool _topDocked = true;
 
   late final _pages = <Widget>[
     const FinancialActivityLogScreen(showBottomNavigation: false),
@@ -61,12 +59,13 @@ class _FinanceTabsShellState extends State<FinanceTabsShell> {
     _syncAdminDecisions();
   }
 
-  /// يطبّق قرارات الأدمن النهائية (رفض/تجميد) على طلبات المالية المعتمدة مسبقًا.
+  /// Applies the admin's final decisions (reject/freeze) to finance requests
+  /// that were already approved.
   Future<void> _syncAdminDecisions() async {
     try {
       await _decisionSync.run();
     } catch (_) {
-      // يُعاد المحاولة عند أي تغيّر لاحق في طابور الأدمن.
+      // Retried on any later change to the admin queue.
     }
   }
 
@@ -81,21 +80,9 @@ class _FinanceTabsShellState extends State<FinanceTabsShell> {
     if (index == _currentIndex) return;
     setState(() {
       _currentIndex = index;
-      _isBarsVisible = true;
+      barsVisible = true;
     });
-    // عند القفز لتبويب بعيد ننتقل أولاً لجاره مباشرة، ثم نحرّك خطوة واحدة،
-    // فلا تُبنى التبويبات الوسيطة ولا يظهر تقطيع.
-    if (_pageController.positions.length == 1) {
-      final from = (_pageController.page ?? _pageController.initialPage.toDouble()).round();
-      if ((index - from).abs() > 1) {
-        _pageController.jumpToPage(index > from ? index - 1 : index + 1);
-      }
-    }
-    _pageController.animateToPage(
-      index,
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeInOutCubic,
-    );
+    animateToTab(_pageController, index);
   }
 
   @override
@@ -113,9 +100,8 @@ class _FinanceTabsShellState extends State<FinanceTabsShell> {
     return Scaffold(
       backgroundColor: AppColors.scaffold,
       extendBody: true,
-      // شريط AppBar متجاوب يختفي عند التمرير لأسفل ويعود عند الصعود
       appBar: RollingAppBar(
-        docked: _topDocked,
+        docked: topDocked,
         badge: const UnreadEventsDot(recipient: 'finance'),
         bar: FinancePageAppBar(
                 title: title,
@@ -200,61 +186,7 @@ class _FinanceTabsShellState extends State<FinanceTabsShell> {
               ),
       ),
       body: NotificationListener<Notification>(
-        onNotification: (event) {
-          // لو المحتوى لم يعد قابلاً للتمرير (مثلاً بعد اختفاء الشريطين واتساع
-          // الشاشة) لا يوجد سكرول يعيد الشريطين، فنعيدهما هنا.
-          if (event is ScrollMetricsNotification) {
-            if (event.metrics.axis == Axis.vertical &&
-                event.metrics.maxScrollExtent <= 4 &&
-                (!_topDocked || !_isBarsVisible)) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (!mounted) return;
-                setState(() {
-                  _topDocked = true;
-                  _isBarsVisible = true;
-                });
-              });
-            }
-            return false;
-          }
-          if (event is! ScrollNotification) return false;
-          final notification = event;
-          if (notification.metrics.axis == Axis.vertical) {
-            final direction = notification is UserScrollNotification
-                ? notification.direction
-                : null;
-            final atTop = notification.metrics.pixels <= 4;
-            // الشريط العلوي لما يتلف بيكبّر مساحة المحتوى بارتفاعه. لو المحتوى
-            // أقصر من كده، لفّه بيلغي السكرول فيرجع الشريط تاني ويتكرر (رعشة
-            // الهيدر واختفاء/ظهور الشريط مع السحب للتحديث). فمنخبيش إلا لو فيه مساحة.
-            final roomy = notification.metrics.maxScrollExtent >
-                (_topDocked
-                    ? MediaQuery.paddingOf(context).top + kToolbarHeight + 32
-                    : 4);
-            var bars = _isBarsVisible;
-            var top = _topDocked;
-            if (direction == ScrollDirection.reverse && roomy) {
-              bars = false;
-            } else if (direction == ScrollDirection.forward) {
-              bars = true;
-            }
-            if (atTop && notification is ScrollEndNotification) {
-              top = true;
-            } else if (roomy &&
-                notification is ScrollUpdateNotification &&
-                (notification.scrollDelta ?? 0) > 0 &&
-                notification.metrics.pixels > 24) {
-              top = false;
-            }
-            if (bars != _isBarsVisible || top != _topDocked) {
-              setState(() {
-                _isBarsVisible = bars;
-                _topDocked = top;
-              });
-            }
-          }
-          return false;
-        },
+        onNotification: handleBarsNotification,
         child: EdgeSwipeOpener(
           controller: _pageController,
           onOpen: () => showSidePanel<void>(
@@ -270,16 +202,16 @@ class _FinanceTabsShellState extends State<FinanceTabsShell> {
           allowImplicitScrolling: true,
           onPageChanged: (index) => setState(() {
               _currentIndex = index;
-              _topDocked = true;
+              topDocked = true;
             }),
           children: TabPageTransition.wrap(_pageController, _pages),
         ),
         ),
       ),
-      // شريط BottomNavigationBar متجاوب يختفي بسلاسة عند التمرير لأسفل ويعود عند الصعود
       bottomNavigationBar: HidingBottomBar(
-        // بيستخبى بالتزحلق لتحت (ارتفاعه ثابت)، فالصفحة مش بتتقاس من الأول وإنت بتسحب.
-        visible: _isBarsVisible,
+        // Hides by sliding down (its height stays fixed), so the page isn't
+        // re-measured while dragging.
+        visible: barsVisible,
         child: FinanceBottomNavigationBar(
               currentIndex: _currentIndex,
               onTap: _selectPage,

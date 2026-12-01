@@ -3,7 +3,7 @@ import 'package:barwah_app/features/products/domain/entities/product_review.dart
 abstract class ProductReviewRepository {
   Future<List<ProductReview>> getProductReviews();
 
-  /// التفاصيل الكاملة لإعلان واحد.
+  /// Full details of one ad.
   Future<ProductReview> getProductReview(String id);
 
   Future<ProductReview> updateProductReview(ProductReview review);

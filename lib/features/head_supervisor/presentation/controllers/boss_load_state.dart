@@ -1,4 +1,5 @@
-/// حالة تحميل عامة لشاشات رئيس المشرفين: تحميل / فشل / بيانات.
+/// Generic load state for head-of-supervisors screens: loading / failure /
+/// data.
 sealed class BossLoadState<T> {
   const BossLoadState();
 }
@@ -19,7 +20,8 @@ class BossLoaded<T> extends BossLoadState<T> {
   const BossLoaded(this.data);
 }
 
-/// نتيجة إجراء (قرار / صرف / استدعاء): النجاح + رسالة الخادم كما هي.
+/// Result of an action (decision / payout / summon): success plus the server
+/// message as is.
 class BossActionResult<T> {
   final bool success;
   final String message;

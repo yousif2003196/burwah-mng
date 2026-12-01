@@ -12,7 +12,6 @@ void main() async {
   await AppThemeController.instance.load();
 
   try {
-    // تهيئة حقن التبعيات (GetIt)
     await di.initDependencies();
   } catch (e, stackTrace) {
     debugPrint("DI Initialization Error: $e");

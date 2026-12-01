@@ -1,7 +1,3 @@
-import 'package:flutter/material.dart';
-import 'package:flutter_bloc/flutter_bloc.dart';
-
-import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/app/navigation/admin_section_picker.dart';
 import 'package:barwah_app/app/navigation/admin_tabs_shell.dart';
 import 'package:barwah_app/app/navigation/finance_tabs_shell.dart';
@@ -18,9 +14,10 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/theme/app_theme.dart';
 import 'package:barwah_app/core/theme/app_theme_controller.dart';
 import 'package:barwah_app/core/theme/app_theme_switcher.dart';
-import 'package:barwah_app/core/widgets/app_scroll_behavior.dart';
 import 'package:barwah_app/core/widgets/app_launch_splash.dart';
+import 'package:barwah_app/core/widgets/app_scroll_behavior.dart';
 import 'package:barwah_app/core/widgets/app_snack_bar.dart';
+import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/features/auth/domain/entities/app_section.dart';
 import 'package:barwah_app/features/auth/domain/entities/user_entity.dart';
 import 'package:barwah_app/features/auth/domain/entities/user_role.dart';
@@ -29,6 +26,8 @@ import 'package:barwah_app/features/auth/presentation/controllers/auth_state.dar
 import 'package:barwah_app/features/auth/presentation/screens/login_screen.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/push/push_service.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 class BarwahApp extends StatefulWidget {
   const BarwahApp({super.key});
@@ -55,7 +54,8 @@ class _BarwahAppState extends State<BarwahApp> {
     super.dispose();
   }
 
-  /// انتهت الجلسة: نرجع لشاشة الدخول مع رسالة بدل أخطاء 401 متكررة.
+  /// The session ended: go back to the login screen with a message instead of
+  /// repeated 401 errors.
   void _onSessionExpired() {
     final navigator = _navigatorKey.currentState;
     final context = _navigatorKey.currentContext;
@@ -65,7 +65,8 @@ class _BarwahAppState extends State<BarwahApp> {
       MaterialPageRoute<void>(builder: _buildLogin),
       (_) => false,
     );
-    // الحساب اتعلّق من رئيس المشرفين: رسالة التعليق بدل "انتهت الجلسة".
+    // Suspended by the head of supervisors: show the suspension message instead
+    // of "session expired".
     final suspended = AuthSession.suspendedMessage;
     if (suspended != null) {
       AuthSession.suspendedMessage = null;
@@ -83,8 +84,9 @@ class _BarwahAppState extends State<BarwahApp> {
     );
   }
 
-  /// حارس الأقسام: يرجع صاحب الجلسة لو سُمح له، وإلا يعالج الرفض (بلا جلسة:
-  /// شاشة الدخول، ودور غير مسموح له: رسالة رفض).
+  /// Section guard: returns the session user when allowed; otherwise handles
+  /// the rejection (no session: login screen; role not allowed: a rejection
+  /// message).
   UserEntity? _authorize(bool Function(UserEntity user) isAllowed) {
     final context = _navigatorKey.currentContext;
     if (context == null) return null;
@@ -111,7 +113,8 @@ class _BarwahAppState extends State<BarwahApp> {
     );
   }
 
-  /// اختيار القسم للأدمن: بعد الدخول، ومن زر "تبديل القسم" داخل الأقسام.
+  /// Section picker for the admin: after sign-in, and from the "switch section"
+  /// button inside sections.
   void _openSectionPicker() {
     final user = _authorize((user) => user.role == UserRole.admin);
     if (user == null) return;
@@ -162,8 +165,8 @@ class _BarwahAppState extends State<BarwahApp> {
     };
   }
 
-  /// أول شاشة عند استعادة جلسة محفوظة: قسم الحساب مباشرة، أو اختيار القسم
-  /// للأدمن بعد رمز التحقق الثاني.
+  /// First screen when a saved session is restored: the account's section
+  /// directly, or the section picker for the admin after the second-factor PIN.
   Widget _buildHome(BuildContext context, UserEntity user) {
     if (user.role == UserRole.admin) {
       return _sectionPicker(user, requirePin: true);
@@ -228,11 +231,12 @@ class _BarwahAppState extends State<BarwahApp> {
 
               return RepaintBoundary(
                 key: appCaptureKey,
-                // الأيقونات المتحركة بتستنى لحد ما السحب يخلص.
+                // Animated icons wait until the drag ends.
                 child: NotificationListener<ScrollNotification>(
                   onNotification: MotionIcon.onScrollNotification,
                   child: Directionality(
-                    textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
+                    textDirection:
+                        isArabic ? TextDirection.rtl : TextDirection.ltr,
                     child: child ?? const SizedBox.shrink(),
                   ),
                 ),
@@ -272,11 +276,13 @@ class _StartupGateState extends State<_StartupGate>
   bool _leavingSplash = false;
   UserEntity? _restoredUser;
 
-  /// الجلسة المحفوظة تُستعاد أثناء الاسبلاش فلا يتأخر ظهور القسم.
+  /// The saved session is restored during the splash so the section appears
+  /// without delay.
   late final Future<UserEntity?> _restoring;
 
-  // موجتا الاسبلاش ترتفعان وتغطيان الشاشة، ثم تظهر الشاشة التالية (الدخول أو
-  // قسم الجلسة المستعادة) وهي مغطاة، ثم تتلاشى الموجة.
+  // The splash waves rise and cover the screen, the next screen (login or the
+  // restored session's section) is shown while covered, then the wave fades
+  // out.
   late final AnimationController _rise = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 850),
@@ -316,7 +322,8 @@ class _StartupGateState extends State<_StartupGate>
       setState(() => _covering = true);
       await _rise.forward();
     }
-    // لو لم تنتهِ الاستعادة بعد، تبقى الموجة مغطية للشاشة حتى تنتهي.
+    // If restoring hasn't finished yet, the wave keeps covering the screen
+    // until it does.
     final user = await _restoring;
     if (!mounted) return;
     setState(() {
@@ -324,7 +331,8 @@ class _StartupGateState extends State<_StartupGate>
       _showSplash = false;
     });
     if (!animate) return;
-    // إطار واحد لتُبنى الشاشة التالية تحت الموجة قبل أن تبدأ بالتلاشي.
+    // One frame so the next screen is built under the wave before it starts
+    // fading.
     await WidgetsBinding.instance.endOfFrame;
     if (!mounted) return;
     await _fade.forward();

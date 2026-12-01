@@ -1,5 +1,6 @@
-/// بنر في قسم VIP يصنعه مشرف المنتجات: صورة بعنوان وتفاصيل وعرض،
-/// وقد يرتبط بإعلان (الضغط يفتح الإعلان) أو يبقى صورة فقط (يفتح تفاصيله).
+/// A VIP section banner made by the products supervisor: an image with a title,
+/// details and an offer, either linked to an ad (tapping opens the ad) or
+/// image-only (tapping opens its details).
 class VipBanner {
   const VipBanner({
     required this.id,

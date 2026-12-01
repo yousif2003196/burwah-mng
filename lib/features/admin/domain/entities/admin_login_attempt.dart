@@ -1,4 +1,4 @@
-/// محاولة دخول إلى حساب الأدمن (ناجحة أو فاشلة).
+/// A sign-in attempt on the admin account (successful or not).
 class AdminLoginAttempt {
   final String email;
   final bool success;

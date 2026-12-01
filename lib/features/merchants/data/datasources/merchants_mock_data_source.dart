@@ -253,7 +253,6 @@ class MerchantsMockDataSource implements MerchantsDataSource {
 
   /// The 18 supervised merchants for SupervisedMerchantsScreen
   final List<MerchantModel> _supervisedMerchants = [
-    // 1. مؤسسة الأفق لتجارة السيارات
     MerchantModel(
       id: 'MER-8821',
       code: '#MCH-8821',
@@ -316,7 +315,6 @@ class MerchantsMockDataSource implements MerchantsDataSource {
       ],
     ),
 
-    // 2. متجر الصفوة للساعات والمجوهرات
     MerchantModel(
       id: 'MER-7740',
       code: '#MCH-7740',
@@ -362,7 +360,6 @@ class MerchantsMockDataSource implements MerchantsDataSource {
       joinedDateEn: 'March 5, 2024',
     ),
 
-    // 3. مجوهرات البريق والنخبة
     MerchantModel(
       id: 'MER-6520',
       code: '#MCH-6520',
@@ -410,7 +407,6 @@ class MerchantsMockDataSource implements MerchantsDataSource {
       joinedDateEn: 'February 10, 2024',
     ),
 
-    // 4. مؤسسة التبريد المتقن وقطع الغيار
     MerchantModel(
       id: 'MER-9104',
       code: '#MCH-9104',
@@ -460,7 +456,6 @@ class MerchantsMockDataSource implements MerchantsDataSource {
       joinedDateEn: 'November 20, 2023',
     ),
 
-    // 5. معرض نجد للمركبات الفارهة
     MerchantModel(
       id: 'MER-4412',
       code: '#MCH-4412',
@@ -511,7 +506,6 @@ class MerchantsMockDataSource implements MerchantsDataSource {
       joinedDateEn: 'August 15, 2023',
     ),
 
-    // 6. شركة اليمامة للمقاولات والعقارات
     MerchantModel(
       id: 'MER-1030',
       code: '#MCH-1030',
@@ -556,7 +550,6 @@ class MerchantsMockDataSource implements MerchantsDataSource {
       joinedDateEn: 'March 3, 2023',
     ),
 
-    // 7. متجر الرائد للأجهزة والمعدات
     MerchantModel(
       id: 'MER-1070',
       code: '#MCH-1070',
@@ -596,7 +589,6 @@ class MerchantsMockDataSource implements MerchantsDataSource {
       contactPhone: '+966 50 111 2233',
     ),
 
-    // 8. بيت الأثاث الفاخر
     MerchantModel(
       id: 'MER-1080',
       code: '#MCH-1080',
@@ -636,7 +628,6 @@ class MerchantsMockDataSource implements MerchantsDataSource {
       contactPhone: '+966 55 444 5566',
     ),
 
-    // 9. دار العطور الشرقية
     MerchantModel(
       id: 'MER-1090',
       code: '#MCH-1090',
@@ -676,7 +667,6 @@ class MerchantsMockDataSource implements MerchantsDataSource {
       contactPhone: '+966 53 777 8899',
     ),
 
-    // 10. تقنية الغد للحلول الرقمية
     MerchantModel(
       id: 'MER-1100',
       code: '#MCH-1100',
@@ -716,7 +706,6 @@ class MerchantsMockDataSource implements MerchantsDataSource {
       contactPhone: '+966 54 999 0011',
     ),
 
-    // 11. شركة الصقر للوازم الرياضية
     MerchantModel(
       id: 'MER-1110',
       code: '#MCH-1110',
@@ -756,7 +745,6 @@ class MerchantsMockDataSource implements MerchantsDataSource {
       contactPhone: '+966 50 222 3344',
     ),
 
-    // 12. مركز النور للبصريات
     MerchantModel(
       id: 'MER-1120',
       code: '#MCH-1120',
@@ -796,7 +784,6 @@ class MerchantsMockDataSource implements MerchantsDataSource {
       contactPhone: '+966 56 333 4455',
     ),
 
-    // 13. شركة الأندلس للأواني والمطابخ
     MerchantModel(
       id: 'MER-1130',
       code: '#MCH-1130',
@@ -836,7 +823,6 @@ class MerchantsMockDataSource implements MerchantsDataSource {
       contactPhone: '+966 55 555 6677',
     ),
 
-    // 14. مؤسسة واحة الهواتف الذكية
     MerchantModel(
       id: 'MER-1140',
       code: '#MCH-1140',
@@ -876,7 +862,6 @@ class MerchantsMockDataSource implements MerchantsDataSource {
       contactPhone: '+966 54 666 7788',
     ),
 
-    // 15. معرض الجزيرة للدراجات
     MerchantModel(
       id: 'MER-1150',
       code: '#MCH-1150',
@@ -916,7 +901,6 @@ class MerchantsMockDataSource implements MerchantsDataSource {
       contactPhone: '+966 50 777 1122',
     ),
 
-    // 16. دار الساعات السويسرية
     MerchantModel(
       id: 'MER-1160',
       code: '#MCH-1160',
@@ -956,7 +940,6 @@ class MerchantsMockDataSource implements MerchantsDataSource {
       contactPhone: '+966 55 888 2233',
     ),
 
-    // 17. متجر الفخامة للجلديات
     MerchantModel(
       id: 'MER-1170',
       code: '#MCH-1170',
@@ -996,7 +979,6 @@ class MerchantsMockDataSource implements MerchantsDataSource {
       contactPhone: '+966 54 111 9988',
     ),
 
-    // 18. مؤسسة التراث للمقتنيات القديمة
     MerchantModel(
       id: 'MER-1180',
       code: '#MCH-1180',

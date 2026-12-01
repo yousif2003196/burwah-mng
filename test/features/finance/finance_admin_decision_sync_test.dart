@@ -78,7 +78,7 @@ void main() {
     expect(repository.calls.any((c) => c.contains('bank-2')), isFalse);
     expect((await store.getAll()).every((item) => item.applied), isTrue);
 
-    // لا إعادة تطبيق في الجولة التالية.
+    // Not re-applied on the next round.
     expect(
         await FinanceAdminDecisionSync(repository: repository, store: store)
             .run(),

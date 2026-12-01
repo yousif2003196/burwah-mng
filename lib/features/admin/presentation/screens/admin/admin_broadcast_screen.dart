@@ -5,11 +5,13 @@ import 'package:barwah_app/core/widgets/app_snack_bar.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_extra_widgets.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/features/messaging/data/datasources/local_event_store.dart';
 import 'package:barwah_app/features/messaging/domain/entities/local_event.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-/// مركز الإشعارات: بث لكل المشرفين / كل رؤساء المشرفين / إشعار فردي لأي حساب.
+/// Notifications center: broadcast to all supervisors / all heads of
+/// supervisors / a single account.
 class AdminBroadcastScreen extends StatefulWidget {
   const AdminBroadcastScreen({super.key});
 
@@ -20,10 +22,10 @@ class AdminBroadcastScreen extends StatefulWidget {
 class _AdminBroadcastScreenState extends State<AdminBroadcastScreen> {
   final _title = TextEditingController();
   final _body = TextEditingController();
-  int _target = 0; // 0 كل المشرفين، 1 كل الرؤساء، 2 فردي
+  int _target = 0; // 0 all supervisors, 1 all heads, 2 single account
   int _account = 0;
 
-  // مفتاح المستلم كما تقرأه صناديق الوارد في كل حساب.
+  // Recipient key as read by each account's inbox.
   static const _accounts = <(String, Bi)>[
     ('finance', (ar: 'المشرف المالي', en: 'Finance supervisor')),
     ('merchant', (ar: 'مشرف التجار', en: 'Merchants supervisor')),

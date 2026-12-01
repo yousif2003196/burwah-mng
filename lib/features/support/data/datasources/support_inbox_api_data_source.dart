@@ -47,7 +47,7 @@ class SupportInboxTicket {
       phoneNumber: s('phoneNumber'),
       title: s('title'),
       description: s('description'),
-      // تواريخ السيرفر UTC من غير "Z".
+      // Server dates are UTC without a "Z".
       createdAt: DateTime.tryParse(
                   s('createdAt').isEmpty || s('createdAt').endsWith('Z') || RegExp(r'[+-]\d\d:?\d\d$').hasMatch(s('createdAt'))
                       ? s('createdAt')

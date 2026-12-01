@@ -69,7 +69,8 @@ class ServicesProviderStateStore {
   static const _key = 'services_provider_states_v1';
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
-  /// الحساب الحقيقي: الحالة جاية من السيرفر مع بيانات المزود (مفيش نسخة على الجهاز).
+  /// Real account: the state comes from the server with the provider data (no
+  /// copy on the device).
   Future<Map<String, ServicesProviderState>> load() async {
     if (AuthSession.isSignedIn) {
       return Map.of(ServicesProviderApiDataSource.serverStates);
@@ -107,7 +108,7 @@ class ServicesProviderStateStore {
         .post<Object>(ApiEndpoints.serviceProviderState(providerId), data: body);
   }
 
-  /// بعد أي تغيير على السيرفر: نعيد تحميل المزودين وحالتهم.
+  /// After any change on the server: reload the providers and their state.
   Future<bool> _refreshFromServer() async {
     if (!AuthSession.isSignedIn) return false;
     await ServicesProviderApiDataSource.refreshCatalog();

@@ -7,16 +7,19 @@ import 'package:barwah_app/core/icons/app_glyph.dart';
 import 'package:barwah_app/core/icons/app_glyph_map.dart';
 import 'package:barwah_app/core/widgets/money_bag_icon.dart';
 import 'package:barwah_app/core/widgets/motion.dart' show TabPageActive;
+import 'package:barwah_app/core/widgets/icon_motion_table.dart';
 
-/// أيقونة بحركة تعبّر عن معناها (جرس يهتز، سهم التحميل ينزل، المحفظة تميل...).
-///
-/// قواعد الأداء:
-///  • تتحرك بحركة قصيرة (0.8 ثانية) ثم تهدأ 2–4 ثوانٍ وتعيدها، فلا يوجد Ticker يعمل أثناء الهدوء.
-///  • تبدأ فقط عندما يكون التبويب ظاهراً فعلاً (TabPageActive).
-///  • Transform فقط، بدون Opacity أو blur، ولا تغيّر التخطيط.
-///  • لا يعمل أكثر من [_maxRunning] أيقونة متحركة في نفس اللحظة، والباقي يظهر ثابتاً.
-///  • تُعطَّل إذا أوقف المستخدم الحركات من إعدادات الجهاز.
-///  • بعد انتهاء الحركة تعود الأيقونة إلى `Icon` عادية بدون أي غلاف.
+/// An icon with a motion that matches its meaning (a bell rings, a download
+/// arrow drops, a wallet tilts...).
+/// Performance rules:
+/// • A short motion (0.8 s) followed by 2–4 s of rest before repeating, so no
+/// Ticker runs while resting.
+/// • Starts only when the tab is actually visible (TabPageActive).
+/// • Transform only: no Opacity or blur, and no layout changes.
+/// • At most [_maxRunning] icons animate at once; the rest are shown static.
+/// • Disabled when the user turns off animations in the device settings.
+/// • After the motion ends the icon goes back to a plain `Icon` with no
+/// wrapper.
 enum IconMotion {
   none,
   pop,
@@ -53,7 +56,7 @@ class MotionIcon extends StatefulWidget {
     this.loop = true,
   }) : glyphOverride = null;
 
-  /// أيقونة مرسومة مباشرة (بدون أيقونة Material)، مثل كيس الفلوس.
+  /// An icon drawn directly (no Material icon), e.g. the money bag.
   const MotionIcon.glyph(
     AppGlyph glyph, {
     super.key,
@@ -74,26 +77,27 @@ class MotionIcon extends StatefulWidget {
   final String? semanticLabel;
   final TextDirection? textDirection;
 
-  /// يفرض نوع الحركة؛ الافتراضي يُستنتج من شكل الأيقونة.
+  /// Forces the motion type; by default it is inferred from the icon.
   final IconMotion? motion;
 
-  /// تعمل الحركة فقط طالما كانت true (مثلاً الأيقونة المحددة في الـ bottom bar).
+  /// The motion only runs while this is true (e.g. the selected icon in the
+  /// bottom bar).
   final bool active;
 
-  /// تكرار الحركة بفواصل هادئة (الافتراضي)، أو مرة واحدة فقط إن كانت false.
+  /// Repeat the motion with calm pauses (default), or play it once when false.
   final bool loop;
 
-  /// عدد الأيقونات المتحركة المسموح به في آن واحد.
   static const int _maxRunning = 6;
 
-  /// آخر لحظة اتعمل فيها سكرول في أي مكان في التطبيق: الأيقونات بتأجّل حركتها
-  /// طول ما المستخدم بيسحب، علشان السحب ياخد كل وقت الرسم.
+  /// Last time a scroll happened anywhere in the app: icons postpone their
+  /// motion while the user is dragging so the drag gets all the frame time.
   static DateTime _lastScroll = DateTime.fromMillisecondsSinceEpoch(0);
 
   static bool get _scrolling =>
       DateTime.now().difference(_lastScroll) < const Duration(milliseconds: 450);
 
-  /// يتنادى من أعلى التطبيق على أي ScrollNotification (مابيوقفش الإشعار).
+  /// Called at the top of the app for every ScrollNotification (does not stop
+  /// the notification).
   static bool onScrollNotification(ScrollNotification notification) {
     if (notification is ScrollUpdateNotification || notification is ScrollStartNotification) {
       _lastScroll = DateTime.now();
@@ -145,7 +149,8 @@ class _MotionIconState extends State<MotionIcon>
     if (_scheduled || !widget.active) return;
     if ((_glyph == null && _motion == IconMotion.none) || _reduceMotion) return;
     _scheduled = true;
-    // أول حركة بعد لحظة عشوائية قصيرة كي لا تتحرك كل الأيقونات معاً.
+    // The first motion starts after a short random delay so the icons don't all
+    // move together.
     _timer = Timer(
       Duration(milliseconds: 150 + MotionIcon._random.nextInt(700)),
       _tick,
@@ -185,7 +190,6 @@ class _MotionIconState extends State<MotionIcon>
     if (!mounted) return;
     setState(() {});
     if (widget.loop) {
-      // فاصل هادئ بين كل حركة والتي تليها.
       _next(Duration(milliseconds: 2200 + MotionIcon._random.nextInt(2200)));
     } else {
       _scheduled = false;
@@ -341,196 +345,4 @@ Widget _applyMotion(IconMotion motion, double t, Widget child) {
         child: child,
       );
   }
-}
-
-/// نوع الحركة الأنسب لكل أيقونة؛ ما لم يُذكر هنا يأخذ [IconMotion.pop].
-IconMotion motionFor(IconData icon) =>
-    _motionByCode[icon.codePoint] ?? IconMotion.pop;
-
-final Map<int, IconMotion> _motionByCode = _buildMotionTable();
-
-Map<int, IconMotion> _buildMotionTable() {
-  final table = <int, IconMotion>{};
-  void put(IconMotion motion, List<IconData> icons) {
-    for (final icon in icons) {
-      table[icon.codePoint] = motion;
-    }
-  }
-
-  // عناصر تنقّل وزخرفة: بلا حركة حتى لا تشتت.
-  put(IconMotion.none, [
-    Icons.circle,
-    Icons.arrow_forward_ios,
-    Icons.arrow_back_ios,
-    Icons.arrow_back_ios_new_rounded,
-    Icons.arrow_back,
-    Icons.arrow_forward,
-    Icons.chevron_left_rounded,
-    Icons.close,
-    Icons.close_rounded,
-    Icons.radio_button_unchecked,
-    Icons.radio_button_checked,
-    Icons.add,
-    Icons.list,
-    Icons.sort,
-    Icons.remove_circle_outline,
-    Icons.arrow_circle_left_outlined,
-    // أيقونة البنك تُستبدل بأنيميشن جاهز (MoneyBagIcon) فلا تحتاج حركة هنا.
-    Icons.account_balance,
-    Icons.account_balance_outlined,
-  ]);
-  // تأكيد واعتماد: تظهر بقفزة مرنة مع ميل بسيط.
-  put(IconMotion.tick, [
-    Icons.check,
-    Icons.check_circle,
-    Icons.check_circle_outline,
-    Icons.check_circle_rounded,
-    Icons.verified,
-    Icons.verified_outlined,
-    Icons.verified_user,
-    Icons.verified_user_outlined,
-    Icons.checklist,
-    Icons.domain_verification,
-    Icons.fact_check_outlined,
-  ]);
-  // محافظ وبطاقات: تميل وتستقر.
-  put(IconMotion.tilt, [
-    Icons.account_balance_wallet,
-    Icons.account_balance_wallet_outlined,
-    Icons.credit_card,
-    Icons.credit_card_outlined,
-    Icons.add_card_outlined,
-    Icons.savings_rounded,
-    Icons.payments_outlined,
-    Icons.balance_outlined,
-  ]);
-  // عملة تدور.
-  put(IconMotion.flip, [
-    Icons.monetization_on_rounded,
-    Icons.percent,
-    Icons.percent_rounded,
-  ]);
-  // رسوم بيانية ترتفع من القاعدة.
-  put(IconMotion.rise, [
-    Icons.trending_up,
-    Icons.trending_up_rounded,
-    Icons.bar_chart_rounded,
-    Icons.bar_chart_outlined,
-    Icons.auto_graph,
-    Icons.table_chart,
-    Icons.dashboard_rounded,
-  ]);
-  // تحذير وقفل ومنع: اهتزاز أفقي قصير.
-  put(IconMotion.shake, [
-    Icons.warning_amber,
-    Icons.warning_amber_rounded,
-    Icons.lock_outline,
-    Icons.lock_outline_rounded,
-    Icons.block,
-    Icons.block_outlined,
-    Icons.cancel_outlined,
-    Icons.highlight_off,
-    Icons.do_not_disturb_alt,
-    Icons.cloud_off_outlined,
-    Icons.assignment_late_outlined,
-  ]);
-  // مطرقة القاضي تنزل.
-  put(IconMotion.strike, [Icons.gavel, Icons.gavel_rounded]);
-  // فتح القفل ورفع/مشاركة: حركة لأعلى.
-  put(IconMotion.nudgeUp, [
-    Icons.lock_open,
-    Icons.arrow_upward,
-    Icons.ios_share,
-    Icons.share_outlined,
-  ]);
-  // تحميل واستلام: حركة لأسفل.
-  put(IconMotion.nudgeDown, [
-    Icons.download_rounded,
-    Icons.arrow_downward,
-    Icons.call_received,
-    Icons.south_west,
-    Icons.file_download_outlined,
-    Icons.archive_outlined,
-  ]);
-  // إرسال وشحن وتحويل: تنزلق للأمام.
-  put(IconMotion.nudgeRight, [
-    Icons.send_outlined,
-    Icons.north_east,
-    Icons.call_made,
-    Icons.logout_rounded,
-    Icons.local_shipping,
-    Icons.local_shipping_outlined,
-    Icons.swap_horiz_rounded,
-    Icons.compare_arrows_rounded,
-  ]);
-  // تحديث ومزامنة: دورة كاملة.
-  put(IconMotion.spin, [
-    Icons.refresh,
-    Icons.sync,
-    Icons.sync_alt,
-    Icons.schedule,
-    Icons.access_time,
-    Icons.pie_chart_outline,
-  ]);
-  // سجل واسترجاع: دورة عكسية.
-  put(IconMotion.spinBack, [
-    Icons.restore_outlined,
-    Icons.history,
-    Icons.history_rounded,
-    Icons.undo,
-    Icons.undo_rounded,
-  ]);
-  // ساعة رملية تنقلب.
-  put(IconMotion.turn, [Icons.hourglass_top_rounded, Icons.hourglass_empty]);
-  // إشعارات وإعلانات: جرس يهتز.
-  put(IconMotion.ring, [
-    Icons.notifications_none_rounded,
-    Icons.notifications_none_outlined,
-    Icons.campaign,
-    Icons.campaign_outlined,
-  ]);
-  // تعديل وصيانة وتصافح: تمايل خفيف.
-  put(IconMotion.wiggle, [
-    Icons.edit,
-    Icons.edit_outlined,
-    Icons.edit_note,
-    Icons.edit_document,
-    Icons.edit_calendar,
-    Icons.drive_file_rename_outline,
-    Icons.build,
-    Icons.build_circle,
-    Icons.build_circle_outlined,
-    Icons.handyman_outlined,
-    Icons.home_repair_service_outlined,
-    Icons.tune,
-    Icons.tune_rounded,
-    Icons.handshake,
-    Icons.handshake_outlined,
-    Icons.attach_file,
-  ]);
-  // برق.
-  put(IconMotion.flash, [Icons.bolt, Icons.bolt_rounded, Icons.flash_on]);
-  // انتظار وبصمة: نبض.
-  put(IconMotion.pulse, [
-    Icons.pause_circle_outline,
-    Icons.pending_actions,
-    Icons.pending_actions_outlined,
-    Icons.fingerprint,
-    Icons.fingerprint_rounded,
-    Icons.info_outline,
-  ]);
-  // عين ترمش.
-  put(IconMotion.blink, [
-    Icons.remove_red_eye_outlined,
-    Icons.visibility_outlined,
-  ]);
-  // عدسة تدور حول نفسها.
-  put(IconMotion.orbit, [
-    Icons.search,
-    Icons.search_rounded,
-    Icons.search_off,
-    Icons.search_off_rounded,
-    Icons.manage_search,
-  ]);
-  return table;
 }

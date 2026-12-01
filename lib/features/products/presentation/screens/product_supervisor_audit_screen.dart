@@ -37,13 +37,15 @@ class _ProductSupervisorAuditScreenState
     _entriesFuture = _fetchEntries();
   }
 
-  /// مشرف وصلني بيقرأ سجله من السيرفر (used_)، والباقي من المستودع المعتاد.
+  /// The Wasalny supervisor reads their log from the server (used_), the rest
+  /// from the usual repository.
   Future<List<ProductSupervisorAuditEntry>> _fetchEntries() {
     if (widget.actionKeyPrefix == 'used_' && AuthSession.isSignedIn) {
       return ProductSupervisorAuditApiDataSource.fetch(
         sl<ApiConsumer>(instanceName: 'berwah'),
         path: ApiEndpoints.usedAuditLog,
-        // المشرف نفسه يشوف إجراءاته هو؛ رئيس المشرفين/الأدمن يشوفوا الكل.
+        // The supervisor sees their own actions; the head of supervisors/admin
+        // see everything.
         mine: AuthSession.backendRole == 'SupervisorUsed',
       );
     }

@@ -1,4 +1,4 @@
-/// صلاحيات رئيس المشرفين التي يمنحها الأدمن.
+/// Head-of-supervisors permissions granted by the admin.
 enum HeadPermission {
   reviewAds,
   settleDisputes,
@@ -21,7 +21,7 @@ extension HeadPermissionLabels on HeadPermission {
       };
 }
 
-/// الأقسام التي يمكن إسنادها لرئيس المشرفين كقطاع.
+/// Sections that can be assigned to a head of supervisors as their sector.
 class HeadSectors {
   const HeadSectors._();
 
@@ -38,7 +38,8 @@ class HeadSectors {
   static String join(Iterable<String> sectors) =>
       all.where(sectors.toSet().contains).join(separator);
 
-  /// يحوّل النص المخزن (حتى القديم مثل «قطاع الخدمات العامة») إلى أقسام معروفة.
+  /// Converts the stored text (including old free-text sector names) into known
+  /// sections.
   static Set<String> parse(String stored) {
     final text = stored;
     return {
@@ -51,7 +52,8 @@ class HeadSectors {
   }
 }
 
-/// سطور وصف التغييرات بين نسختين من حساب رئيس المشرفين (فارغة = بلا تغيير).
+/// Lines describing the changes between two versions of a head-of-supervisors
+/// account (empty = no change).
 List<String> describeHeadChanges(HeadAccountRecord before, HeadAccountRecord after) {
   String perms(Set<HeadPermission> set) =>
       set.isEmpty ? 'بدون' : set.map((e) => e.labelAr).join('، ');
@@ -66,7 +68,7 @@ List<String> describeHeadChanges(HeadAccountRecord before, HeadAccountRecord aft
   ];
 }
 
-/// حساب رئيس مشرفين تنشئه الإدارة (الأدمن) ويدخل به التطبيق.
+/// A head-of-supervisors account created by the admin and used to sign in.
 class HeadAccountRecord {
   final String id;
   final String name;

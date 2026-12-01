@@ -7,9 +7,9 @@ import 'package:barwah_app/features/head_supervisor/domain/entities/boss_profile
 import 'package:barwah_app/features/head_supervisor/domain/entities/boss_wallet.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/merchant_complaint.dart';
 
-/// عقد وحدة رئيس المشرفين (`api/BossOfSupervisor`).
-///
-/// عمليات الكتابة ترجع رسالة الخادم عند النجاح لعرضها للمستخدم.
+/// Contract of the head of supervisors module (`api/BossOfSupervisor`).
+/// Write operations return the server message on success so it can be shown to
+/// the user.
 abstract class BossSupervisorRepository {
   Future<Either<Failure, BossOperationsPage>> getOperations({
     String? search,

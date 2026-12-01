@@ -1,28 +1,25 @@
-/// كل مسارات واجهة Berwah في ملف واحد.
-///
-/// المسارات نسبية وبدون `/` في أولها، لأن `ApiConsumer` يضمن أن العنوان
-/// الأساسي ينتهي بـ `/`.
+/// All Berwah API paths in one place.
+/// Paths are relative with no leading `/`, because `ApiConsumer` makes sure the
+/// base URL ends with `/`.
 class ApiEndpoints {
   const ApiEndpoints._();
 
-  // المصادقة
-
-  /// دخول المشرفين ورئيس المشرفين (auth.md 3.1). يُجرَّب أولًا.
+  /// Supervisors and head of supervisors sign-in (auth.md 3.1). Tried first.
   static const loginForSupervisor = '$_supervisorForAd/LoginForSupervisor';
 
-  /// دخول الحسابات العامة (Admin وAccountant)؛ يُجرَّب لو رفض
-  /// [loginForSupervisor] الحساب.
+  /// Sign-in for general accounts (Admin and Accountant); tried when
+  /// [loginForSupervisor] rejects the account.
   static const accountLogin = 'api/Account/Login';
 
-  /// ترتيب مسارات الدخول التي يجربها التطبيق.
   static const loginRoutes = [loginForSupervisor, accountLogin];
 
   static const refreshToken = 'api/Account/RefreshToken';
 
-  /// يلغي جلسة هذا الجهاز في السيرفر (الجلسات على الأجهزة الأخرى تبقى).
+  /// Revokes this device's session on the server (sessions on other devices
+  /// stay valid).
   static const logout = 'api/Account/Logout';
 
-  /// طلبات المصادقة لا يُجدَّد لها التوكن عند 401.
+  /// Auth requests are never retried with a token refresh on 401.
   static const authPaths = {
     loginForSupervisor,
     accountLogin,
@@ -30,15 +27,13 @@ class ApiEndpoints {
     logout,
   };
 
-  // مراجعة الإعلانات — SupervisorForAd
-
   static const _supervisorForAd = 'api/SupervisorForAd';
 
   static const adStats = '$_supervisorForAd/stats';
   static const adPendingAds = '$_supervisorForAd/pending-ads';
   static const adList = '$_supervisorForAd/ads';
 
-  /// GET لتفاصيل الإعلان، وPUT لتعديل بياناته.
+  /// GET for the ad details, PUT to edit them.
   static String ad(int id) => '$_supervisorForAd/ad/$id';
   static String adUpdateStatus(int id) =>
       '$_supervisorForAd/update-ad-status/$id';
@@ -47,7 +42,8 @@ class ApiEndpoints {
   static String adRequestEdit(int id) => '$_supervisorForAd/request-edit/$id';
   static const adMyAccess = '$_supervisorForAd/my-access';
 
-  // محفظة الحساب نفسه (المشرفين): الرصيد وطلبات السحب للمالية.
+  // The signed-in supervisor's own wallet: balance and withdrawal requests to
+  // finance.
   static const walletSummary = 'api/Wallet/Summary';
   static const walletWithdraw = 'api/Wallet/Withdraw';
   static const walletMyWithdrawals = 'api/Wallet/MyWithdrawals';
@@ -57,7 +53,6 @@ class ApiEndpoints {
   static const accountUpdatePreferences = 'api/Account/UpdatePreferences';
   static const adAuditLog = '$_supervisorForAd/audit-log';
 
-  // التجار — SupervisorForMerchant (مطاعم / بقالة / أكل بيتي)
   static const _supervisorMerchant = 'api/supervisor/merchant';
   static const merchantStats = '$_supervisorMerchant/stats';
   static const merchantList = '$_supervisorMerchant/merchants';
@@ -71,7 +66,7 @@ class ApiEndpoints {
   static String merchantOrders(int id) => '$_supervisorMerchant/merchants/$id/orders';
   static String merchantProductHide(int id) => '$_supervisorMerchant/products/$id/hide';
   static String merchantProductShow(int id) => '$_supervisorMerchant/products/$id/show';
-  // مراجعة منتجات التجار: products?status=pending|approved|rejected|suspended|all
+  // products?status=pending|approved|rejected|suspended|all
   static const merchantProducts = '$_supervisorMerchant/products';
   static const merchantProductsPendingCount = '$_supervisorMerchant/products/pending-count';
   static String merchantProduct(int id) => '$_supervisorMerchant/products/$id';
@@ -82,7 +77,6 @@ class ApiEndpoints {
   static const merchantEvents = '$_supervisorMerchant/events';
   static const merchantSupervisorMe = '$_supervisorMerchant/me';
   static String merchantChat(int id) => '$_supervisorMerchant/merchants/$id/chat';
-  // طلبات الخدمات — SupervisorForSR
 
   static const _supervisorForSr = 'api/SupervisorForSR';
 
@@ -119,7 +113,7 @@ class ApiEndpoints {
   static String serviceProviderState(int providerId) =>
       '$_supervisorForSr/provider-state/$providerId';
 
-  // طلبات مقدمي الخدمة الجدد (البطاقة + سيلفي + الخدمات).
+  // New service provider applications (ID card + selfie + services).
   static const serviceProviderApplications =
       '$_supervisorForSr/provider-applications';
   static const serviceProviderApplicationsPendingCount =
@@ -148,8 +142,6 @@ class ApiEndpoints {
   static const serviceProfileOverview = '$_supervisorForSr/profile-overview';
   static const serviceReports = '$_supervisorForSr/reports';
 
-  // المستعمل ووصلني — SupervisorUsed
-
   static const _supervisorUsed = 'api/SupervisorUsed';
 
   static const usedStats = '$_supervisorUsed/stats';
@@ -160,7 +152,6 @@ class ApiEndpoints {
   static String usedSuspend(int id) => '$_supervisorUsed/$id/suspend';
   static String usedRestore(int id) => '$_supervisorUsed/$id/restore';
 
-  // طلبات وصلني على المنتجات المستعملة (مراجعة المشرف)
   static const wasalnyRequests = 'api/WasalnyRequest/supervisor';
   static String wasalnyRequest(int id) => '$wasalnyRequests/$id';
   static String wasalnyRequestApprove(int id) => '$wasalnyRequests/$id/approve';
@@ -199,8 +190,6 @@ class ApiEndpoints {
 
   static const usedWallet = '$_supervisorUsed/wallet';
 
-  // رئيس المشرفين — BossOfSupervisor
-
   static const _boss = 'api/BossOfSupervisor';
 
   static const bossOverview = '$_boss/dashboard-overview';
@@ -238,7 +227,8 @@ class ApiEndpoints {
       '$_boss/complaints/$id/suspend-provider';
   static String bossComplaintWarn(int id) => '$_boss/complaints/$id/warn';
 
-  // طلبات صرف من رئيس المشرفين ينفّذها المشرف المالي
+  // Payout requests from the head of supervisors, executed by the finance
+  // supervisor.
   static const financeRequests = 'api/FinanceRequests';
   static String executeFinanceRequest(int id) => 'api/FinanceRequests/$id/execute';
   static String rejectFinanceRequest(int id) => 'api/FinanceRequests/$id/reject';
@@ -252,25 +242,27 @@ class ApiEndpoints {
       '$_boss/complaints/$id/unban-and-investigate';
   static const bossProfile = '$_boss/profile';
 
-  /// حساب رئيس المشرفين نفسه.
   static const bossMe = '$_boss/me';
   static const bossMyActivity = '$_boss/me/activity';
   static const bossChangeMyPassword = '$_boss/me/change-password';
   static const bossEndMyOtherSessions = '$_boss/me/end-other-sessions';
 
-  /// إشعار لمستخدمين تطبيق اليوزر (audience = all / customers / merchants / captains).
+  /// Notification to user-app users (audience = all / customers / merchants /
+  /// captains).
   static const bossBroadcastUsers = '$_boss/broadcast-users';
   static const bossBroadcastUsersCount = '$_boss/broadcast-users/count';
-  /// GET / PUT: نطاق التجار ونطاقات الكباتن (الدراجة لوحدها).
+  /// GET / PUT: the merchants radius and the captains radii (the bike has its
+  /// own).
   static const bossRadiusSettings = '$_boss/radius-settings';
-  /// عمولة المنصة على التجار: العامة + الخاصة لكل تاجر.
+  /// Platform commission on merchants: the general rate plus per-merchant
+  /// rates.
   static const bossMerchantCommission = '$_boss/merchant-commission';
-  /// توزيع التجار على مشرفي التجار (filter=unassigned|all) والموافقة على التجار الجداد اللي من غير مشرف.
+  /// Assigns merchants to merchant supervisors (filter=unassigned|all) and
+  /// approves new merchants without a supervisor.
   static const bossMerchantAssignment = '$_boss/merchant-assignment';
   static String bossAssignMerchant(int merchantId) => '$_boss/merchant-assignment/$merchantId';
   static String bossMerchantCommissionFor(int merchantId) => '$_boss/merchant-commission/$merchantId';
 
-  // تصعيدات المشرفين لرئيس المشرفين (منتجات، تجار، شكاوى خدمات)
   static const supervisorEscalations = 'api/SupervisorEscalations';
   static const mySupervisorEscalations = 'api/SupervisorEscalations/mine';
   static String decideSupervisorEscalation(int id) =>
@@ -278,10 +270,12 @@ class ApiEndpoints {
   static const bossWallet = '$_boss/wallet';
   static const bossWalletPayout = '$_boss/wallet/payout';
 
-  /// تعميم/توجيه من رئيس المشرفين للمشرفين (إشعار فوري + سجل).
+  /// Broadcast from the head of supervisors to supervisors (instant
+  /// notification + log).
   static const bossBroadcast = '$_boss/broadcast';
 
-  // فروع سوق برواح — رئيس المشرفين يديرها والأدمن يعتمد حذفها
+  // Berwah market branches: managed by the head of supervisors; the admin
+  // approves deletions.
   static const _branches = 'api/BrowahBranches';
   static const marketBranches = _branches;
   static String marketBranch(int id) => '$_branches/$id';
@@ -290,10 +284,11 @@ class ApiEndpoints {
   static String marketBranchApproveDeletion(int id) => '$_branches/$id/approve-deletion';
   static String marketBranchRejectDeletion(int id) => '$_branches/$id/reject-deletion';
 
-  /// محافظات ومدن مصر (نفس قائمة تطبيق اليوزر).
+  /// Egypt governorates and cities (same list as the user app).
   static const egyptPlaces = 'api/Places/Egypt';
 
-  // طلبات سحب المحافظ — المشرف المالي (Accountant) والأدمن يعتمدونها
+  // Wallet withdrawal requests, approved by the finance supervisor (Accountant)
+  // and the admin.
   static const _walletAdmin = 'api/Wallet/Admin';
   static const walletAdminWithdrawals = '$_walletAdmin/Withdrawals';
   static String walletAdminWithdrawalApprove(int id) =>

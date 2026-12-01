@@ -7,13 +7,14 @@ class ProductCategoryOption {
   final String name;
 }
 
-/// تصنيفات الباك إند الحقيقية: GET api/Category و api/Category/{id}/subcategories
+/// Real backend categories: GET api/Category and
+/// api/Category/{id}/subcategories.
 class ProductCategoryApiDataSource {
   ProductCategoryApiDataSource({required this.apiConsumer});
 
   final ApiConsumer apiConsumer;
 
-  /// آخر قائمة تم تحميلها (تقرؤها شاشة التعديل دون طلب جديد).
+  /// The last loaded list (read by the edit screen without a new request).
   List<ProductCategoryOption> items = const [];
 
   Future<List<ProductCategoryOption>> load() async {

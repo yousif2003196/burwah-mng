@@ -2,17 +2,17 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-/// يفتح [onOpen] مرة واحدة لكل سحبة عندما يسحب المستخدم باتجاه الحافة وهو على
-/// آخر تبويب، والاتجاه يتبع لغة الواجهة:
-///  • العربية (RTL): آخر تبويب هو الأقصى يساراً، والسحب لليمين.
-///  • الإنجليزية (LTR): آخر تبويب هو الأقصى يميناً، والسحب لليسار.
-/// يعتمد على أحداث اللمس الخام مع التأكد أن التبويب الحالي هو الأخير.
+/// Calls [onOpen] once per swipe when the user swipes towards the edge while on
+/// the last tab. The direction follows the UI language:
+/// • Arabic (RTL): the last tab is leftmost and the swipe goes right.
+/// • English (LTR): the last tab is rightmost and the swipe goes left.
+/// Uses raw pointer events and checks that the current tab is the last one.
 class EdgeSwipeOpener extends StatefulWidget {
   final PageController controller;
   final Widget child;
   final VoidCallback onOpen;
 
-  /// المسافة (بالبكسل) المطلوبة قبل الفتح.
+  /// Distance in pixels required before opening.
   final double threshold;
 
   const EdgeSwipeOpener({
@@ -50,7 +50,6 @@ class _EdgeSwipeOpenerState extends State<EdgeSwipeOpener> {
     widget.onOpen();
   }
 
-  /// هل التبويب الحالي هو الأخير (آخر تبويب في اتجاه القراءة)؟
   bool get _onLeftmostPage {
     final positions = widget.controller.positions;
     if (positions.isEmpty) return false;
@@ -61,7 +60,7 @@ class _EdgeSwipeOpenerState extends State<EdgeSwipeOpener> {
   }
 
   bool _onScroll(ScrollNotification n) {
-    // تمرير أفقي داخلي (قائمة داخل الصفحة): نمنع الفتح أثناءه.
+    // Inner horizontal scrolling (a list inside the page) blocks opening.
     if (n.metrics.axis == Axis.horizontal &&
         n.depth != 0 &&
         n is ScrollUpdateNotification) {
@@ -71,11 +70,13 @@ class _EdgeSwipeOpenerState extends State<EdgeSwipeOpener> {
   }
 
   void _onPointerMove(PointerMoveEvent e) {
-    // نقرر عند بداية اللمس فقط؛ لأن الصفحة نفسها تتحرك أثناء السحب.
+    // Decide only at the start of the touch, because the page itself moves
+    // while dragging.
     if (_fired || _innerScrolled || !_startedOnLeftmost) return;
     _dx += e.delta.dx;
     _dy += e.delta.dy.abs();
-    // العربية: السحب لليمين. الإنجليزية: السحب لليسار (الجهة الفعلية على الشاشة).
+    // Arabic: swipe right. English: swipe left (the physical direction on
+    // screen).
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final toward = rtl ? _dx : -_dx;
     if (toward >= widget.threshold && toward > _dy * 1.5) _fire();

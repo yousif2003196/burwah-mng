@@ -1,6 +1,7 @@
 import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/features/services_supervisor/data/datasources/services_provider_api_data_source.dart';
 import 'package:flutter/material.dart';
+import 'package:barwah_app/features/services_supervisor/presentation/widgets/provider_applications/provider_applications_misc.dart' show ProviderApplicationsEntry;
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 

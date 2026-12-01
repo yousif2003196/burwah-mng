@@ -2,10 +2,10 @@ import 'package:dio/dio.dart';
 
 import 'package:barwah_app/core/errors/failures.dart';
 
-/// يحوّل خطأ الطلب إلى [Failure] برسالة مناسبة للمستخدم.
-///
-/// أخطاء `400 Bad Request` ترجع من الباك إند برسالة عربية جاهزة للعرض
-/// (`{"message": "..."}`)، فتُعرض كما هي. باقي الأخطاء تأخذ الرسالة العامة.
+/// Maps a request error to a [Failure] with a user-facing message.
+/// `400 Bad Request` responses carry a ready-to-show Arabic message
+/// (`{"message": "..."}`), which is shown as is. Other errors get the generic
+/// message.
 Failure failureFrom(Object error) {
   if (error is DioException) {
     return switch (error.type) {
@@ -27,7 +27,8 @@ Failure _badResponseFailure(Response<Object?>? response) {
   return message == null ? const ServerFailure() : ServerFailure(message);
 }
 
-/// يقرأ رسالة الخادم من جسم الرد (`message` أو أول عنصر في `errors`).
+/// Reads the server message from the response body (`message`, or the first
+/// item of `errors`).
 String? serverMessageOf(Object? body) {
   if (body is String) {
     final text = body.trim();

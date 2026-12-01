@@ -12,7 +12,8 @@ import 'package:barwah_app/features/head_supervisor/domain/usecases/resolve_used
 import 'package:barwah_app/features/head_supervisor/domain/usecases/suspend_escalated_provider_usecase.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/controllers/boss_load_state.dart';
 
-/// حالة لوحة تصعيدات: العناصر + التحميل الأول + فشل بدون بيانات + العنصر المشغول.
+/// Escalations panel state: the items + first load + failure without data + the
+/// busy item.
 class HeadEscalationsState<T> {
   final List<T> items;
   final bool loading;
@@ -42,7 +43,7 @@ class HeadEscalationsState<T> {
   }
 }
 
-/// أساس مشترك: تحميل القائمة وتنفيذ قرار على عنصر ثم إعادة التحميل.
+/// Shared base: loads the list, runs a decision on an item, then reloads.
 abstract class HeadEscalationsCubit<T> extends Cubit<HeadEscalationsState<T>> {
   HeadEscalationsCubit() : super(HeadEscalationsState<T>());
 

@@ -4,7 +4,8 @@ import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/network/api_endpoints.dart';
 
-/// تصعيد من مشرف لرئيس المشرفين كما يرجعه السيرفر.
+/// A supervisor's escalation to the head of supervisors, as the server returns
+/// it.
 class SupervisorEscalationRecord {
   const SupervisorEscalationRecord({
     required this.id,
@@ -32,11 +33,12 @@ class SupervisorEscalationRecord {
   final String reason;
   final String supervisorName;
 
-  /// 0 بانتظار رئيس المشرفين، 1 اتحسم، 2 رجع للمشرف، 3 اترفع للأدمن.
+  /// 0 awaiting the head of supervisors, 1 resolved, 2 returned to the
+  /// supervisor, 3 raised to the admin.
   final int status;
   final String statusText;
 
-  /// resolve / return / escalate_admin (فاضية لو لسه).
+  /// resolve / return / escalate_admin (empty while undecided).
   final String decision;
   final String decisionNote;
   final DateTime? createdAt;
@@ -44,13 +46,15 @@ class SupervisorEscalationRecord {
 
   bool get pending => status == 0;
 
-  /// رجع لمشرفه برد مطلوب منه.
+  /// Returned to its supervisor with a required reply.
   bool get returned => status == 2;
 
-  /// رقم التاجر لو التصعيد عن تاجر (`MER-12` أو `MER-12-TCK-5`).
+  /// The merchant id when the escalation is about a merchant (`MER-12` or
+  /// `MER-12-TCK-5`).
   int? get merchantId => merchantIdOf(refKey);
 
-  /// رقم تذكرة الشكوى لو التصعيد مربوط بشكوى (`TCK-5` أو `MER-12-TCK-5`).
+  /// The complaint ticket id when the escalation is linked to a complaint
+  /// (`TCK-5` or `MER-12-TCK-5`).
   int? get ticketId => ticketIdOf(refKey);
 
   static int? merchantIdOf(String refKey) => _refPart(refKey, 'MER');
@@ -109,7 +113,7 @@ class SupervisorEscalationRecord {
   }
 }
 
-/// رفض من السيرفر برسالته العربية.
+/// A server rejection with its Arabic message.
 class SupervisorEscalationRejection implements Exception {
   const SupervisorEscalationRejection(this.message);
   final String message;
@@ -117,7 +121,8 @@ class SupervisorEscalationRejection implements Exception {
   String toString() => message;
 }
 
-/// `api/SupervisorEscalations`: المشرف يصعّد ويتابع، ورئيس المشرفين يحسم.
+/// `api/SupervisorEscalations`: supervisors escalate and follow up, the head of
+/// supervisors decides.
 class SupervisorEscalationsApi {
   SupervisorEscalationsApi({required this.apiConsumer});
 
@@ -130,7 +135,8 @@ class SupervisorEscalationsApi {
     'SupervisorUsed',
   };
 
-  /// المشرف داخل بحساب سيرفر حقيقي (مش الوضع المحلي التجريبي).
+  /// The supervisor is signed in with a real server account (not the local demo
+  /// mode).
   static bool get supervisorCanUse =>
       AuthSession.isSignedIn && _supervisorRoles.contains(AuthSession.backendRole);
 
@@ -154,11 +160,12 @@ class SupervisorEscalationsApi {
   Future<List<SupervisorEscalationRecord>> mine() =>
       _list(ApiEndpoints.mySupervisorEscalations);
 
-  /// رئيس المشرفين: المعلّق بس افتراضيًا.
+  /// Head of supervisors: pending items only by default.
   Future<List<SupervisorEscalationRecord>> pending() =>
       _list(ApiEndpoints.supervisorEscalations);
 
-  /// [decision] = resolve / return / escalate_admin. يرجع رسالة السيرفر.
+  /// [decision] = resolve / return / escalate_admin. Returns the server
+  /// message.
   Future<String> decide(int id, {required String decision, required String note}) async {
     final response = await _send(() => apiConsumer.post<Object>(
           ApiEndpoints.decideSupervisorEscalation(id),

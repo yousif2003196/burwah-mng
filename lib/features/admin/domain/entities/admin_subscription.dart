@@ -1,4 +1,5 @@
-/// اشتراك أو مفتاح خدمة تعتمد عليه المنظومة ويحتاج تجديدًا دوريًا.
+/// A subscription or service key the system depends on, which needs periodic
+/// renewal.
 class AdminSubscription {
   final String id;
   final String title;
@@ -6,7 +7,7 @@ class AdminSubscription {
   final String cost;
   final DateTime renewalDate;
 
-  /// مدة التجديد بالأشهر (تُضاف إلى تاريخ التجديد عند تسجيله).
+  /// Renewal period in months (added to the renewal date when it's recorded).
   final int periodMonths;
 
   const AdminSubscription({
@@ -25,7 +26,7 @@ class AdminSubscription {
     return b.difference(a).inDays;
   }
 
-  /// 1 = عاجل (≤ 14 يومًا أو منتهٍ)، 2 = قريب (≤ 45 يومًا)، 3 = سليم.
+  /// 1 = urgent (≤ 14 days or expired), 2 = soon (≤ 45 days), 3 = healthy.
   int group([DateTime? now]) {
     final days = daysLeft(now);
     if (days <= 14) return 1;

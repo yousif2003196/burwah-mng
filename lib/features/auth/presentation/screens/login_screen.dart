@@ -17,8 +17,9 @@ import 'package:barwah_app/features/auth/presentation/widgets/login_form_card.da
 import 'package:barwah_app/features/auth/presentation/widgets/login_header.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 
-/// شاشة الدخول لكل الأدوار. بعد نجاح الدخول (ورمز التحقق الثاني للأدمن) تُشغَّل
-/// حركة النجاح ثم يُستدعى رد النداء الخاص بدور الحساب.
+/// Login screen for all roles. After a successful sign-in (and the admin's
+/// second-factor PIN) it plays the success animation, then calls the callback
+/// for the account's role.
 class LoginScreen extends StatefulWidget {
   final VoidCallback onFinancialLogin;
   final VoidCallback? onMerchantLogin;
@@ -138,7 +139,8 @@ class _LoginScreenState extends State<LoginScreen>
     );
   }
 
-  /// رد النداء الخاص بالدور، أو `null` لو واجهته غير مربوطة بعد.
+  /// The callback for the role, or `null` if that role's workspace isn't wired
+  /// yet.
   VoidCallback? _destinationFor(UserRole role) => switch (role) {
         UserRole.admin => widget.onAdminLogin,
         UserRole.headOfSupervisors => widget.onHeadSupervisorLogin,
@@ -188,7 +190,8 @@ class _LoginScreenState extends State<LoginScreen>
     }
   }
 
-  /// رمز التحقق الثاني للأدمن، مع تسجيل المحاولة. أي خطأ يُعد فشلًا.
+  /// The admin's second-factor PIN, with the attempt recorded. Any error counts
+  /// as a failure.
   Future<bool> _passAdminSecondFactor(UserEntity user) async {
     try {
       final passed = await confirmAdminPin(

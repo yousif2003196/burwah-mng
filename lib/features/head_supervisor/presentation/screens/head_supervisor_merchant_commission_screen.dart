@@ -25,8 +25,10 @@ String _num(Object? v) {
   return d == d.truncateToDouble() ? d.toStringAsFixed(0) : d.toStringAsFixed(2);
 }
 
-/// عمولة المنصة على التجار: رئيس المشرفين بيحدد العامة (نسبة أو مبلغ ثابت من كل طلب)
-/// وممكن يحط عمولة خاصة لأي تاجر. العمولة بتتخصم قبل ما فلوس الطلب تنزل محفظة التاجر.
+/// Platform commission on merchants: the head of supervisors sets the general
+/// one (a percentage or a fixed amount per order) and can set a special
+/// commission for any merchant. The commission is deducted before the order
+/// money reaches the merchant's wallet.
 class HeadSupervisorMerchantCommissionScreen extends StatefulWidget {
   const HeadSupervisorMerchantCommissionScreen({super.key});
 
@@ -131,7 +133,8 @@ class _HeadSupervisorMerchantCommissionScreenState extends State<HeadSupervisorM
     }
   }
 
-  /// بيرجّع النوع (percent | fixed | default) والقيمة، أو null لو اتلغى.
+  /// Returns the type (percent | fixed | default) and the value, or null when
+  /// cancelled.
   Future<({String type, double? value})?> _askCommission({
     required String title,
     required String note,

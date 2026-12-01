@@ -2,7 +2,8 @@ import 'package:flutter/foundation.dart';
 
 enum ProductPromotionStatus { pending, active, rejected, expired, suspended }
 
-/// عرض مدة/سعر على باقة (من المشرف أو مضاد من العميل).
+/// A duration/price offer on a package (from the supervisor, or a customer
+/// counter-offer).
 @immutable
 class ProductPromotionOffer {
   final String id;
@@ -45,13 +46,15 @@ class ProductPromotionRequest {
   final ProductPromotionStatus status;
   final String? decisionNote;
 
-  /// طريقة الدفع ومرجعه كما كتبهما العميل (من الباك إند).
+  /// Payment method and reference as entered by the customer (from the
+  /// backend).
   final String? paymentNote;
 
-  /// إعلان VIP منشور ينتظر مكانًا فاضيًا في بنر VIP (مدته لم تبدأ بعد).
+  /// A published VIP ad waiting for a free slot in the VIP banner (its duration
+  /// hasn't started yet).
   final bool adWaiting;
 
-  /// آخر عرض مدة/سعر على هذا الطلب (إن وُجد).
+  /// The latest duration/price offer on this request, if any.
   final ProductPromotionOffer? offer;
 
   /// المبلغ بالظبط من السيرفر ([price] متقرّب لرقم صحيح للعرض القديم).

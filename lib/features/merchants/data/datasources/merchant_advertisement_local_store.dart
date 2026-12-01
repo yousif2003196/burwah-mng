@@ -73,14 +73,14 @@ class MerchantAdvertisementLocalStore {
     required MerchantAdvertisementStatus status,
     String? reason,
   }) async {
-    // منتجات التجار الحقيقية (P-<id>) تتحفظ على السيرفر مش محليًا.
+    // Real merchant products (P-<id>) are stored on the server, not locally.
     if (reference.startsWith('P-')) {
       final productId = int.tryParse(reference.substring(2));
       if (productId != null) {
         if (status == MerchantAdvertisementStatus.approved) {
           await MerchantsApi.showProduct(productId);
         } else {
-          // السبب اللي المشرف اختاره/كتبه هو اللي بيوصل للتاجر.
+          // The reason the supervisor chose/typed is what reaches the merchant.
           await MerchantsApi.hideProduct(
             productId,
             (reason ?? '').trim().isEmpty ? 'مخالف لسياسة المنصة' : reason!.trim(),

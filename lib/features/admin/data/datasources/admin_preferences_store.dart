@@ -3,8 +3,9 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// قناة دفع أو بنك مركزي كما تظهر للأدمن. للقنوات الافتراضية يكون
-/// [title]/[subtitle] فارغين ما لم يعدّلهما الأدمن (النص الافتراضي في الشاشة).
+/// A payment channel or central bank as the admin sees it. For default channels
+/// [title]/[subtitle] are empty unless the admin edited them (the screen shows
+/// the default text).
 typedef AdminChannelEntry = ({
   String key,
   String title,
@@ -13,7 +14,7 @@ typedef AdminChannelEntry = ({
   bool enabled,
 });
 
-/// تفضيلات الأدمن المحلية: التنبيهات وقنوات الدفع.
+/// Local admin preferences: alerts and payment channels.
 class AdminPreferencesStore {
   static const _alertsKey = 'admin_urgent_alerts_v1';
   static const _channelsKey = 'admin_payment_channels_v1';
@@ -31,7 +32,8 @@ class AdminPreferencesStore {
     revision.value++;
   }
 
-  /// حالة تفعيل قنوات الدفع (المفتاح → مفعّل) + القنوات المضافة يدويًا.
+  /// Payment channel enabled states (key → enabled) plus manually added
+  /// channels.
   Future<Map<String, dynamic>> _readChannels() async {
     final encoded =
         (await SharedPreferences.getInstance()).getString(_channelsKey);
@@ -76,7 +78,7 @@ class AdminPreferencesStore {
     await _writeChannels(data);
   }
 
-  /// قنوات أضافها الأدمن: [{key,title,subtitle}].
+  /// Channels added by the admin: [{key,title,subtitle}].
   Future<List<({String key, String title, String subtitle})>> customChannels() async {
     final data = await _readChannels();
     return [
@@ -91,7 +93,8 @@ class AdminPreferencesStore {
 
   static const _capKey = 'admin_finance_approval_cap_v1';
 
-  /// سقف اعتماد المشرف المالي المباشر بالجنيه (0 = بلا سقف). ما فوقه يُرفع للأدمن.
+  /// The finance supervisor's direct approval cap in EGP (0 = no cap). Anything
+  /// above it goes to the admin.
   Future<double> financeApprovalCap() async =>
       (await SharedPreferences.getInstance()).getDouble(_capKey) ?? 0;
 
@@ -112,7 +115,7 @@ class AdminPreferencesStore {
     await _writeChannels(data);
   }
 
-  /// كل القنوات والبنوك الظاهرة (الافتراضية غير المحذوفة ثم المضافة).
+  /// All visible channels and banks (non-deleted defaults, then added ones).
   Future<List<AdminChannelEntry>> channels() async {
     final data = await _readChannels();
     final enabled = data['enabled'] as Map<String, dynamic>;
@@ -140,7 +143,8 @@ class AdminPreferencesStore {
     ];
   }
 
-  /// تعديل اسم ووصف قناة (افتراضية أو مضافة). الاسم مطلوب.
+  /// Edits a channel's name and description (default or added). The name is
+  /// required.
   Future<void> updateChannel(String key, String title, String subtitle) async {
     final name = title.trim();
     if (name.isEmpty) throw ArgumentError('A channel name is required.');
@@ -165,7 +169,8 @@ class AdminPreferencesStore {
     await _writeChannels(data);
   }
 
-  /// حذف قناة. الافتراضية تُخفى ويمكن استعادتها، والمضافة تُحذف نهائيًا.
+  /// Deletes a channel. Default channels are hidden and can be restored; added
+  /// ones are deleted permanently.
   Future<void> removeChannel(String key) async {
     final data = await _readChannels();
     final custom = data['custom'] as List;
@@ -182,7 +187,7 @@ class AdminPreferencesStore {
   Future<bool> hasRemovedDefaultChannels() async =>
       ((await _readChannels())['removed'] as List).isNotEmpty;
 
-  /// يعيد القنوات الافتراضية المحذوفة (بأسمائها الحالية).
+  /// Restores deleted default channels (with their current names).
   Future<void> restoreDefaultChannels() async {
     final data = await _readChannels();
     (data['removed'] as List).clear();

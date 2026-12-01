@@ -6,7 +6,7 @@ import 'package:barwah_app/core/theme/app_theme_switcher.dart';
 import 'package:barwah_app/core/widgets/pinwheel_mark.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 
-/// أزرار الثيم واللغة أعلى شاشة الدخول (بدون AppBar).
+/// Theme and language buttons at the top of the login screen (no AppBar).
 class LoginTopBar extends StatelessWidget {
   const LoginTopBar({super.key, required this.isArabic});
 
@@ -47,9 +47,8 @@ class LoginTopBar extends StatelessWidget {
   }
 }
 
-/// شعار برواح واسم النظام وشارة البوابة الآمنة.
-///
-/// المروحة تدور بهدوء وتتطاير منها قطع صغيرة، وتسرع أثناء التحميل.
+/// Berwah logo, system name and the secure portal badge.
+/// The pinwheel spins gently and throws small particles, faster while loading.
 class LoginBrandHeader extends StatelessWidget {
   const LoginBrandHeader({super.key, required this.isLoading});
 
@@ -126,7 +125,7 @@ class _SecurePortalBadge extends StatelessWidget {
   }
 }
 
-/// تنبيه الوصول المقيّد وحقوق النظام أسفل الشاشة.
+/// The restricted access notice and copyright at the bottom of the screen.
 class LoginFooter extends StatelessWidget {
   const LoginFooter({super.key});
 

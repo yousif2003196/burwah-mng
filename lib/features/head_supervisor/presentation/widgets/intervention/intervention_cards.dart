@@ -5,8 +5,6 @@ import 'package:barwah_app/core/theme/app_palette.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 
-/// بطاقات شاشة "التدخل الرقابي" (حسم النزاع).
-
 class InterventionUrgencyBanner extends StatelessWidget {
   final bool urgent;
   const InterventionUrgencyBanner({super.key, required this.urgent});

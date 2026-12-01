@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 
-/// حركات خفيفة وآمنة على الأداء:
-///  • تعمل مرة واحدة فقط، وتبدأ عندما يصبح التبويب ظاهراً فعلاً أمام المستخدم
-///    (لأن PageView يبني التبويبات المجاورة مسبقاً قبل أن تُرى).
-///  • تعتمد على Transform/Opacity فقط (لا تغيّر التخطيط ولا ترسم blur).
-///  • تُعطَّل تلقائياً إذا أوقف المستخدم الحركات من إعدادات الجهاز.
+/// Light, performance-safe animations:
+/// • They run once, starting when the tab is actually visible (PageView builds
+/// neighbouring tabs before they are seen).
+/// • They only use Transform/Opacity (no layout changes, no blur).
+/// • They are disabled automatically when the user turns off animations in the
+/// device settings.
 
-/// يخبر العناصر بداخله هل التبويب الحالي هو المعروض الآن.
-/// خارج التبويبات (شاشة مفتوحة كصفحة) القيمة الافتراضية true.
+/// Tells its descendants whether the current tab is the one being shown.
+/// Outside tabs (a screen pushed as a page) the default is true.
 class TabPageActive extends InheritedWidget {
   final bool active;
 
@@ -22,8 +23,8 @@ class TabPageActive extends InheritedWidget {
   bool updateShouldNotify(TabPageActive old) => old.active != active;
 }
 
-/// عدّاد رقمي: يعدّ من الصفر إلى [value] عند أول ظهور للتبويب، ثم ينتقل
-/// بسلاسة من القيمة الحالية إلى أي قيمة جديدة.
+/// A number counter: counts from zero to [value] the first time the tab
+/// appears, then animates smoothly to any new value.
 class CountUp extends StatefulWidget {
   final double value;
   final Widget Function(BuildContext context, double value) builder;
@@ -97,8 +98,8 @@ class _CountUpState extends State<CountUp> with SingleTickerProviderStateMixin {
   }
 }
 
-/// ظهور متتابع لعنصر قائمة: Fade + انزلاق، بتأخير حسب ترتيبه.
-/// العناصر بعد [maxIndex] تظهر فوراً حتى لا تتأثر القوائم الطويلة.
+/// Staggered entrance for a list item: fade + slide, delayed by its index.
+/// Items after [maxIndex] appear immediately so long lists aren't affected.
 class StaggerIn extends StatefulWidget {
   final int index;
   final Widget child;
@@ -165,8 +166,8 @@ class _StaggerInState extends State<StaggerIn>
   Widget build(BuildContext context) {
     final curve = _curve;
     if (curve == null) return widget.child;
-    // نُبقي نفس الأغلفة بعد انتهاء الحركة (شفافية 1 وإزاحة 0 بلا تكلفة)
-    // حتى لا تُعاد بناء حالة العنصر.
+    // Keep the same wrappers after the animation ends (opacity 1 and offset 0
+    // cost nothing) so the item's state isn't rebuilt.
     return FadeTransition(
       opacity: curve,
       child: SlideTransition(
@@ -181,7 +182,7 @@ class _StaggerInState extends State<StaggerIn>
 }
 
 extension StaggerWidgets on Iterable<Widget> {
-  /// يلفّ كل عنصر في [StaggerIn] بحسب ترتيبه.
+  /// Wraps each item in [StaggerIn] according to its index.
   List<Widget> staggered() {
     final out = <Widget>[];
     var i = 0;
@@ -195,12 +196,12 @@ extension StaggerWidgets on Iterable<Widget> {
 
 // ───────────────────────── CountText ─────────────────────────
 
-/// نص رقمي يعدّ من الصفر إلى قيمته عند أول ظهور.
-///
-/// بديل مباشر لـ [Text] (نفس الوسائط). إذا لم يكن النص رقماً صريحاً
-/// (مثل تاريخ، رقم هاتف، IBAN، نص عادي) فيُعرض كـ [Text] عادي بلا أي حركة.
-/// لا يعدّ إلا النصوص من الشكل: [+/-] رقم [فواصل] [كسور] [لاحقة قصيرة]،
-/// مثل: 4,850,200.00 ج.م  |  99.8%  |  12 طلبات  |  -147,500
+/// Numeric text that counts up from zero the first time it appears.
+/// A drop-in replacement for [Text] (same arguments). Text that isn't a plain
+/// number (a date, phone number, IBAN or ordinary text) is shown as a normal
+/// [Text] with no animation.
+/// Only text shaped like [+/-] number [separators] [decimals] [short suffix] is
+/// counted, e.g. 4,850,200.00 EGP | 99.8% | 12 requests | -147,500
 class CountText extends StatelessWidget {
   final String data;
   final TextStyle? style;
@@ -278,7 +279,6 @@ class _ParsedNumber {
   );
 
   static _ParsedNumber? tryParse(String s) {
-    // فحص سريع: لا أرقام = نص عادي.
     var hasDigit = false;
     for (var i = 0; i < s.length; i++) {
       final c = s.codeUnitAt(i);
@@ -296,7 +296,7 @@ class _ParsedNumber {
     final grouped = intPart.contains(',');
     if (digits.length > 9) return null;
     if (!grouped && frac == null) {
-      // أرقام هواتف/معرّفات طويلة، أو سنوات، أو أصفار بادئة.
+      // Long phone numbers or ids, years, or leading zeros.
       if (digits.length >= 8) return null;
       if (digits.length > 1 && digits.startsWith('0')) return null;
       final n = int.parse(digits);
@@ -341,7 +341,7 @@ class _CountTextBody extends StatefulWidget {
 
 class _CountTextBodyState extends State<_CountTextBody>
     with SingleTickerProviderStateMixin {
-  /// حدّ أقصى للحركات المتزامنة في التطبيق كله، حفاظاً على الأداء.
+  /// App-wide cap on simultaneous animations, for performance.
   static int _running = 0;
   static const int _maxRunning = 10;
 
@@ -354,7 +354,7 @@ class _CountTextBodyState extends State<_CountTextBody>
   double _from = 0;
   double _to = 0;
   bool _started = false;
-  bool _counted = false; // هل أُحتسبت ضمن _running
+  bool _counted = false; // whether this one is counted in _running
   bool _finished = false;
 
   double get _current => _from + (_to - _from) * _curve.value;
@@ -431,8 +431,8 @@ class _CountTextBodyState extends State<_CountTextBody>
     final finalText = p.format(p.value);
     if (_started && _finished) return widget.build(finalText);
 
-    // أثناء الحركة (أو قبل بدايتها): نحجز مقاس النص النهائي لتجنّب اهتزاز
-    // التخطيط، ونرسم الرقم المتحرك فوقه.
+    // While animating (or before starting): reserve the final text size to
+    // avoid layout jitter and paint the animated number on top.
     return Semantics(
       label: finalText,
       child: ExcludeSemantics(

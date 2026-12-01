@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/rendering.dart';
+import 'package:barwah_app/app/navigation/tab_shell_bars.dart';
 
 import 'package:barwah_app/core/widgets/rolling_app_bar.dart';
 import 'package:barwah_app/features/messaging/presentation/widgets/unread_events_dot.dart';
@@ -24,7 +24,7 @@ import 'package:barwah_app/core/widgets/motion_icon.dart';
 class ServicesSupervisorTabsShell extends StatefulWidget {
   final VoidCallback onLogout;
 
-  /// للأدمن فقط: العودة لشاشة اختيار القسم.
+  /// Admin only: return to the section picker.
   final VoidCallback? onSwitchSection;
 
   const ServicesSupervisorTabsShell({
@@ -39,13 +39,11 @@ class ServicesSupervisorTabsShell extends StatefulWidget {
 }
 
 class _ServicesSupervisorTabsShellState
-    extends State<ServicesSupervisorTabsShell> {
+    extends State<ServicesSupervisorTabsShell>
+    with TabShellBars<ServicesSupervisorTabsShell> {
   late final PageController _pageController = PageController(initialPage: 3);
   int _currentIndex = 3;
   int _unreadNotifications = 0;
-  bool _isBarsVisible = true;
-  // الشريط العلوي له حالة مستقلة: لا يرجع بالسحب لأعلى، فقط عند أول الصفحة.
-  bool _topDocked = true;
 
   @override
   void initState() {
@@ -61,7 +59,8 @@ class _ServicesSupervisorTabsShellState
   }
 
   Future<void> _refreshUnreadNotifications() async {
-    // الحساب الحقيقي: العدّاد من إشعارات السيرفر (RealtimeHub) بس.
+    // Real account: the counter comes from server notifications (RealtimeHub)
+    // only.
     if (AuthSession.isSignedIn) {
       if (_unreadNotifications != 0 && mounted) setState(() => _unreadNotifications = 0);
       return;
@@ -94,21 +93,9 @@ class _ServicesSupervisorTabsShellState
     if (index == _currentIndex) return;
     setState(() {
       _currentIndex = index;
-      _isBarsVisible = true;
+      barsVisible = true;
     });
-    // عند القفز لتبويب بعيد ننتقل أولاً لجاره مباشرة، ثم نحرّك خطوة واحدة،
-    // فلا تُبنى التبويبات الوسيطة ولا يظهر تقطيع.
-    if (_pageController.positions.length == 1) {
-      final from = (_pageController.page ?? _pageController.initialPage.toDouble()).round();
-      if ((index - from).abs() > 1) {
-        _pageController.jumpToPage(index > from ? index - 1 : index + 1);
-      }
-    }
-    _pageController.animateToPage(
-      index,
-      duration: const Duration(milliseconds: 320),
-      curve: Curves.easeInOutCubic,
-    );
+    animateToTab(_pageController, index);
   }
 
   @override
@@ -145,7 +132,7 @@ class _ServicesSupervisorTabsShellState
       backgroundColor: AppColors.scaffold,
       extendBody: true,
       appBar: RollingAppBar(
-        docked: _topDocked,
+        docked: topDocked,
         badge: const UnreadEventsDot(recipient: 'services'),
         bar: FinancePageAppBar(
                 title: titles[_currentIndex],
@@ -184,61 +171,7 @@ class _ServicesSupervisorTabsShellState
               ),
       ),
       body: NotificationListener<Notification>(
-        onNotification: (event) {
-          // لو المحتوى لم يعد قابلاً للتمرير (مثلاً بعد اختفاء الشريطين واتساع
-          // الشاشة) لا يوجد سكرول يعيد الشريطين، فنعيدهما هنا.
-          if (event is ScrollMetricsNotification) {
-            if (event.metrics.axis == Axis.vertical &&
-                event.metrics.maxScrollExtent <= 4 &&
-                (!_topDocked || !_isBarsVisible)) {
-              WidgetsBinding.instance.addPostFrameCallback((_) {
-                if (!mounted) return;
-                setState(() {
-                  _topDocked = true;
-                  _isBarsVisible = true;
-                });
-              });
-            }
-            return false;
-          }
-          if (event is! ScrollNotification) return false;
-          final notification = event;
-          if (notification.metrics.axis == Axis.vertical) {
-            final direction = notification is UserScrollNotification
-                ? notification.direction
-                : null;
-            final atTop = notification.metrics.pixels <= 4;
-            // الشريط العلوي لما يتلف بيكبّر مساحة المحتوى بارتفاعه. لو المحتوى
-            // أقصر من كده، لفّه بيلغي السكرول فيرجع الشريط تاني ويتكرر (رعشة
-            // الهيدر واختفاء/ظهور الشريط مع السحب للتحديث). فمنخبيش إلا لو فيه مساحة.
-            final roomy = notification.metrics.maxScrollExtent >
-                (_topDocked
-                    ? MediaQuery.paddingOf(context).top + kToolbarHeight + 32
-                    : 4);
-            var bars = _isBarsVisible;
-            var top = _topDocked;
-            if (direction == ScrollDirection.reverse && roomy) {
-              bars = false;
-            } else if (direction == ScrollDirection.forward) {
-              bars = true;
-            }
-            if (atTop && notification is ScrollEndNotification) {
-              top = true;
-            } else if (roomy &&
-                notification is ScrollUpdateNotification &&
-                (notification.scrollDelta ?? 0) > 0 &&
-                notification.metrics.pixels > 24) {
-              top = false;
-            }
-            if (bars != _isBarsVisible || top != _topDocked) {
-              setState(() {
-                _isBarsVisible = bars;
-                _topDocked = top;
-              });
-            }
-          }
-          return false;
-        },
+        onNotification: handleBarsNotification,
         child: EdgeSwipeOpener(
           controller: _pageController,
           onOpen: () => showSidePanel<void>(
@@ -251,15 +184,16 @@ class _ServicesSupervisorTabsShellState
           allowImplicitScrolling: true,
           onPageChanged: (index) => setState(() {
               _currentIndex = index;
-              _topDocked = true;
+              topDocked = true;
             }),
           children: TabPageTransition.wrap(_pageController, pages),
         ),
         ),
       ),
       bottomNavigationBar: HidingBottomBar(
-        // بيستخبى بالتزحلق لتحت (ارتفاعه ثابت)، فالصفحة مش بتتقاس من الأول وإنت بتسحب.
-        visible: _isBarsVisible,
+        // Hides by sliding down (its height stays fixed), so the page isn't
+        // re-measured while dragging.
+        visible: barsVisible,
         child: FinanceBottomNavigationBar(
               currentIndex: _currentIndex,
               onTap: _selectPage,
@@ -269,7 +203,8 @@ class _ServicesSupervisorTabsShellState
     );
   }
 
-  /// الحساب الحقيقي: إشعارات السيرفر؛ المحلية للوضع التجريبي بس.
+  /// Real account: server notifications; the local ones are for the demo mode
+  /// only.
   Widget _noticesScreen(AppLocalizations l10n) => AuthSession.isSignedIn
       ? ServerNotificationsScreen(title: l10n.servicesNotificationsTitle)
       : LocalEventInboxScreen(

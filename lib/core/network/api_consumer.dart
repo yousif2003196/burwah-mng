@@ -50,7 +50,6 @@ class ApiConsumer {
     }
   }
 
-  /// ترويسة معرّف الجهاز التي يتتبّع بها الباك إند الجلسات.
   static const deviceIdHeader = 'X-Device-Id';
 
   final Dio dio;
@@ -62,7 +61,8 @@ class ApiConsumer {
     return dio.get<T>(path, queryParameters: queryParameters);
   }
 
-  /// [headers] تُضاف لهذا الطلب وحده (مثل توكن صريح عند تسجيل الخروج).
+  /// [headers] apply to this request only (e.g. an explicit token when logging
+  /// out).
   Future<Response<T>> post<T>(
     String path, {
     Object? data,

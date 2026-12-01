@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/di/injection_container.dart';
-import 'package:barwah_app/core/widgets/motion.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/admin/data/datasources/admin_request_store.dart';
 import 'package:barwah_app/features/admin/data/services/head_access_policy.dart';
@@ -22,6 +21,8 @@ import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_su
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_suspend_supervisor_sheet.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/widgets/supervisors/head_supervisor_card.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/widgets/supervisors/head_supervisors_header.dart';
 
 class HeadSupervisorSupervisorsScreen extends StatefulWidget {
   final String initialFilter;
@@ -166,7 +167,7 @@ class _HeadSupervisorSupervisorsScreenState
     }).toList();
   }
 
-  List<_SupervisorFilter> _filters(BuildContext context) {
+  List<HeadSupervisorsFilter> _filters(BuildContext context) {
     final active = _supervisors
         .where((item) => !item.suspended && !item.deletionPending)
         .length;
@@ -174,14 +175,14 @@ class _HeadSupervisorSupervisorsScreenState
     final deletionPending =
         _supervisors.where((item) => item.deletionPending).length;
     final reviewAds = _supervisors.where((item) => item.reviewAds).length;
-    final filters = <_SupervisorFilter>[
-      _SupervisorFilter('all', headSupervisorText(context, arabic: 'الكل', english: 'All'), _supervisors.length, Icons.people_outline),
-      _SupervisorFilter('active', headSupervisorText(context, arabic: 'نشط', english: 'Active'), active, Icons.check_circle_outline),
-      _SupervisorFilter(
+    final filters = <HeadSupervisorsFilter>[
+      HeadSupervisorsFilter('all', headSupervisorText(context, arabic: 'الكل', english: 'All'), _supervisors.length, Icons.people_outline),
+      HeadSupervisorsFilter('active', headSupervisorText(context, arabic: 'نشط', english: 'Active'), active, Icons.check_circle_outline),
+      HeadSupervisorsFilter(
           'suspended', headSupervisorText(context, arabic: 'معلّق', english: 'Suspended'), suspended, Icons.pause_circle_outline),
-      _SupervisorFilter(
+      HeadSupervisorsFilter(
           'deletion_pending', headSupervisorText(context, arabic: 'طلبات حذف', english: 'Deletion requests'), deletionPending, Icons.delete_outline),
-      _SupervisorFilter('review_ads', headSupervisorText(context, arabic: 'صلاحية مراجعة الإعلانات', english: 'Ad review access'), reviewAds,
+      HeadSupervisorsFilter('review_ads', headSupervisorText(context, arabic: 'صلاحية مراجعة الإعلانات', english: 'Ad review access'), reviewAds,
           Icons.verified_outlined),
     ];
     final departments = _supervisors
@@ -190,7 +191,7 @@ class _HeadSupervisorSupervisorsScreenState
         .toSet()
         .toList()
       ..sort();
-    filters.addAll(departments.map((department) => _SupervisorFilter(
+    filters.addAll(departments.map((department) => HeadSupervisorsFilter(
           'department:$department',
           _departmentLabel(context, department),
           _supervisors
@@ -214,7 +215,8 @@ class _HeadSupervisorSupervisorsScreenState
         _ => department,
       };
 
-  /// توجيه مباشر لمشرف واحد: إشعار حقيقي يوصله ويتسجل في سجل نشاطه.
+  /// A direct directive to one supervisor: a real notification that reaches
+  /// them and is recorded in their activity log.
   Future<void> _messageSupervisor(HeadSupervisorRecord supervisor) async {
     if (supervisor.suspended || supervisor.deletionPending) {
       _showNotice(headSupervisorText(context,
@@ -243,12 +245,14 @@ class _HeadSupervisorSupervisorsScreenState
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// واجهة السيرفر عند الدخول بحساب رئيس المشرفين، وإلا `null` (وضع محلي).
+  /// The server API when signed in as head of supervisors, otherwise `null`
+  /// (local mode).
   HeadSupervisorApiDataSource? get _api => HeadSupervisorApiDataSource.canUse
       ? sl<HeadSupervisorApiDataSource>()
       : null;
 
-  /// ينفذ طلب السيرفر ويعرض رسالة الفشل. يرجع `true` عند النجاح.
+  /// Runs a server request and shows the failure message. Returns `true` on
+  /// success.
   Future<bool> _callServer(
     Future<void> Function(HeadSupervisorApiDataSource api) call,
     String failure,
@@ -272,7 +276,7 @@ class _HeadSupervisorSupervisorsScreenState
     }
   }
 
-  /// رقم المشرف في السيرفر من المعرّف المعروض (#SUP-12).
+  /// The supervisor's server id from the display id (#SUP-12).
   int? _serverId(HeadSupervisorRecord supervisor) =>
       HeadSupervisorApiDataSource.numberFrom(supervisor.id);
 
@@ -280,23 +284,15 @@ class _HeadSupervisorSupervisorsScreenState
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => HeadSupervisorSupervisorDetailsScreen(
-          supervisorId: supervisor.id,
-          name: supervisor.name,
-          department: supervisor.department,
-          status: supervisor.status,
-          avatar: supervisor.avatar,
-          avatarColor: supervisor.color,
-          email: supervisor.email,
-          phone: supervisor.phone,
-          area: supervisor.area,
-          city: supervisor.city,
-          // "فئة المتاجر" اتشالت لأن السيرفر مش بيستخدمها.
-          marketScope: '',
-          // نفس إجراءات القائمة، على آخر نسخة من المشرف وقت الضغط.
-          onToggleSuspension: () => _withCurrent(supervisor.id, _changeStatus),
-          onEditPermissions: () => _withCurrent(supervisor.id, _editPermissions),
-          onMessage: () => _withCurrent(supervisor.id, _messageSupervisor),
-          onRequestDeletion: () => _withCurrent(supervisor.id, _requestDeletion),
+          supervisor: supervisor,
+          // Same actions as the list, on the latest copy of the supervisor at
+          // tap time.
+          actions: SupervisorDetailsActions(
+            onToggleSuspension: () => _withCurrent(supervisor.id, _changeStatus),
+            onEditPermissions: () => _withCurrent(supervisor.id, _editPermissions),
+            onMessage: () => _withCurrent(supervisor.id, _messageSupervisor),
+            onRequestDeletion: () => _withCurrent(supervisor.id, _requestDeletion),
+          ),
         ),
       ),
     );
@@ -430,7 +426,7 @@ class _HeadSupervisorSupervisorsScreenState
     });
     if (!await _saveRoster()) return;
     if (_api != null) {
-      // السيرفر سجّل الطلب ويعرضه على الأدمن للاعتماد.
+      // The server recorded the request and shows it to the admin for approval.
       _showNotice('تم رفع طلب حذف ${supervisor.name} إلى الأدمن للاعتماد.');
       return;
     }
@@ -477,17 +473,7 @@ class _HeadSupervisorSupervisorsScreenState
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      builder: (_) => HeadSupervisorEditPermissionsSheet(
-        supervisorId: supervisor.id,
-        name: supervisor.name,
-        department: supervisor.department,
-        area: supervisor.area,
-        city: supervisor.city,
-        reviewAds: supervisor.reviewAds,
-        hideAds: supervisor.hideAds,
-        avatar: supervisor.avatar,
-        avatarColor: supervisor.color,
-      ),
+      builder: (_) => HeadSupervisorEditPermissionsSheet(supervisor: supervisor),
     );
     if (!mounted || permissions == null) return;
     final permissionsId = _serverId(supervisor);
@@ -619,7 +605,7 @@ class _HeadSupervisorSupervisorsScreenState
       );
     });
     if (!await _saveRoster()) return;
-    // السيرفر بيحسب "معلق حتى ..." من المدة.
+    // The server computes "suspended until ..." from the duration.
     if (_api != null) await _loadSupervisors();
     final audited = await _recordManagementAction(
       supervisor: _supervisors.firstWhere((item) => item.id == supervisor.id),
@@ -671,7 +657,7 @@ class _HeadSupervisorSupervisorsScreenState
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
       children: [
-        ScrollFx(child: _ScreenHeading(
+        ScrollFx(child: HeadSupervisorsHeading(
           count: _supervisors.length,
           onAdd: _addSupervisor,
         )),
@@ -728,14 +714,14 @@ class _HeadSupervisorSupervisorsScreenState
           ),
         ),
         const SizedBox(height: 14),
-        ScrollFx(child: _FilterBar(
+        ScrollFx(child: HeadSupervisorsFilterBar(
           selected: _filter,
           filters: _filters(context),
           onChanged: (filter) => setState(() => _filter = filter),
         )),
         const SizedBox(height: 12),
         for (final supervisor in supervisors) ...[
-          _SupervisorCard(
+          HeadSupervisorCard(
             supervisor: supervisor,
             onComment: () => _messageSupervisor(supervisor),
             onFullRecord: () => _openDetails(supervisor),
@@ -757,520 +743,9 @@ class _HeadSupervisorSupervisorsScreenState
               ),
             ),
           ),
-        ScrollFx(child: const _GovernanceNote()),
+        ScrollFx(child: const HeadSupervisorsGovernanceNote()),
       ],
     ),
     );
   }
-}
-
-class _ScreenHeading extends StatelessWidget {
-  final int count;
-  final VoidCallback onAdd;
-
-  const _ScreenHeading({required this.count, required this.onAdd});
-
-  @override
-  Widget build(BuildContext context) => Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(children: [
-                  Flexible(
-                    child: Text(
-                        headSupervisorText(context,
-                            arabic: 'إدارة المشرفين',
-                            english: 'Supervisor management'),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.ink)),
-                  ),
-                  const SizedBox(width: 8),
-                  _CountPill(
-                      label: headSupervisorText(context,
-                          arabic: '$count مشرفاً', english: '$count')),
-                ]),
-                const SizedBox(height: 4),
-                Text(
-                    headSupervisorText(context,
-                        arabic:
-                            'متابعة كادر الإشراف الميداني وتفويض الصلاحيات للأقسام الأربعة',
-                        english:
-                            'Manage field supervisors and delegate access across departments'),
-                    style: TextStyle(
-                        fontSize: 12,
-                        height: 1.4,
-                        color: AppColors.textSecondary)),
-              ],
-            ),
-          ),
-        ],
-      );
-}
-
-class _CountPill extends StatelessWidget {
-  final String label;
-  const _CountPill({required this.label});
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-        decoration: BoxDecoration(
-            color: AppColors.infoLight,
-            borderRadius: BorderRadius.circular(12)),
-        child: Text(label,
-            style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                color: AppColors.infoDark)),
-      );
-}
-
-class _FilterBar extends StatelessWidget {
-  final String selected;
-  final List<_SupervisorFilter> filters;
-  final ValueChanged<String> onChanged;
-  const _FilterBar({
-    required this.selected,
-    required this.filters,
-    required this.onChanged,
-  });
-
-  @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final filter in filters)
-              Padding(
-                padding: const EdgeInsetsDirectional.only(end: 8),
-                child: ChoiceChip(
-                  selected: selected == filter.key,
-                  onSelected: (_) => onChanged(filter.key),
-                  avatar: MotionIcon(
-                    filter.icon,
-                    size: 16,
-                    color: selected == filter.key
-                        ? Colors.white
-                        : AppColors.textSecondary,
-                  ),
-                  label: CountText('${filter.label} ${filter.count}',
-                      style: const TextStyle(fontSize: 12)),
-                  selectedColor: AppColors.primaryDark,
-                  backgroundColor: AppColors.surface,
-                  showCheckmark: false,
-                  labelStyle: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: selected == filter.key
-                        ? Colors.white
-                        : AppColors.textSecondary,
-                  ),
-                  side: BorderSide(
-                      color: selected == filter.key
-                          ? Colors.transparent
-                          : AppColors.cardBorder),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18)),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-                ),
-              ),
-          ],
-        ),
-      );
-}
-
-class _SupervisorFilter {
-  final String key;
-  final String label;
-  final int count;
-  final IconData icon;
-
-  const _SupervisorFilter(this.key, this.label, this.count, this.icon);
-}
-
-class _SupervisorCard extends StatelessWidget {
-  final HeadSupervisorRecord supervisor;
-  final VoidCallback onComment;
-  final VoidCallback onFullRecord;
-  final VoidCallback onPermissions;
-  final VoidCallback onDelete;
-  final VoidCallback onToggle;
-  final VoidCallback onOpen;
-
-  const _SupervisorCard({
-    required this.supervisor,
-    required this.onComment,
-    required this.onFullRecord,
-    required this.onPermissions,
-    required this.onDelete,
-    required this.onToggle,
-    required this.onOpen,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final statusColor = supervisor.deletionPending
-        ? AppColors.dangerDark
-        : supervisor.suspended
-            ? AppColors.warning
-            : AppColors.infoDark;
-    final statusLabel = supervisor.deletionPending
-        ? headSupervisorText(context,
-            arabic: 'طلب الحذف قيد المراجعة',
-            english: 'Deletion request under review')
-        : supervisor.suspended
-            ? headSupervisorText(context,
-                arabic: 'معلق مؤقتاً', english: 'Temporarily suspended')
-            : headSupervisorText(context,
-                arabic: 'نشط ميدانياً', english: 'Active in field');
-    final department = switch (supervisor.department) {
-      'قسم التجار والمتاجر المعتمدة' => headSupervisorText(context,
-          arabic: supervisor.department,
-          english: 'Merchants and approved stores'),
-      'قسم المنتجات الجديدة' => headSupervisorText(context,
-          arabic: supervisor.department, english: 'New products'),
-      'قسم المستعمل وخدمة وصلي' => headSupervisorText(context,
-          arabic: supervisor.department, english: 'Used goods and Wasalny'),
-      'قسم طلبات الخدمات الميدانية والصيانة' => headSupervisorText(context,
-          arabic: supervisor.department,
-          english: 'Field services and maintenance'),
-      _ => supervisor.department,
-    };
-    final tagBg = supervisor.deletionPending
-        ? AppColors.dangerLight
-        : supervisor.suspended
-            ? AppColors.warningLight
-            : AppColors.successLight;
-    final tagColor = supervisor.deletionPending
-        ? AppColors.dangerDark
-        : supervisor.suspended
-            ? AppColors.warningDark
-            : AppColors.successDark;
-    return InkWell(
-      onTap: onOpen,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          borderRadius: BorderRadius.circular(20),
-          border: Border.all(color: AppColors.cardBorder),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(children: [
-              CircleAvatar(
-                radius: 22,
-                backgroundColor: supervisor.color,
-                child: Text(supervisor.avatar,
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w800)),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(supervisor.name,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.ink)),
-                    const SizedBox(height: 2),
-                    Text('${supervisor.id} • $department',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 12, color: AppColors.textSecondary)),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              IconButton(
-                onPressed: () => _showActions(context),
-                icon: const MotionIcon(Icons.more_vert, size: 20),
-                visualDensity: VisualDensity.compact,
-                tooltip: headSupervisorText(context,
-                    arabic: 'إجراءات', english: 'Actions'),
-              ),
-            ]),
-            const SizedBox(height: 10),
-            Row(children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                    color: tagBg, borderRadius: BorderRadius.circular(10)),
-                child: Row(mainAxisSize: MainAxisSize.min, children: [
-                  MotionIcon(Icons.circle, size: 7, color: tagColor),
-                  const SizedBox(width: 5),
-                  Text(statusLabel,
-                      style: TextStyle(
-                          fontSize: 11,
-                          color: tagColor,
-                          fontWeight: FontWeight.w700)),
-                ]),
-              ),
-            ]),
-            const SizedBox(height: 10),
-            Container(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              decoration: BoxDecoration(
-                color: AppColors.surfaceLight,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Row(children: [
-                MotionIcon(Icons.location_on_outlined,
-                    size: 17, color: AppColors.infoDark),
-                const SizedBox(width: 7),
-                Expanded(
-                  child: Text(
-                      supervisor.area.isEmpty && supervisor.city.isEmpty
-                          ? headSupervisorText(context,
-                              arabic: 'النطاق مش متحدد', english: 'No scope set')
-                          : [supervisor.area, supervisor.city]
-                              .where((part) => part.isNotEmpty)
-                              .toSet()
-                              .join(' • '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w600)),
-                ),
-              ]),
-            ),
-            if (supervisor.metric.isNotEmpty) ...[
-              const SizedBox(height: 6),
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceLight,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Row(children: [
-                  MotionIcon(Icons.insights_outlined,
-                      size: 17, color: AppColors.infoDark),
-                  const SizedBox(width: 7),
-                  Expanded(
-                    child: Text(
-                        [
-                          supervisor.metric,
-                          if (supervisor.score.isNotEmpty) supervisor.score,
-                        ].join(' • '),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                            fontSize: 12,
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w600)),
-                  ),
-                ]),
-              ),
-            ],
-            if ((supervisor.accountId == 'products' ||
-                    supervisor.accountId == 'wasalny') &&
-                (!supervisor.reviewAds || !supervisor.hideAds)) ...[
-              const SizedBox(height: 8),
-              Text(
-                  headSupervisorText(context,
-                      arabic: [
-                        if (!supervisor.reviewAds) 'مراجعة الإعلانات موقوفة',
-                        if (!supervisor.hideAds) 'إخفاء الإعلانات موقوف',
-                      ].join(' • '),
-                      english: [
-                        if (!supervisor.reviewAds) 'Ad review disabled',
-                        if (!supervisor.hideAds) 'Ad hiding disabled',
-                      ].join(' • ')),
-                  style: TextStyle(
-                      fontSize: 12, color: AppColors.warningDark)),
-            ],
-            if (supervisor.deletionPending) ...[
-              const SizedBox(height: 8),
-              Text(
-                  headSupervisorText(context,
-                      arabic:
-                          'طلب ${supervisor.deletionRequestId} • ${supervisor.deletionReason}',
-                      english:
-                          'Request ${supervisor.deletionRequestId} • ${supervisor.deletionReason}'),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 12, height: 1.4, color: AppColors.dangerDark)),
-            ],
-            if (supervisor.suspended &&
-                supervisor.suspensionReason.isNotEmpty) ...[
-              const SizedBox(height: 8),
-              Text(
-                  headSupervisorText(context,
-                      arabic:
-                          'تعليق ${supervisor.suspensionDuration} • ${supervisor.suspensionReason}',
-                      english:
-                          'Suspended ${supervisor.suspensionDuration} • ${supervisor.suspensionReason}'),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      fontSize: 12, height: 1.4, color: AppColors.warningDark)),
-            ],
-            const SizedBox(height: 12),
-            // الضغط على الكارت بيفتح السجل الكامل؛ المراسلة والحذف في قايمة ⋮.
-            Row(children: [
-              Expanded(
-                  child: _ActionButton(
-                      label: headSupervisorText(context,
-                          arabic: 'الصلاحيات', english: 'Access'),
-                      icon: Icons.key_outlined,
-                      onTap: onPermissions)),
-              const SizedBox(width: 6),
-              Expanded(
-                  child: _ActionButton(
-                      label: supervisor.suspended
-                          ? headSupervisorText(context,
-                              arabic: 'تفعيل', english: 'Reactivate')
-                          : headSupervisorText(context,
-                              arabic: 'تعليق', english: 'Suspend'),
-                      icon: supervisor.suspended
-                          ? Icons.play_circle_outline
-                          : Icons.pause_circle_outline,
-                      onTap: onToggle,
-                      dark: supervisor.suspended)),
-            ]),
-          ],
-        ),
-      ),
-    );
-  }
-
-  void _showActions(BuildContext context) => showModalBottomSheet<void>(
-        context: context,
-        showDragHandle: true,
-        builder: (context) => SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(18, 8, 18, 24), child: Column(mainAxisSize: MainAxisSize.min, children: [
-          ListTile(leading: const MotionIcon(Icons.chat_bubble_outline), title: Text(headSupervisorText(context, arabic: 'مراسلة المشرف', english: 'Message supervisor')), onTap: () { Navigator.pop(context); onComment(); }),
-          ListTile(leading: const MotionIcon(Icons.assignment_outlined), title: Text(headSupervisorText(context, arabic: 'عرض السجل الكامل', english: 'View full record')), onTap: () { Navigator.pop(context); onFullRecord(); }),
-          ListTile(
-              leading: MotionIcon(Icons.delete_outline, color: AppColors.danger),
-              title: Text(
-                  supervisor.deletionPending
-                      ? headSupervisorText(context, arabic: 'طلب الحذف مرفوع', english: 'Deletion requested')
-                      : headSupervisorText(context, arabic: 'طلب حذف المشرف', english: 'Request deletion'),
-                  style: TextStyle(color: AppColors.danger)),
-              onTap: () { Navigator.pop(context); onDelete(); }),
-        ]))),
-      );
-}
-
-class _ActionButton extends StatelessWidget {
-  final String label;
-  final VoidCallback onTap;
-  final IconData? icon;
-  final Color? color;
-  final Color? textColor;
-  final bool dark;
-  final bool iconOnly;
-  final String? tooltip;
-  const _ActionButton({
-    required this.label,
-    required this.onTap,
-    this.icon,
-    this.color,
-    this.textColor,
-    this.dark = false,
-    this.iconOnly = false,
-    this.tooltip,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final fg = dark ? Colors.white : textColor ?? AppColors.ink;
-    final button = Material(
-      color: dark ? AppColors.primaryDark : color ?? AppColors.surfaceLight,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
-        child: SizedBox(
-          height: 42,
-          width: iconOnly ? 46 : null,
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              if (icon != null) MotionIcon(icon, size: 17, color: fg),
-              if (icon != null && !iconOnly) const SizedBox(width: 4),
-              if (!iconOnly)
-                Flexible(
-                  child: Text(label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: fg)),
-                ),
-            ],
-          ),
-        ),
-      ),
-    );
-    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
-  }
-}
-
-class _GovernanceNote extends StatelessWidget {
-  const _GovernanceNote();
-  @override
-  Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.surface,
-          border: Border.all(color: AppColors.cardBorder),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          CircleAvatar(
-              radius: 18,
-              backgroundColor: AppColors.primaryDark,
-              child: MotionIcon(Icons.verified_user_outlined,
-                  size: 18, color: Colors.white)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                    headSupervisorText(context,
-                        arabic: 'صلاحيات رئيس المشرفين',
-                        english: 'Head supervisor powers'),
-                    style: TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink)),
-                const SizedBox(height: 5),
-                Text(
-                    headSupervisorText(context,
-                        arabic:
-                            'الإضافة والتعليق والصلاحيات وإنهاء الجلسات تتنفذ فورًا وتتسجل في سجل المشرف. حذف المشرف نهائيًا بيتبعت للأدمن ومش بيتنفذ إلا بعد موافقته.',
-                        english:
-                            'Adding, suspending, permissions and ending sessions apply immediately and are logged on the supervisor\'s record. Permanent deletion goes to the admin and only happens after approval.'),
-                    style: TextStyle(
-                        fontSize: 12,
-                        height: 1.5,
-                        color: AppColors.textSecondary)),
-              ],
-            ),
-          ),
-        ]),
-      );
 }

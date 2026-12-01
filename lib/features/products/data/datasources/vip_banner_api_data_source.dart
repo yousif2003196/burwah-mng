@@ -5,7 +5,8 @@ import 'package:dio/dio.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/features/products/domain/entities/vip_banner.dart';
 
-/// بنرات قسم VIP (api/VipBanner). الإضافة والتعديل والحذف لمشرف المنتجات والأدمن فقط.
+/// VIP section banners (api/VipBanner). Only the products supervisor and the
+/// admin can add, edit and delete.
 class VipBannerApiDataSource {
   VipBannerApiDataSource({required this.apiConsumer});
 
@@ -25,7 +26,8 @@ class VipBannerApiDataSource {
     ]);
   }
 
-  /// إنشاء (id = null) أو تعديل بنر. الصورة مطلوبة عند الإنشاء واختيارية عند التعديل.
+  /// Creates (id = null) or edits a banner. The image is required on create and
+  /// optional on edit.
   Future<void> save({
     int? id,
     required String title,
@@ -79,7 +81,7 @@ class VipBannerApiDataSource {
     }
   }
 
-  /// الإعلانات المقبولة لاختيار إعلان يرتبط به البنر: (id, عنوان).
+  /// Approved ads to link a banner to: (id, title).
   Future<List<({int id, String title})>> loadApprovedAds() async {
     final response = await apiConsumer.get<Object>(
       'api/SupervisorForAd/ads',

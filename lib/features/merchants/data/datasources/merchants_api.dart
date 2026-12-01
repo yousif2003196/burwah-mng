@@ -4,7 +4,8 @@ import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/network/api_endpoints.dart';
 
-/// نداءات مشرف التجار على `api/supervisor/merchant`. كل الأرقام بالجنيه المصري.
+/// Merchants supervisor calls on `api/supervisor/merchant`. All amounts are in
+/// EGP.
 class MerchantsApi {
   MerchantsApi._();
 
@@ -13,7 +14,7 @@ class MerchantsApi {
   static Map<String, dynamic> _map(Object? body) =>
       body is Map<String, dynamic> ? body : const {};
 
-  /// رسالة الخطأ اللي رجّعها السيرفر (أو نص عام).
+  /// The error message returned by the server (or a generic text).
   static String messageOf(Object error) {
     if (error is DioException) {
       final data = error.response?.data;
@@ -29,7 +30,8 @@ class MerchantsApi {
     return Map<String, dynamic>.from(_map(r.data)['data'] as Map? ?? const {});
   }
 
-  /// صفحة من التجار. [status]: all / pending / info / rejected / suspended / active.
+  /// One page of merchants. [status]: all / pending / info / rejected /
+  /// suspended / active.
   static Future<List<Map<String, dynamic>>> merchants({
     String status = 'all',
     String? search,
@@ -85,7 +87,8 @@ class MerchantsApi {
   static Future<void> reactivate(int id, {String? note}) =>
       _api.post<Object>(ApiEndpoints.merchantReactivate(id), data: {'note': note});
 
-  /// حساب مشرف التجار الحالي: بياناته وقراراته ومتوسط وقت مراجعته.
+  /// The current merchants supervisor's account: their data, decisions and
+  /// average review time.
   static Future<Map<String, dynamic>> me() async {
     final r = await _api.get<Object>(ApiEndpoints.merchantSupervisorMe);
     return Map<String, dynamic>.from(_map(r.data)['data'] as Map? ?? const {});
@@ -103,7 +106,7 @@ class MerchantsApi {
     return data is List ? [for (final e in data) if (e is Map) Map<String, dynamic>.from(e)] : const [];
   }
 
-  /// [status]: 0 = قيد المراجعة، 1 = تم، 2 = مرفوض، null = الكل.
+  /// [status]: 0 = under review, 1 = done, 2 = rejected, null = all.
   static Future<List<Map<String, dynamic>>> withdrawals({int? status = 0}) async {
     final r = await _api.get<Object>(
       ApiEndpoints.merchantWithdrawals,
