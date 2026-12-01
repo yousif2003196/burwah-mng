@@ -10,6 +10,7 @@ import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_market_branches_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_merchant_commission_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_merchant_assignment_screen.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_name_change_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_radius_settings_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_vip_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_broadcast_sheet.dart';
@@ -174,6 +175,18 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
               subtitle: profileText(context, 'التجار اللي من غير مشرف، والموافقة على الجداد ونقل أي تاجر لمشرف تاني',
                   'Unassigned merchants, approving new ones and moving merchants between supervisors'),
               onTap: () => _open(const HeadSupervisorMerchantAssignmentScreen()),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ScrollFx(
+            child: _MoreEntry(
+              icon: Icons.badge_outlined,
+              tint: AppColors.infoDark,
+              background: AppColors.infoLight,
+              title: profileText(context, 'طلبات تغيير الاسم', 'Name-change requests'),
+              subtitle: profileText(context, 'وافق على الاسم الجديد أو عدّله قبل الموافقة أو ارفضه بسبب',
+                  'Approve, correct then approve, or reject with a reason'),
+              onTap: () => _open(const HeadSupervisorNameChangeScreen()),
             ),
           ),
           const SizedBox(height: 18),

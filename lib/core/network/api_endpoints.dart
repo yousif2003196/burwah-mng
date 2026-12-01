@@ -263,6 +263,12 @@ class ApiEndpoints {
   static String bossAssignMerchant(int merchantId) => '$_boss/merchant-assignment/$merchantId';
   static String bossMerchantCommissionFor(int merchantId) => '$_boss/merchant-commission/$merchantId';
 
+  /// Name-change requests from the user app (`?status=pending|done`); the head
+  /// of supervisors approves (optionally with a corrected name) or rejects.
+  static const nameChangeRequests = 'api/NameChange/requests';
+  static String approveNameChange(int id) => 'api/NameChange/requests/$id/approve';
+  static String rejectNameChange(int id) => 'api/NameChange/requests/$id/reject';
+
   static const supervisorEscalations = 'api/SupervisorEscalations';
   static const mySupervisorEscalations = 'api/SupervisorEscalations/mine';
   static String decideSupervisorEscalation(int id) =>

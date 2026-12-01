@@ -10,6 +10,7 @@ import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/realtime/realtime_hub.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_merchant_assignment_screen.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_name_change_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_requests_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/ads_management_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_product_details_screen.dart';
@@ -201,6 +202,7 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         'escalation_decision' => Icons.gavel_outlined,
         'support_ticket' => Icons.support_agent_outlined,
         'merchant_unassigned' => Icons.person_add_alt_outlined,
+        'name_change' => Icons.badge_outlined,
         _ => Icons.notifications_none_outlined,
       };
 
@@ -247,6 +249,10 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     }
     if (n.type == 'merchant_unassigned') {
       return const HeadSupervisorMerchantAssignmentScreen();
+    }
+    // A user asked for a new name: the head of supervisors decides on it.
+    if (n.type == 'name_change') {
+      return HeadSupervisorNameChangeScreen(focusId: n.refId);
     }
     // مشرف المنتجات: إعلان جديد بيفتح المراجعة السريعة للإعلان نفسه.
     if (isProduct && n.type == 'ad_review') {
@@ -296,7 +302,8 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         target is MerchantServerEscalationsScreen ||
         target is MerchantProductDetailsScreen ||
         target is AdQuickReviewScreen ||
-        target is MerchantComplaintsScreen) {
+        target is MerchantComplaintsScreen ||
+        target is HeadSupervisorNameChangeScreen) {
       // شاشة الطلب ليها شريطها العلوي.
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => target));
       return;
