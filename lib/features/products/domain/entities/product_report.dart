@@ -12,6 +12,11 @@ class ProductReport {
     this.averageMinutes,
     this.myAverageMinutes,
     this.myMeasuredDecisions = 0,
+    this.myDecided = 0,
+    this.myApproved = 0,
+    this.myRejected = 0,
+    this.mySuspended = 0,
+    this.myApprovalRate = 0,
     this.previousReviewed = 0,
     this.changePercent,
     this.categories = const [],
@@ -32,6 +37,13 @@ class ProductReport {
   /// متوسط وقت مراجعة المشرف نفسه (من فتحه للإعلان لحد قراره) وعدد القرارات اللي اتقاست.
   final double? myAverageMinutes;
   final int myMeasuredDecisions;
+
+  /// قرارات المشرف نفسه في الفترة (آخر قرار له على كل إعلان).
+  final int myDecided;
+  final int myApproved;
+  final int myRejected;
+  final int mySuspended;
+  final double myApprovalRate;
   final int previousReviewed;
 
   /// نسبة التغير عن الفترة السابقة (null لو مفيش فترة سابقة للمقارنة).

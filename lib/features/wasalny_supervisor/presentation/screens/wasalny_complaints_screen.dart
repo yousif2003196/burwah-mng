@@ -674,12 +674,14 @@ class _WasalnyComplaintDetailsScreen extends StatelessWidget {
               ),
               if (currentComplaint.dealCode != null)
                 _DetailRow(
-                  label: l10n.wasalnyComplaintDealCode,
+                  // ده رقم الشكوى نفسها (CMP-x)، مفيش "صفقة" على السيرفر.
+                  label: l10n.localeName.startsWith('ar') ? 'رقم الشكوى' : 'Complaint no.',
                   value: currentComplaint.dealCode!,
                 ),
               if (currentComplaint.heldAmount != null)
                 _DetailRow(
-                  label: l10n.wasalnyComplaintAmount,
+                  // سعر الإعلان المشتكى عليه، مفيش مبلغ محتجز.
+                  label: l10n.localeName.startsWith('ar') ? 'سعر الإعلان' : 'Ad price',
                   value: currentComplaint.heldAmount!,
                 ),
               _DetailRow(
@@ -824,7 +826,8 @@ class _WasalnyComplaintDetailsScreen extends StatelessWidget {
       SnackBar(
         content: Text(resolved
             ? l10n.wasalnyComplaintResolvedMessage
-            : l10n.wasalnyComplaintResolveFailed),
+            : (context.read<WasalnyComplaintsCubit>().lastError ??
+                l10n.wasalnyComplaintResolveFailed)),
       ),
     );
   }
@@ -859,7 +862,8 @@ class _WasalnyComplaintDetailsScreen extends StatelessWidget {
       SnackBar(
         content: Text(escalated
             ? l10n.wasalnyComplaintEscalatedMessage
-            : l10n.wasalnyComplaintEscalationFailed),
+            : (context.read<WasalnyComplaintsCubit>().lastError ??
+                l10n.wasalnyComplaintEscalationFailed)),
       ),
     );
   }
@@ -1281,16 +1285,15 @@ class _EscalationSummaryCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: _EscalationValueCell(
-                    label: l10n.wasalnyComplaintDealCode,
+                    label: l10n.localeName.startsWith('ar') ? 'رقم الشكوى' : 'Complaint no.',
                     value: complaint.dealCode ?? complaint.id,
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: _EscalationValueCell(
-                    label: l10n.wasalnyComplaintEscalationHeldAmount,
-                    value: complaint.heldAmount ??
-                        l10n.wasalnyComplaintEscalationNoHeldAmount,
+                    label: l10n.localeName.startsWith('ar') ? 'سعر الإعلان' : 'Ad price',
+                    value: complaint.heldAmount ?? '—',
                   ),
                 ),
               ],

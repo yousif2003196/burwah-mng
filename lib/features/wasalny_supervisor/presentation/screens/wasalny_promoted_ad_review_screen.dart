@@ -20,11 +20,10 @@ class WasalnyPromotedAdReviewScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final repository = WasalnyAdsRepositoryImpl(
-      dataSource: WasalnyAdsApiDataSource(
-        apiConsumer: sl<ApiConsumer>(instanceName: 'berwah'),
-      ),
+    final dataSource = WasalnyAdsApiDataSource(
+      apiConsumer: sl<ApiConsumer>(instanceName: 'berwah'),
     );
+    final repository = WasalnyAdsRepositoryImpl(dataSource: dataSource);
     return Scaffold(
       backgroundColor: AppColors.scaffold,
       appBar: AppBar(
@@ -35,6 +34,7 @@ class WasalnyPromotedAdReviewScreen extends StatelessWidget {
         create: (_) => WasalnyAdsCubit(
           getAds: GetWasalnyAdsUseCase(repository: repository),
           updateAdStatus: UpdateWasalnyAdStatusUseCase(repository: repository),
+          loadOne: dataSource.getAd,
         )..loadAds(),
         child: WasalnyAdsReviewScreen(openAdId: adId),
       ),

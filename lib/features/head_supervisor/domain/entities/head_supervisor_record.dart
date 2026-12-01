@@ -98,6 +98,12 @@ class HeadSupervisorRecord {
   }
 
   static String accountForDepartment(String department) {
+    // "قسم المستعمل وخدمة وصلي" لازم يتشيك قبل "خدمات" و"منتجات".
+    if (department.contains('مستعمل') ||
+        department.contains('وصلي') ||
+        department.contains('وصلني')) {
+      return 'wasalny';
+    }
     if (department.contains('خدمات')) return 'services';
     // "إعلانات جديدة" = قسم المنتجات الجديدة (مش المستعمل).
     if (department.contains('منتجات') || department.contains('إعلانات جديدة')) {

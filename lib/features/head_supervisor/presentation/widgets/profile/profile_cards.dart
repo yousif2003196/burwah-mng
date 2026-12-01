@@ -76,8 +76,6 @@ class ProfileCard extends StatelessWidget {
                             fontWeight: FontWeight.bold,
                             color: AppColors.ink)),
                   ),
-                  const SizedBox(width: 4),
-                  MotionIcon(Icons.verified, color: AppColors.infoDark, size: 15),
                 ]),
                 if (profile.roleTitle.isNotEmpty)
                   Text(profile.roleTitle,
@@ -98,8 +96,7 @@ class ProfileCard extends StatelessWidget {
               if (profile.email.isNotEmpty) ...[
                 ProfileInfo(
                     icon: Icons.mail_outline,
-                    text: profile.email,
-                    tag: profileText(context, 'رسمي', 'Official')),
+                    text: profile.email),
                 const SizedBox(height: 8),
               ],
               if (profile.phoneNumber.isNotEmpty) ...[
@@ -151,10 +148,6 @@ class ProfileWalletCard extends StatelessWidget {
             borderRadius: BorderRadius.circular(15)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Row(children: [
-            ProfileTag(
-                text: profileText(context, 'سارية المفعول', 'Active'),
-                icon: Icons.verified_outlined,
-                light: true),
             const Spacer(),
             Flexible(
               flex: 3,
@@ -218,28 +211,13 @@ class ProfileMetricsRow extends StatelessWidget {
   final BossComplianceMetrics metrics;
   const ProfileMetricsRow({super.key, required this.metrics});
 
+  // "مشرف نشط" و"شكاوى مفتوحة" موجودين في الرئيسية، فهنا الرقم الخاص بيك بس.
   @override
-  Widget build(BuildContext context) => Row(children: [
-        Expanded(
-            child: ProfileMetricCard(
-                value: '${metrics.activeSupervisors}/${metrics.managedSupervisors}',
-                label: profileText(context, 'مشرف نشط', 'Active supervisors'),
-                icon: Icons.groups_outlined)),
-        const SizedBox(width: 8),
-        Expanded(
-            child: ProfileMetricCard(
-                value: '${metrics.decisionsLast30Days}',
-                label: profileText(context, 'إجراءاتك آخر 30 يوم', 'Your actions, 30 days'),
-                icon: Icons.task_alt_outlined,
-                valueColor: AppColors.infoDark)),
-        const SizedBox(width: 8),
-        Expanded(
-            child: ProfileMetricCard(
-                value: '${metrics.waitingForDecision}',
-                label: profileText(context, 'شكاوى ونزاعات مفتوحة', 'Open complaints & disputes'),
-                icon: Icons.gavel_outlined,
-                valueColor: metrics.waitingForDecision > 0 ? AppColors.dangerDark : null)),
-      ]);
+  Widget build(BuildContext context) => ProfileMetricCard(
+      value: '${metrics.decisionsLast30Days}',
+      label: profileText(context, 'إجراءاتك آخر 30 يوم', 'Your actions, 30 days'),
+      icon: Icons.task_alt_outlined,
+      valueColor: AppColors.infoDark);
 }
 
 class ProfileAuditCard extends StatelessWidget {

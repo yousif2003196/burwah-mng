@@ -42,9 +42,12 @@ class _HeadSupervisorSupervisorsScreenState
   final _searchController = TextEditingController();
   String _searchQuery = '';
   late String _filter;
-  List<HeadSupervisorRecord> _supervisors =
-      List.of(HeadSupervisorRosterStore.defaultRoster);
+  // الحساب الحقيقي يبدأ فاضي لحد ما السيرفر يرد (مفيش أسماء تجريبية تظهر كأنها حقيقية).
+  List<HeadSupervisorRecord> _supervisors = HeadSupervisorApiDataSource.canUse
+      ? <HeadSupervisorRecord>[]
+      : List.of(HeadSupervisorRosterStore.defaultRoster);
   bool _loading = true;
+  bool _loadFailed = false;
 
   @override
   void initState() {
@@ -70,6 +73,7 @@ class _HeadSupervisorSupervisorsScreenState
             ? List.of(HeadSupervisorRosterStore.defaultRoster)
             : List.of(records);
         _loading = false;
+        _loadFailed = false;
       });
     } catch (error, stackTrace) {
       FlutterError.reportError(FlutterErrorDetails(
@@ -78,8 +82,12 @@ class _HeadSupervisorSupervisorsScreenState
         library: 'head supervisor roster',
       ));
       if (!mounted) return;
-      setState(() => _loading = false);
-      _showNotice('تعذر تحميل قائمة المشرفين. حاول إعادة فتح الصفحة.');
+      setState(() {
+        _loading = false;
+        _loadFailed = true;
+        // لو السيرفر وقع ما نعرضش قائمة قديمة أو تجريبية كأنها الحالية.
+        if (HeadSupervisorApiDataSource.canUse) _supervisors = [];
+      });
     }
   }
 
@@ -103,6 +111,8 @@ class _HeadSupervisorSupervisorsScreenState
     required String title,
     required String details,
   }) async {
+    // الحساب الحقيقي: السيرفر بيسجل الإجراء في سجل المشرف بنفسه.
+    if (HeadSupervisorApiDataSource.canUse) return true;
     try {
       final occurredAt = DateTime.now();
       await HeadSupervisorAuditStore().record(
@@ -487,7 +497,10 @@ class _HeadSupervisorSupervisorsScreenState
           permissionsId,
           accountId:
               HeadSupervisorRecord.accountForDepartment(permissions.department),
-          geographicScope: '${permissions.area}/${permissions.city}',
+          // فاضي = النطاق زي ما هو (السيرفر بيتجاهل الأجزاء الفاضية).
+          geographicScope: permissions.area.isEmpty
+              ? ''
+              : '${permissions.area}/${permissions.city}',
           canReviewAds: permissions.reviewAds,
           canHideAds: permissions.hideAds,
         ),
@@ -624,8 +637,38 @@ class _HeadSupervisorSupervisorsScreenState
     if (_loading) {
       return const Center(child: CircularProgressIndicator());
     }
+    if (_loadFailed && _supervisors.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            MotionIcon(Icons.cloud_off_outlined, size: 36, color: AppColors.textSecondary),
+            const SizedBox(height: 10),
+            Text(
+                headSupervisorText(context,
+                    arabic: 'تعذر تحميل قائمة المشرفين من السيرفر.',
+                    english: 'Could not load supervisors from the server.'),
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.textSecondary)),
+            const SizedBox(height: 12),
+            FilledButton.icon(
+              onPressed: () {
+                setState(() => _loading = true);
+                _loadSupervisors();
+              },
+              icon: const MotionIcon(Icons.refresh, size: 18, color: Colors.white),
+              label: Text(headSupervisorText(context,
+                  arabic: 'إعادة المحاولة', english: 'Retry')),
+            ),
+          ]),
+        ),
+      );
+    }
     final supervisors = _visibleSupervisors;
-    return ListView(
+    return RefreshIndicator(
+      onRefresh: _loadSupervisors,
+      child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
       children: [
         ScrollFx(child: _ScreenHeading(
@@ -716,6 +759,7 @@ class _HeadSupervisorSupervisorsScreenState
           ),
         ScrollFx(child: const _GovernanceNote()),
       ],
+    ),
     );
   }
 }
@@ -992,7 +1036,13 @@ class _SupervisorCard extends StatelessWidget {
                 const SizedBox(width: 7),
                 Expanded(
                   child: Text(
-                      '${supervisor.area} • ${supervisor.city}',
+                      supervisor.area.isEmpty && supervisor.city.isEmpty
+                          ? headSupervisorText(context,
+                              arabic: 'النطاق مش متحدد', english: 'No scope set')
+                          : [supervisor.area, supervisor.city]
+                              .where((part) => part.isNotEmpty)
+                              .toSet()
+                              .join(' • '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1076,33 +1126,14 @@ class _SupervisorCard extends StatelessWidget {
                       fontSize: 12, height: 1.4, color: AppColors.warningDark)),
             ],
             const SizedBox(height: 12),
+            // الضغط على الكارت بيفتح السجل الكامل؛ المراسلة والحذف في قايمة ⋮.
             Row(children: [
-              _ActionButton(
-                  iconOnly: true,
-                  tooltip: supervisor.deletionPending
-                      ? headSupervisorText(context,
-                          arabic: 'طلب الحذف مرفوع',
-                          english: 'Deletion requested')
-                      : headSupervisorText(context,
-                          arabic: 'حذف', english: 'Delete'),
-                  label: '',
-                  icon: Icons.delete_outline,
-                  color: AppColors.dangerLight,
-                  textColor: AppColors.danger,
-                  onTap: onDelete),
-              const SizedBox(width: 6),
               Expanded(
                   child: _ActionButton(
                       label: headSupervisorText(context,
                           arabic: 'الصلاحيات', english: 'Access'),
                       icon: Icons.key_outlined,
                       onTap: onPermissions)),
-              const SizedBox(width: 6),
-              Expanded(
-                  child: _ActionButton(
-                      label: headSupervisorText(context,
-                          arabic: 'السجل', english: 'Record'),
-                      onTap: onFullRecord)),
               const SizedBox(width: 6),
               Expanded(
                   child: _ActionButton(
@@ -1129,7 +1160,14 @@ class _SupervisorCard extends StatelessWidget {
         builder: (context) => SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(18, 8, 18, 24), child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(leading: const MotionIcon(Icons.chat_bubble_outline), title: Text(headSupervisorText(context, arabic: 'مراسلة المشرف', english: 'Message supervisor')), onTap: () { Navigator.pop(context); onComment(); }),
           ListTile(leading: const MotionIcon(Icons.assignment_outlined), title: Text(headSupervisorText(context, arabic: 'عرض السجل الكامل', english: 'View full record')), onTap: () { Navigator.pop(context); onFullRecord(); }),
-          ListTile(leading: const MotionIcon(Icons.admin_panel_settings_outlined), title: Text(headSupervisorText(context, arabic: 'إدارة الصلاحيات', english: 'Manage access')), onTap: () { Navigator.pop(context); onPermissions(); }),
+          ListTile(
+              leading: MotionIcon(Icons.delete_outline, color: AppColors.danger),
+              title: Text(
+                  supervisor.deletionPending
+                      ? headSupervisorText(context, arabic: 'طلب الحذف مرفوع', english: 'Deletion requested')
+                      : headSupervisorText(context, arabic: 'طلب حذف المشرف', english: 'Request deletion'),
+                  style: TextStyle(color: AppColors.danger)),
+              onTap: () { Navigator.pop(context); onDelete(); }),
         ]))),
       );
 }

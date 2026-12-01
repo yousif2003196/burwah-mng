@@ -1,5 +1,7 @@
 /// قيم `actionType` في `requests/{id}/reevaluate`.
 enum ReevaluateActionType {
+  /// القرار سليم: الإعلان يتشال من "كل الطلبات" (يرجع لو اتراجع تاني).
+  uphold('uphold'),
   reassign('reassign'),
   explanation('explanation'),
   warning('warning');

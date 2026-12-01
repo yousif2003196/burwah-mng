@@ -13,7 +13,8 @@ import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervi
 import 'package:barwah_app/features/head_supervisor/presentation/controllers/boss_load_state.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/controllers/boss_overview_cubit.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/boss_formatters.dart';
-import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_complaints_screen.dart';
+import 'package:barwah_app/features/head_supervisor/domain/entities/merchant_complaint.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_complaint_details_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_requests_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_supervisors_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
@@ -198,6 +199,19 @@ class _HeadSupervisorOverviewScreenState
     ));
   }
 
+  /// الشكوى تتفتح بتفاصيلها مباشرة؛ الباقي في "كل الطلبات" (لوحات التصعيد فوق القايمة).
+  Future<void> _openItem(BuildContext context, BossDecisionItem item) async {
+    final source = item.source;
+    if (source is MerchantComplaintSummary) {
+      await Navigator.of(context).push<String>(MaterialPageRoute(
+        builder: (_) => HeadSupervisorComplaintDetailsScreen(summary: source),
+      ));
+      if (mounted) await _api.load();
+      return;
+    }
+    _open(context, const HeadSupervisorRequestsScreen());
+  }
+
   @override
   Widget build(BuildContext context) =>
       BlocBuilder<BossOverviewCubit, BossOverviewState>(
@@ -258,44 +272,8 @@ class _HeadSupervisorOverviewScreenState
                 ScrollFx(child: _PendingWorkPanel(
                   state: api,
                   onRetry: _api.load,
-                  onOpen: (item) => _open(
-                      context,
-                      item.kind == BossDecisionKind.merchantComplaint
-                          ? const HeadSupervisorComplaintsScreen()
-                          : const HeadSupervisorRequestsScreen()),
+                  onOpen: (item) => _openItem(context, item),
                 )),
-                const SizedBox(height: 12),
-                ScrollFx(child: Row(children: [
-                  Expanded(
-                    child: _MetricCard(
-                      icon: Icons.badge_outlined,
-                      title: headSupervisorText(context,
-                          arabic: 'المشرفون النشطون',
-                          english: 'Active supervisors'),
-                      value: '${data.activeSupervisors}',
-                      color: AppColors.info,
-                      background: AppColors.infoLight,
-                      onTap: () => _open(
-                          context,
-                          const HeadSupervisorSupervisorsScreen(
-                              initialFilter: 'active')),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: _MetricCard(
-                      icon: Icons.report_gmailerrorred_outlined,
-                      title: headSupervisorText(context,
-                          arabic: 'الشكاوى المفتوحة',
-                          english: 'Open complaints'),
-                      value: '$openComplaints',
-                      color: AppColors.danger,
-                      background: AppColors.dangerLight,
-                      onTap: () => _open(
-                          context, const HeadSupervisorComplaintsScreen()),
-                    ),
-                  ),
-                ])),
                 const SizedBox(height: 12),
                 ScrollFx(child: _WorkflowChart(
                   days: data.trendDays,
@@ -503,68 +481,6 @@ class _HeroStat extends StatelessWidget {
                       fontSize: 11,
                       color: Colors.white.withValues(alpha: 0.78))),
             ],
-          ),
-        ),
-      );
-}
-
-class _MetricCard extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String value;
-  final Color color;
-  final Color background;
-  final VoidCallback? onTap;
-
-  const _MetricCard({
-    required this.icon,
-    required this.title,
-    required this.value,
-    required this.color,
-    required this.background,
-    this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) => Material(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
-          child: Container(
-            padding: const EdgeInsets.all(13),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: AppColors.cardBorder),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  width: 36,
-                  height: 36,
-                  decoration: BoxDecoration(
-                    color: background,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: MotionIcon(icon, color: color, size: 19),
-                ),
-                const SizedBox(height: 10),
-                CountText(value,
-                    style: TextStyle(
-                        fontSize: 26,
-                        height: 1.1,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.ink)),
-                const SizedBox(height: 2),
-                Text(title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                        fontSize: 12, color: AppColors.textSecondary)),
-              ],
-            ),
           ),
         ),
       );
@@ -800,7 +716,7 @@ class _PendingWorkPanel extends StatelessWidget {
                   headSupervisorText(context,
                       arabic: data.failedSources > 0
                           ? 'لا توجد عناصر معلقة فيما تم تحميله، وتعذر تحميل بعض الأقسام.'
-                          : 'لا توجد تصعيدات أو شكاوى تنتظر قرارك.',
+                          : 'مفيش حاجة مستنية قرارك.',
                       english: data.failedSources > 0
                           ? 'Nothing pending in what loaded; some departments failed to load.'
                           : 'No escalations or complaints are waiting for you.'),
@@ -874,6 +790,12 @@ class _PendingDecisionRow extends StatelessWidget {
             Icons.report_gmailerrorred_outlined,
             'شكوى مفتوحة',
             'Open complaint',
+          ),
+        BossDecisionKind.operation => (
+            AppColors.dangerDark,
+            Icons.assignment_late_outlined,
+            'عملية حرجة',
+            'Critical operation',
           ),
       };
 

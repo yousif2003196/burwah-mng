@@ -50,7 +50,8 @@ class _SummonSupervisorSheetState extends State<_SummonSupervisorSheet> {
 
   late final TextEditingController _message;
   SummonTopic _topic = SummonTopic.immediateClarification;
-  bool _attachCaseDocument = true;
+  // السيرفر مش بيرفق ملفات مع الاستدعاء، فالاختيار اتشال من الشاشة.
+  final bool _attachCaseDocument = false;
   bool _sending = false;
   String? _error;
 
@@ -128,11 +129,11 @@ class _SummonSupervisorSheetState extends State<_SummonSupervisorSheet> {
           child: Column(children: [
             ComplaintSheetHeader(
               title: headSupervisorText(context,
-                  arabic: 'استدعاء المشرف وبدء شات فوري',
-                  english: 'Summon supervisor and start a live chat'),
+                  arabic: 'استدعاء المشرف المسؤول',
+                  english: 'Summon the responsible supervisor'),
               subtitle: headSupervisorText(context,
-                  arabic: 'فتح قناة تواصل إدارية مباشرة وموثقة',
-                  english: 'Open a direct, documented management channel'),
+                  arabic: 'بيوصله إشعار فوري، ويتسجل في سجله وسجل الشكوى',
+                  english: 'They get an instant notification; it is logged on their record and the case'),
               icon: Icons.person_add_alt_1,
               iconBackground: AppColors.surfaceHighlight,
               enabled: !_sending,
@@ -231,23 +232,6 @@ class _SummonSupervisorSheetState extends State<_SummonSupervisorSheet> {
                           borderSide: BorderSide(color: AppColors.cardBorder)),
                     ),
                   ),
-                  CheckboxListTile(
-                    value: _attachCaseDocument,
-                    onChanged: _sending
-                        ? null
-                        : (value) =>
-                            setState(() => _attachCaseDocument = value ?? false),
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    controlAffinity: ListTileControlAffinity.leading,
-                    title: Text(
-                        headSupervisorText(context,
-                            arabic: 'إرفاق مستند القضية: ${details.code}',
-                            english: 'Attach case document: ${details.code}'),
-                        textAlign: TextAlign.right,
-                        style:
-                            TextStyle(fontSize: 9, color: AppColors.infoDark)),
-                  ),
                   const SizedBox(height: 6),
                   ScrollFx(
                     child: Container(
@@ -259,9 +243,9 @@ class _SummonSupervisorSheetState extends State<_SummonSupervisorSheet> {
                       child: Text(
                         headSupervisorText(context,
                             arabic:
-                                'تنبيه رقابي ومصادقة إدارية: كافة الرسائل مسجلة وموثقة في ملف التحقيق الرقابي للمشرف وملف النزاع.',
+                                'الاستدعاء بيتسجل في سجل المشرف وسجل الشكوى ${details.code}. لو محتاج تكلمه، افتح الشات من أيقونة المحادثات فوق.',
                             english:
-                                'All messages are recorded in the supervisor investigation file and the case file.'),
+                                'The summon is logged on the supervisor record and case ${details.code}. To talk to them, open chats from the top bar.'),
                         textAlign: TextAlign.right,
                         style: TextStyle(
                             fontSize: 8,
@@ -275,8 +259,8 @@ class _SummonSupervisorSheetState extends State<_SummonSupervisorSheet> {
             ),
             ComplaintSheetActions(
               confirmLabel: headSupervisorText(context,
-                  arabic: 'بدء المحادثة الفورية مع المشرف الآن',
-                  english: 'Start an immediate conversation with supervisor'),
+                  arabic: 'إرسال الاستدعاء للمشرف',
+                  english: 'Send the summon'),
               confirmIcon: Icons.send,
               busy: _sending,
               onConfirm: _submit,

@@ -122,6 +122,16 @@ class WasalnyAdsApiDataSource implements WasalnyAdsDataSource {
       case WasalnyAdStatus.awaitingApproval:
         throw UnsupportedError('awaitingApproval is not a server state');
     }
+    final ad = await getAd(id);
+    return status == WasalnyAdStatus.hidden
+        ? ad.copyWith(status: WasalnyAdStatus.hidden, decisionNote: reason)
+        : ad;
+  }
+
+  /// إعلان واحد من `SupervisorUsed/{id}` (لما يتفتح من الترويج مثلًا).
+  Future<WasalnyAd> getAd(String id) async {
+    final adId = int.tryParse(id);
+    if (adId == null) throw StateError('Bad ad id: $id');
     final response = await apiConsumer.get<Object>(ApiEndpoints.usedAd(adId));
     final body = response.data;
     final data = body is Map ? body['data'] : null;
@@ -141,9 +151,6 @@ class WasalnyAdsApiDataSource implements WasalnyAdsDataSource {
           if (i is Map && '${i['url'] ?? ''}'.isNotEmpty) '${i['url']}',
       ],
     };
-    final ad = _fromJson(details);
-    return status == WasalnyAdStatus.hidden
-        ? ad.copyWith(status: WasalnyAdStatus.hidden, decisionNote: reason)
-        : ad;
+    return _fromJson(details);
   }
 }

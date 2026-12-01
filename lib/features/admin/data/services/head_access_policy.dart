@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/features/admin/data/datasources/head_account_store.dart';
 import 'package:barwah_app/features/admin/domain/entities/head_account.dart';
 
@@ -15,6 +16,9 @@ class HeadAccessPolicy {
   const HeadAccessPolicy._(this.account);
 
   static Future<HeadAccessPolicy> load() async {
+    // الحساب الحقيقي: السيرفر هو اللي بيحدد المسموح (دور BossOfSupervisor)،
+    // والقيود المحلية دي كانت للوضع التجريبي بس.
+    if (AuthSession.isSignedIn) return const HeadAccessPolicy._(null);
     final email = activeEmail;
     if (email == null) return const HeadAccessPolicy._(null);
     try {

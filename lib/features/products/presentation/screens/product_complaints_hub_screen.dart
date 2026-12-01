@@ -43,7 +43,9 @@ class ProductComplaintsCounts {
       final results = await Future.wait<int>([
         SupportInboxApiDataSource(apiConsumer: api)
             .load()
-            .then((t) => t.where((x) => !x.isClosed).length)
+            .then((t) => t
+                .where((x) => !x.isClosed && isProductsSupportTicket(x))
+                .length)
             .catchError((Object _) => current.value.complaints),
         ProductEscalationStore()
             .refresh()

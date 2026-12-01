@@ -114,6 +114,17 @@ class _ComplaintsViewState extends State<_ComplaintsView> {
                   ),
                 ),
                 const SizedBox(height: 11),
+                // السيرفر بيرجّع كل المفتوح، وآخر 200 مقفولة بس.
+                if (_tab == ComplaintsTab.archive &&
+                    all.where((item) => item.status.isFinal).length >= 200) ...[
+                  Text(
+                      headSupervisorText(context,
+                          arabic: 'الأرشيف بيعرض آخر 200 شكوى مقفولة بس.',
+                          english: 'The archive shows the latest 200 closed complaints only.'),
+                      textAlign: TextAlign.center,
+                      style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
+                  const SizedBox(height: 8),
+                ],
                 ...switch (state) {
                   BossLoading() => const [
                       Padding(

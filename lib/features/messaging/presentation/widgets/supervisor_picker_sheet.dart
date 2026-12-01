@@ -2,11 +2,10 @@ import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
-import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-/// مشرف يقدر رئيس المشرفين يبدأ معاه محادثة.
+/// حد من الإدارة (مشرف، مالية، مدير تنفيذي، أدمن) أقدر أبدأ معاه محادثة.
 class ChatSupervisorOption {
   const ChatSupervisorOption({
     required this.id,
@@ -19,7 +18,7 @@ class ChatSupervisorOption {
   final int id;
   final String name;
 
-  /// الدور في Identity: SupervisorForAd / SupervisorUsed / ...
+  /// الدور في Identity: Admin / BossOfSupervisor / Accountant / SupervisorForAd / ...
   final String role;
   final String code;
   final bool frozen;
@@ -34,18 +33,20 @@ class ChatSupervisorOption {
       );
 
   static String roleLabel(String role, bool arabic) => switch (role) {
+        'Admin' => arabic ? 'الإدارة' : 'Management',
+        'BossOfSupervisor' => arabic ? 'المدير التنفيذي' : 'Executive manager',
+        'Accountant' => arabic ? 'المشرف المالي' : 'Finance supervisor',
         'SupervisorForAd' => arabic ? 'مشرف المنتجات' : 'Products supervisor',
-        'SupervisorUsed' => arabic ? 'مشرف المستعمل (وصلني)' : 'Used goods supervisor',
+        'SupervisorUsed' => arabic ? 'مشرف وصلني' : 'Wasalny supervisor',
         'SupervisorForMerchant' => arabic ? 'مشرف التجار' : 'Merchants supervisor',
         'SupervisorForServices' => arabic ? 'مشرف الخدمات' : 'Services supervisor',
-        'Accountant' => arabic ? 'المالية' : 'Finance',
         _ => arabic ? 'مشرف' : 'Supervisor',
       };
 
   String label(bool arabic) => roleLabel(role, arabic);
 }
 
-/// قايمة المشرفين (من `GET api/BossOfSupervisor/supervisors`) مع بحث وفلتر بالقسم.
+/// قايمة المشرفين والإدارة (من `GET api/Chat/staff`) مع بحث وفلتر بالقسم.
 /// بترجع المشرف اللي اتختار، أو null لو اتقفلت.
 class SupervisorPickerSheet extends StatefulWidget {
   const SupervisorPickerSheet({super.key});
@@ -72,7 +73,7 @@ class _SupervisorPickerSheetState extends State<SupervisorPickerSheet> {
 
   Future<List<ChatSupervisorOption>> _load() async {
     final response = await sl<ApiConsumer>(instanceName: 'berwah')
-        .get<Object>(ApiEndpoints.bossSupervisors);
+        .get<Object>('api/Chat/staff');
     final body = response.data;
     final data = body is Map ? body['data'] : null;
     if (data is! List) throw const FormatException('supervisors must be a list');
@@ -106,7 +107,7 @@ class _SupervisorPickerSheetState extends State<SupervisorPickerSheet> {
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 0, 18, 10),
                 child: Text(
-                  _ar ? 'ابدأ محادثة مع مشرف' : 'Start a chat with a supervisor',
+                  _ar ? 'محادثة جديدة مع' : 'New chat with',
                   style: TextStyle(
                     color: AppColors.ink,
                     fontSize: 16,
@@ -121,8 +122,8 @@ class _SupervisorPickerSheetState extends State<SupervisorPickerSheet> {
                   textInputAction: TextInputAction.search,
                   decoration: InputDecoration(
                     hintText: _ar
-                        ? 'ابحث بالاسم أو الكود أو القسم'
-                        : 'Search by name, code or department',
+                        ? 'ابحث بالاسم أو القسم'
+                        : 'Search by name or department',
                     prefixIcon: const Icon(Icons.search_rounded, size: 20),
                   ),
                 ),
@@ -141,8 +142,8 @@ class _SupervisorPickerSheetState extends State<SupervisorPickerSheet> {
                           mainAxisSize: MainAxisSize.min,
                           children: [
                             Text(_ar
-                                ? 'تعذر تحميل المشرفين'
-                                : 'Could not load supervisors'),
+                                ? 'تعذر تحميل القايمة'
+                                : 'Could not load the list'),
                             const SizedBox(height: 8),
                             OutlinedButton(
                               onPressed: () => setState(() => _future = _load()),
@@ -153,7 +154,11 @@ class _SupervisorPickerSheetState extends State<SupervisorPickerSheet> {
                       );
                     }
                     final all = snapshot.data ?? const <ChatSupervisorOption>[];
-                    final roles = {for (final s in all) s.role}.toList()..sort();
+                    // نفس ترتيب السيرفر: الإدارة، المدير التنفيذي، المالية، وبعدين المشرفين.
+                    final roles = <String>[
+                      for (final s in all)
+                        if (s.role.isNotEmpty) s.role,
+                    ].toSet().toList();
                     final shown = all.where(_matches).toList();
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -175,7 +180,7 @@ class _SupervisorPickerSheetState extends State<SupervisorPickerSheet> {
                           child: shown.isEmpty
                               ? Center(
                                   child: Text(
-                                    _ar ? 'مفيش مشرفين مطابقين' : 'No matching supervisors',
+                                    _ar ? 'مفيش حد مطابق' : 'No one matches',
                                     style: TextStyle(color: AppColors.textSecondary),
                                   ),
                                 )

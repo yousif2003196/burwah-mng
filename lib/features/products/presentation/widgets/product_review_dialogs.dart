@@ -164,7 +164,8 @@ class _SuspensionActionSheetState extends State<_SuspensionActionSheet> {
   late final TextEditingController _noteController;
   late ProductReviewStatus _selectedStatus;
   bool _initializedNote = false;
-  bool _notifyMerchant = true;
+  // الإشعار داخل التطبيق بيوصل دايمًا مع السبب؛ السويتش ده لرسالة SMS زيادة.
+  bool _notifyMerchant = false;
   bool _reasonError = false;
 
   @override
@@ -352,7 +353,9 @@ class _SuspensionActionSheetState extends State<_SuspensionActionSheet> {
                       onChanged: (value) =>
                           setState(() => _notifyMerchant = value),
                       title: Text(
-                        l10n.productSuspendNotifyTitle,
+                        widget.isArabic
+                            ? 'إرسال رسالة SMS للمعلن كمان'
+                            : 'Also send the seller an SMS',
                         style: TextStyle(
                           color: AppColors.ink,
                           fontSize: 11,
@@ -360,7 +363,9 @@ class _SuspensionActionSheetState extends State<_SuspensionActionSheet> {
                         ),
                       ),
                       subtitle: Text(
-                        l10n.productSuspendNotifyHint,
+                        widget.isArabic
+                            ? 'الإشعار داخل التطبيق بالسبب بيوصله في كل الأحوال.'
+                            : 'The in-app notice with the reason is always sent.',
                         style: TextStyle(
                           color: AppColors.textSecondary,
                           fontSize: 9,

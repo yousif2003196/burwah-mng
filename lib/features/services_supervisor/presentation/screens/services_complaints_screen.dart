@@ -12,6 +12,7 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
+import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/core/realtime/realtime_hub.dart';
 import 'package:barwah_app/features/support/data/datasources/support_inbox_api_data_source.dart';
 import 'package:barwah_app/features/messaging/presentation/screens/ad_owner_chat_screen.dart';
@@ -89,10 +90,7 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
     final escalation = _escalationOf(c);
     final now = DateTime.now();
     if (escalation != null) return escalation.isOverdue(now);
-    if (c.status == _ComplaintStatus.closed ||
-        c.status == _ComplaintStatus.waiting) {
-      return false;
-    }
+    if (c.status == _ComplaintStatus.closed) return false;
     final seen = c.createdAt ?? _firstSeen[c.id];
     return seen != null && now.difference(seen) > const Duration(hours: 24);
   }
@@ -133,10 +131,7 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
     try {
       final tickets = await _inbox.load();
       if (!mounted) return;
-      final waiting = {
-        for (final c in _complaints)
-          if (c.status == _ComplaintStatus.waiting) c.id
-      };
+      final l10n = AppLocalizations.of(context)!;
       setState(() {
         _complaints
           ..clear()
@@ -144,7 +139,8 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
                 id: t.id.toString(),
                 status: t.isClosed
                     ? _ComplaintStatus.closed
-                    : (waiting.contains(t.id.toString())
+                    // Open على السيرفر = لسه محدش رد عليها → "في الانتظار".
+                    : (t.status.toLowerCase() == 'open'
                         ? _ComplaintStatus.waiting
                         : _ComplaintStatus.investigating),
                 priority: t.serviceRequestNumber.isEmpty
@@ -155,12 +151,13 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
                 provider: t.providerName.isEmpty ? '—' : t.providerName,
                 service: t.title,
                 description: t.description,
-                location: t.email,
-                price: t.price == null ? '—' : '${t.price!.round()} ج.م',
+                // التذكرة مفيهاش عنوان؛ الخانة دي بتعرض إيميل العميل.
+                location: t.email.isEmpty ? '—' : t.email,
+                price: t.price == null ? '—' : '${t.price!.round()}',
                 clientPhone: t.phoneNumber,
                 providerPhone: '',
                 photoUrls: const [],
-                action: '',
+                action: l10n.servicesComplaintContactParties,
               )..createdAt = t.createdAt));
         _isLoadingActions = false;
       });
@@ -176,11 +173,12 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
   }
 
   Future<bool> _closeAndPersist(
-      _ServiceComplaint complaint, AppLocalizations l10n) async {
+      _ServiceComplaint complaint, AppLocalizations l10n,
+      [String? resolution]) async {
     final ticketId = int.tryParse(complaint.id);
     if (_remote && ticketId != null) {
       try {
-        await _inbox.close(ticketId);
+        await _inbox.close(ticketId, resolution: resolution);
       } on Object catch (error, stackTrace) {
         FlutterError.reportError(FlutterErrorDetails(
           exception: error,
@@ -267,60 +265,8 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
     if (!saved) throw StateError('Could not save complaint actions.');
   }
 
-  List<_ServiceComplaint> _createComplaints() {
-    if (AuthSession.isSignedIn) return <_ServiceComplaint>[];
-    final l10n = AppLocalizations.of(context)!;
-    return [
-      _ServiceComplaint(
-        id: 'CMP-3091',
-        status: _ComplaintStatus.investigating,
-        priority: l10n.servicesComplaintUrgent,
-        age: l10n.servicesComplaintAgeMinutes(45),
-        client: l10n.servicesComplaintClientOne,
-        provider: l10n.servicesComplaintProviderOne,
-        service: l10n.servicesComplaintSubjectOne,
-        description: l10n.servicesComplaintDescriptionOne,
-        location: l10n.servicesComplaintLocationOne,
-        price: l10n.servicesComplaintPriceOne,
-        clientPhone: '+966500003091',
-        providerPhone: '+966500003191',
-        photoUrls: const [],
-        action: l10n.servicesComplaintContactParties,
-      ),
-      _ServiceComplaint(
-        id: 'CMP-3038',
-        status: _ComplaintStatus.waiting,
-        priority: l10n.servicesComplaintPriorityMedium,
-        age: l10n.servicesComplaintAgeHours(2),
-        client: l10n.servicesComplaintClientTwo,
-        provider: l10n.servicesComplaintProviderTwo,
-        service: l10n.servicesComplaintSubjectTwo,
-        description: l10n.servicesComplaintDescriptionTwo,
-        location: l10n.servicesComplaintLocationTwo,
-        price: l10n.servicesComplaintPriceTwo,
-        clientPhone: '+966500003038',
-        providerPhone: '+966500003138',
-        photoUrls: const [],
-        action: l10n.servicesComplaintReassign,
-      ),
-      _ServiceComplaint(
-        id: 'CMP-3012',
-        status: _ComplaintStatus.closed,
-        priority: l10n.servicesComplaintClosed,
-        age: l10n.servicesComplaintClosedToday,
-        client: l10n.servicesComplaintClientThree,
-        provider: l10n.servicesComplaintProviderThree,
-        service: l10n.servicesComplaintSubjectThree,
-        description: l10n.servicesComplaintDescriptionThree,
-        location: l10n.servicesComplaintLocationThree,
-        price: l10n.servicesComplaintPriceThree,
-        clientPhone: '+966500003012',
-        providerPhone: '+966500003112',
-        photoUrls: const [],
-        action: l10n.servicesComplaintShowResolution,
-      ),
-    ];
-  }
+  /// الشكاوى بتيجي من السيرفر بس (Supporter/Inbox).
+  List<_ServiceComplaint> _createComplaints() => <_ServiceComplaint>[];
 
   @override
   Widget build(BuildContext context) {
@@ -420,18 +366,18 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
         Expanded(
           child: _MetricCard(
             icon: Icons.access_time,
-            label: l10n.servicesComplaintResolutionTime,
-            value: '18',
-            detail: l10n.servicesComplaintMinutes,
+            label: l10n.localeName.startsWith('ar') ? 'متأخرة' : 'Overdue',
+            value: '${_complaints.where(_isOverdue).length}',
+            detail: l10n.localeName.startsWith('ar') ? 'أكتر من 24 ساعة' : 'Over 24 hours',
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
           child: _MetricCard(
             icon: Icons.handshake_outlined,
-            label: l10n.servicesComplaintSatisfaction,
-            value: '96.5%',
-            detail: l10n.servicesComplaintApproved,
+            label: l10n.localeName.startsWith('ar') ? 'اتقفلت' : 'Closed',
+            value: '${_complaints.where((complaint) => complaint.status == _ComplaintStatus.closed).length}',
+            detail: l10n.localeName.startsWith('ar') ? 'من آخر 100' : 'Of the last 100',
           ),
         ),
       ],
@@ -601,6 +547,9 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
           onCall: (phone) => _callParty(phone, l10n),
           onChat: (name) => _openPartyChat(complaint, name),
           onResolve: () => _resolveComplaint(complaint, l10n),
+          onCompensate: _remote
+              ? () => _enforceCompensation(complaint, l10n)
+              : null,
         ),
       ),
     );
@@ -614,7 +563,7 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
       await _showDetails(complaint, l10n);
       return;
     }
-    if (complaint.status == _ComplaintStatus.investigating) {
+    if (_remote || complaint.status == _ComplaintStatus.investigating) {
       _openPartiesConversation(complaint, l10n);
       return;
     }
@@ -664,35 +613,116 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
     }
   }
 
-  Future<void> _resolveComplaint(
+  /// إلزام المزود بتعويض: القرار بيقفل الشكوى ويوصل للعميل والمزود.
+  Future<void> _enforceCompensation(
     _ServiceComplaint complaint,
     AppLocalizations l10n,
   ) async {
-    final confirmed = await showDialog<bool>(
+    final ticketId = int.tryParse(complaint.id);
+    if (ticketId == null) return;
+    final isAr = l10n.localeName.startsWith('ar');
+    final controller = TextEditingController();
+    final note = await showDialog<String>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.servicesComplaintInvestigateAndResolve),
-        content: Text(l10n.servicesComplaintActionConfirmation),
+        title: Text(isAr ? 'إلزام المزود بتعويض' : 'Require compensation'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          minLines: 2,
+          maxLines: 4,
+          decoration: InputDecoration(
+            labelText: isAr
+                ? 'التعويض المطلوب (مثلاً: إعادة الشغل مجانًا أو رد 200 ج.م)'
+                : 'Required compensation',
+            border: const OutlineInputBorder(),
+          ),
+        ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
+            onPressed: () => Navigator.pop(dialogContext),
             child: Text(l10n.logoutCancel),
           ),
           FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
+            onPressed: () {
+              final text = controller.text.trim();
+              if (text.length < 5) return;
+              Navigator.pop(dialogContext, text);
+            },
             child: Text(l10n.productConfirmAction),
           ),
         ],
       ),
     );
-    if (confirmed != true || !mounted) return;
+    controller.dispose();
+    if (note == null || !mounted) return;
+    try {
+      await sl<ApiConsumer>(instanceName: 'berwah').post<Object>(
+        ApiEndpoints.serviceEnforceCompensation(ticketId),
+        data: {'supervisorNote': note, 'sendNotification': true},
+      );
+    } on Object catch (error) {
+      debugPrint('Enforce compensation failed: $error');
+      if (mounted) {
+        _showMessage(isAr ? 'تعذر تسجيل قرار التعويض، حاول تاني.' : 'Could not save the decision.');
+      }
+      return;
+    }
+    if (!mounted) return;
+    setState(() => complaint.status = _ComplaintStatus.closed);
+    Navigator.of(context).pop();
+    _showMessage(isAr
+        ? 'اتسجل قرار التعويض ووصل للعميل والمزود.'
+        : 'Compensation decision sent.');
+    unawaited(_loadRemote());
+  }
+
+  Future<void> _resolveComplaint(
+    _ServiceComplaint complaint,
+    AppLocalizations l10n,
+  ) async {
+    // القرار المكتوب بيتحفظ على الشكوى ويوصل للعميل في إشعار.
+    final isAr = l10n.localeName.startsWith('ar');
+    final controller = TextEditingController();
+    final resolution = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(l10n.servicesComplaintInvestigateAndResolve),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          minLines: 2,
+          maxLines: 4,
+          decoration: InputDecoration(
+            labelText: isAr ? 'القرار اللي هيوصل للعميل' : 'Decision sent to the customer',
+            border: const OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(l10n.logoutCancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              final text = controller.text.trim();
+              if (text.length < 5) return;
+              Navigator.pop(dialogContext, text);
+            },
+            child: Text(l10n.productConfirmAction),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (resolution == null || !mounted) return;
     final previousStatus = complaint.status;
     final previousAction = complaint.action;
     setState(() {
       complaint.status = _ComplaintStatus.closed;
       complaint.action = l10n.servicesComplaintShowResolution;
     });
-    final saved = await _closeAndPersist(complaint, l10n);
+    final saved = await _closeAndPersist(complaint, l10n, resolution);
     if (!saved) {
       if (mounted) {
         setState(() {
@@ -925,7 +955,7 @@ class _ServicesComplaintEscalationSheet extends StatelessWidget {
                     ScrollFx(child: _EscalationInfoCard(
                       title: l10n.servicesComplaintPriceLabel,
                       content:
-                          '${complaint.price} ${l10n.servicesCurrency}\n${l10n.servicesRequestLocationLabel}: ${complaint.location}',
+                          '${complaint.price} ${l10n.servicesCurrency}\n${l10n.localeName.startsWith('ar') ? 'البريد' : 'Email'}: ${complaint.location}',
                       icon: Icons.payments_outlined,
                     )),
                     const SizedBox(height: 10),
@@ -1044,6 +1074,7 @@ class _ServiceComplaintDetailsSheet extends StatelessWidget {
   final ValueChanged<String> onCall;
   final ValueChanged<String> onChat;
   final VoidCallback onResolve;
+  final VoidCallback? onCompensate;
 
   const _ServiceComplaintDetailsSheet({
     required this.complaint,
@@ -1052,6 +1083,7 @@ class _ServiceComplaintDetailsSheet extends StatelessWidget {
     required this.onCall,
     required this.onChat,
     required this.onResolve,
+    this.onCompensate,
   });
 
   @override
@@ -1165,7 +1197,7 @@ class _ServiceComplaintDetailsSheet extends StatelessWidget {
                         ),
                         const SizedBox(height: 9),
                         _ComplaintDetailValue(
-                          label: l10n.servicesRequestLocationLabel,
+                          label: l10n.localeName.startsWith('ar') ? 'البريد الإلكتروني' : 'Email',
                           value: complaint.location,
                         ),
                       ],
@@ -1234,6 +1266,20 @@ class _ServiceComplaintDetailsSheet extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 6),
+                        if (onCompensate != null) ...[
+                          SizedBox(
+                            height: 46,
+                            width: double.infinity,
+                            child: OutlinedButton.icon(
+                              onPressed: onCompensate,
+                              icon: const MotionIcon(Icons.gavel_outlined),
+                              label: Text(isArabic
+                                  ? 'إلزام المزود بتعويض'
+                                  : 'Require provider compensation'),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                        ],
                       ],
                       SizedBox(
                         height: 46,
@@ -1418,7 +1464,7 @@ class _ComplaintCard extends StatelessWidget {
     final statusLabel = isClosed
         ? l10n.servicesComplaintClosed
         : isWaiting
-            ? l10n.servicesComplaintWaitingProvider
+            ? (l10n.localeName.startsWith('ar') ? 'جديدة، محدش رد عليها' : 'New, no reply yet')
             : l10n.servicesComplaintUnderReview;
     final statusColor = isClosed
         ? AppColors.success
@@ -1579,15 +1625,12 @@ class _ComplaintCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: _ActionButton(
-                    icon: isWaiting
-                        ? Icons.swap_horiz
-                        : Icons.contact_support_outlined,
+                    icon: Icons.contact_support_outlined,
                     label: complaint.action,
                     onPressed: onAction,
                   ),
                 ),
-                if (!isWaiting &&
-                    (escalation == null || escalation!.canEscalateAgain)) ...[
+                if (escalation == null || escalation!.canEscalateAgain) ...[
                   const SizedBox(width: 7),
                   Expanded(
                     child: _ActionButton(

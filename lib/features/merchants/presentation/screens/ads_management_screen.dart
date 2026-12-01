@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 
@@ -7,7 +9,7 @@ import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/core/realtime/realtime_hub.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
-import 'package:barwah_app/core/widgets/scroll_fx.dart';
+import 'package:barwah_app/features/merchants/presentation/screens/merchant_server_escalations_screen.dart';
 
 // منتجات التجار الحقيقية من السيرفر: المنتج الجديد أو المتعدّل بيفضل مخفي عن العملاء
 // لحد ما مشرف التجار يقبله. القرارات: قبول، رفض بسبب، تعليق بسبب، وإعادة مراجعة القرار.
@@ -109,7 +111,8 @@ class MerchantProductItem {
         merchantName: _s(json['merchantName']) ?? '—',
         status: _s(json['reviewStatus']) ?? 'pending',
         reason: _s(json['reviewReason']),
-        visible: json['visible'] == true,
+        // لو السيرفر مبعتش الحقل نعتبره ظاهر (منخفيش منتجات مقبولة بالغلط).
+        visible: json['visible'] != false,
         submittedAt: _date(json['submittedAt']),
         reviewedAt: _date(json['reviewedAt']),
       );
@@ -176,7 +179,9 @@ abstract class MerchantProductsApi {
   }
 }
 
-({String label, Color fg, Color bg, IconData icon}) _statusLook(String status) => switch (status) {
+({String label, Color fg, Color bg, IconData icon}) _statusLook(String status, {bool visible = true}) => switch (status) {
+      'approved' when !visible =>
+        (label: 'مقبول • مخفي', fg: AppColors.textSecondary, bg: AppColors.surfaceHighlight, icon: Icons.visibility_off_outlined),
       'approved' => (label: 'ظاهر للعملاء', fg: AppColors.successDark, bg: AppColors.successLight, icon: Icons.check_circle_outline),
       'rejected' => (label: 'مرفوض', fg: AppColors.dangerDark, bg: AppColors.dangerLight, icon: Icons.cancel_outlined),
       'suspended' => (label: 'معلّق', fg: AppColors.warningDark, bg: AppColors.warningLight, icon: Icons.pause_circle_outline),
@@ -296,10 +301,19 @@ Future<bool> runProductDecision(BuildContext context, int id, String name, Strin
 
 /// تبويب "المنتجات" عند مشرف التجار (أو منتجات تاجر واحد لو [merchantId] متحدد).
 class AdsManagementScreen extends StatefulWidget {
-  const AdsManagementScreen({super.key, this.merchantId, this.merchantName});
+  const AdsManagementScreen({
+    super.key,
+    this.merchantId,
+    this.merchantName,
+    this.initialStatus,
+  });
 
   final int? merchantId;
   final String? merchantName;
+
+  /// تبويب البداية (all | pending | approved | hidden | suspended | rejected)،
+  /// مثلًا لما المشرف يضغط على رقم "قيد المراجعة" في صفحة التاجر.
+  final String? initialStatus;
 
   @override
   State<AdsManagementScreen> createState() => _AdsManagementScreenState();
@@ -310,67 +324,122 @@ class _AdsManagementScreenState extends State<AdsManagementScreen> {
   static const _tabs = [
     ('pending', 'قيد المراجعة'),
     ('approved', 'ظاهرة'),
+    ('hidden', 'مخفية'),
     ('suspended', 'معلّقة'),
     ('rejected', 'مرفوضة'),
   ];
 
-  late String _status = widget.merchantId != null ? 'all' : 'pending';
+  late String _status = widget.initialStatus ??
+      (widget.merchantId != null ? 'all' : 'pending');
   final _search = TextEditingController();
+  final _scroll = ScrollController();
   List<MerchantProductItem> _items = [];
   int _total = 0;
   int _page = 0;
   ProductCounts _counts = (pending: 0, approved: 0, rejected: 0, suspended: 0);
+
+  /// عدد المنتجات المقبولة المخفية (بيتعرف بعد ما تبويب "مخفية" يتحمّل).
+  int? _hiddenCount;
   bool _loading = false;
   bool _loadingMore = false;
   String? _error;
   final Set<int> _busy = {};
 
+  /// رقم آخر طلب تحميل: أي رد أقدم منه (تبويب أو بحث اتغير) بيتجاهل.
+  int _requestId = 0;
+  Timer? _searchDebounce;
+
   bool get _single => widget.merchantId != null;
+
+  /// "مخفية" مش حالة على السيرفر: هي منتجات مقبولة بس مش ظاهرة للعملاء
+  /// (التاجر مخفيها أو المشرف أخفاها)، فبنجيب المقبول كله ونفلتره هنا.
+  bool get _hiddenTab => _status == 'hidden';
 
   @override
   void initState() {
     super.initState();
+    _scroll.addListener(_onScroll);
     _reload();
   }
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
+    _scroll.dispose();
     _search.dispose();
     super.dispose();
   }
 
+  void _onScroll() {
+    final p = _scroll.position;
+    if (p.pixels > p.maxScrollExtent - 300) _loadMore();
+  }
+
+  Future<({List<MerchantProductItem> items, int total, ProductCounts counts})> _fetchHidden() async {
+    const pageSize = 100;
+    final hidden = <MerchantProductItem>[];
+    ProductCounts counts = (pending: 0, approved: 0, rejected: 0, suspended: 0);
+    for (var page = 1; page <= 20; page++) {
+      final r = await MerchantProductsApi.list(
+        status: 'approved',
+        search: _search.text,
+        merchantId: widget.merchantId,
+        page: page,
+        pageSize: pageSize,
+      );
+      counts = r.counts;
+      hidden.addAll(r.items.where((p) => !p.visible));
+      if (r.items.length < pageSize || page * pageSize >= r.total) break;
+    }
+    return (items: hidden, total: hidden.length, counts: counts);
+  }
+
   /// [silent] = سحب للتحديث: لوجو السحب كفاية، من غير سبينر تاني جوه القائمة.
   Future<void> _reload({bool silent = false}) async {
+    _searchDebounce?.cancel();
+    final request = ++_requestId;
     setState(() {
       _loading = !silent;
+      _loadingMore = false;
       _error = null;
     });
     try {
-      final r = await MerchantProductsApi.list(
-        status: _status,
-        search: _search.text,
-        merchantId: widget.merchantId,
-        pageSize: _pageSize,
-      );
-      if (!mounted) return;
+      final r = _hiddenTab
+          ? await _fetchHidden()
+          : await MerchantProductsApi.list(
+              status: _status,
+              search: _search.text,
+              merchantId: widget.merchantId,
+              pageSize: _pageSize,
+            );
+      if (!mounted || request != _requestId) return;
       setState(() {
         _items = r.items;
         _total = r.total;
         _counts = r.counts;
+        if (_hiddenTab) _hiddenCount = r.items.length;
         _page = 1;
         _loading = false;
       });
     } on Object catch (error) {
-      if (!mounted) return;
+      if (!mounted || request != _requestId) return;
+      final message = _serverMessage(error, 'تعذر تحميل المنتجات. اسحب للتحديث.');
       setState(() {
         _loading = false;
-        _error = _serverMessage(error, 'تعذر تحميل المنتجات. اسحب للتحديث.');
+        _error = message;
       });
+      // القائمة القديمة لسه ظاهرة، فنعرّف المشرف إن التحديث فشل.
+      if (_items.isNotEmpty) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(SnackBar(content: Text(message), behavior: SnackBarBehavior.floating));
+      }
     }
   }
 
   Future<void> _loadMore() async {
-    if (_loading || _loadingMore || _items.length >= _total) return;
+    if (_hiddenTab || _loading || _loadingMore || _items.length >= _total) return;
+    final request = _requestId;
     setState(() => _loadingMore = true);
     try {
       final r = await MerchantProductsApi.list(
@@ -380,15 +449,16 @@ class _AdsManagementScreenState extends State<AdsManagementScreen> {
         page: _page + 1,
         pageSize: _pageSize,
       );
-      if (!mounted) return;
+      if (!mounted || request != _requestId) return;
       setState(() {
         _items = [..._items, ...r.items];
         _page++;
-        _total = r.total;
+        // صفحة فاضية = مفيش أكتر، حتى لو الإجمالي بيقول غير كده (منعًا للف على الفاضي).
+        _total = r.items.isEmpty ? _items.length : r.total;
         _loadingMore = false;
       });
     } on Object {
-      if (mounted) setState(() => _loadingMore = false);
+      if (mounted && request == _requestId) setState(() => _loadingMore = false);
     }
   }
 
@@ -397,7 +467,9 @@ class _AdsManagementScreenState extends State<AdsManagementScreen> {
     setState(() {
       _status = status;
       _items = [];
+      _total = 0;
     });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
     _reload();
   }
 
@@ -406,36 +478,38 @@ class _AdsManagementScreenState extends State<AdsManagementScreen> {
     final done = await runProductDecision(context, item.id, item.name, decision, status: item.status);
     if (!mounted) return;
     setState(() => _busy.remove(item.id));
-    if (done) await _reload();
+    if (done) await _reload(silent: true);
   }
 
   Future<void> _open(MerchantProductItem item) async {
     final changed = await Navigator.of(context).push<bool>(
       MaterialPageRoute(builder: (_) => MerchantProductDetailsScreen(id: item.id, initial: item)),
     );
-    if (changed == true && mounted) await _reload();
+    if (changed == true && mounted) await _reload(silent: true);
   }
 
   int _countOf(String status) => switch (status) {
         'pending' => _counts.pending,
         'approved' => _counts.approved,
+        'hidden' => _hiddenCount ?? 0,
         'suspended' => _counts.suspended,
         'rejected' => _counts.rejected,
         _ => _counts.pending + _counts.approved + _counts.suspended + _counts.rejected,
       };
 
-  @override
-  Widget build(BuildContext context) {
-    final tabs = [if (_single) ('all', 'الكل'), ..._tabs];
-    final body = Column(
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-          child: TextField(
+  Widget _header(List<(String, String)> tabs) => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
             controller: _search,
             textInputAction: TextInputAction.search,
             onSubmitted: (_) => _reload(),
-            onChanged: (_) => setState(() {}),
+            onChanged: (_) {
+              setState(() {});
+              // بحث تلقائي بعد ما المشرف يوقف كتابة.
+              _searchDebounce?.cancel();
+              _searchDebounce = Timer(const Duration(milliseconds: 450), _reload);
+            },
             decoration: InputDecoration(
               isDense: true,
               hintText: _single ? 'ابحث باسم المنتج' : 'ابحث باسم المنتج أو المتجر',
@@ -457,83 +531,104 @@ class _AdsManagementScreenState extends State<AdsManagementScreen> {
                   borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: AppColors.cardBorder)),
             ),
           ),
-        ),
-        SizedBox(
-          height: 50,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
-            children: [
-              for (final t in tabs) ...[
-                _FilterChip(
-                  label: t.$2,
-                  count: _countOf(t.$1),
-                  selected: _status == t.$1,
-                  alert: t.$1 == 'pending',
-                  onTap: () => _select(t.$1),
-                ),
-                const SizedBox(width: 6),
-              ],
-            ],
-          ),
-        ),
-        Expanded(
-          child: BrandRefreshIndicator(
-            onRefresh: () => _reload(silent: true),
-            child: NotificationListener<ScrollNotification>(
-              onNotification: (n) {
-                if (n.metrics.pixels > n.metrics.maxScrollExtent - 300) _loadMore();
-                return false;
-              },
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(16, 8, 16, _single ? 24 : 120),
-                children: [
-                  if (_status == 'pending' && _items.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: Text(
-                        'المنتجات دي مش ظاهرة للعملاء لحد ما تقبلها. الأقدم الأول.',
-                        style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
-                      ),
-                    ),
-                  if (_loading && _items.isEmpty)
-                    const Padding(
-                      padding: EdgeInsets.only(top: 80),
-                      child: Center(child: CircularProgressIndicator()),
-                    )
-                  else if (_error != null && _items.isEmpty)
-                    _Empty(icon: Icons.cloud_off_outlined, text: _error!)
-                  else if (_items.isEmpty)
-                    _Empty(
-                      icon: _status == 'pending' ? Icons.task_alt_rounded : Icons.inventory_2_outlined,
-                      text: _status == 'pending' ? 'مفيش منتجات مستنية مراجعة دلوقتي' : 'مفيش منتجات هنا',
-                    )
-                  else ...[
-                    for (final item in _items) ...[
-                      ScrollFx(
-                        child: _ProductCard(
-                          item: item,
-                          showMerchant: !_single,
-                          busy: _busy.contains(item.id),
-                          onOpen: () => _open(item),
-                          onDecide: (d) => _decide(item, d),
-                        ),
-                      ),
-                      const SizedBox(height: 10),
-                    ],
-                    if (_items.length < _total)
-                      const Padding(
-                        padding: EdgeInsets.all(12),
-                        child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
-                      ),
-                  ],
+          SizedBox(
+            height: 46,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.only(top: 10, bottom: 4),
+              children: [
+                for (final t in tabs) ...[
+                  _FilterChip(
+                    label: t.$2,
+                    count: _countOf(t.$1),
+                    selected: _status == t.$1,
+                    alert: t.$1 == 'pending',
+                    onTap: () => _select(t.$1),
+                  ),
+                  const SizedBox(width: 6),
                 ],
-              ),
+              ],
             ),
           ),
-        ),
-      ],
+          const SizedBox(height: 8),
+          if (_status == 'pending' && _items.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                'المنتجات دي مش ظاهرة للعملاء لحد ما تقبلها. الأقدم الأول.',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              ),
+            ),
+          if (_hiddenTab && _items.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Text(
+                'منتجات مقبولة بس مش ظاهرة للعملاء حاليًا (التاجر مخفيها أو المتجر واقف).',
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              ),
+            ),
+        ],
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final tabs = [if (_single) ('all', 'الكل'), ..._tabs];
+    final hasMore = !_hiddenTab && _items.length < _total;
+
+    // الصفحة كلها قائمة واحدة (البحث والفلاتر أول عنصر فيها): السحب للتحديث
+    // بيشتغل من أي مكان، والكروت بتتبني على حسب ما تظهر بس (من غير تقطيع).
+    final Widget emptyOrLoading;
+    if (_loading && _items.isEmpty) {
+      emptyOrLoading = const Padding(
+        padding: EdgeInsets.only(top: 80),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    } else if (_error != null && _items.isEmpty) {
+      emptyOrLoading = _Empty(icon: Icons.cloud_off_outlined, text: _error!);
+    } else {
+      emptyOrLoading = _Empty(
+        icon: _status == 'pending' ? Icons.task_alt_rounded : Icons.inventory_2_outlined,
+        text: switch (_status) {
+          'pending' => 'مفيش منتجات مستنية مراجعة دلوقتي',
+          'hidden' => 'مفيش منتجات مخفية',
+          _ => 'مفيش منتجات هنا',
+        },
+      );
+    }
+    final showList = _items.isNotEmpty;
+    final itemCount = 1 + (showList ? _items.length + (hasMore ? 1 : 0) : 1);
+
+    final body = BrandRefreshIndicator(
+      onRefresh: () => _reload(silent: true),
+      child: ListView.builder(
+        controller: _scroll,
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: EdgeInsets.fromLTRB(16, 12, 16, _single ? 24 : 120),
+        itemCount: itemCount,
+        itemBuilder: (context, index) {
+          if (index == 0) return _header(tabs);
+          if (!showList) return emptyOrLoading;
+          final i = index - 1;
+          if (i >= _items.length) {
+            return const Padding(
+              padding: EdgeInsets.all(12),
+              child: Center(child: CircularProgressIndicator(strokeWidth: 2)),
+            );
+          }
+          final item = _items[i];
+          return Padding(
+            key: ValueKey(item.id),
+            padding: const EdgeInsets.only(bottom: 10),
+            child: _ProductCard(
+              item: item,
+              showMerchant: !_single,
+              busy: _busy.contains(item.id),
+              onOpen: () => _open(item),
+              onDecide: (d) => _decide(item, d),
+            ),
+          );
+        },
+      ),
     );
     return Scaffold(
       backgroundColor: AppColors.scaffold,
@@ -625,13 +720,16 @@ class _Empty extends StatelessWidget {
 }
 
 class _StatusPill extends StatelessWidget {
-  const _StatusPill(this.status);
+  const _StatusPill(this.status, {this.visible = true});
 
   final String status;
 
+  /// منتج مقبول بس التاجر مخفيه أو المتجر واقف: مش ظاهر للعملاء فعلًا.
+  final bool visible;
+
   @override
   Widget build(BuildContext context) {
-    final look = _statusLook(status);
+    final look = _statusLook(status, visible: visible);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(color: look.bg, borderRadius: BorderRadius.circular(99)),
@@ -662,7 +760,13 @@ class _Thumb extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: url == null
           ? placeholder
-          : Image.network(url!, fit: BoxFit.cover, errorBuilder: (context, error, stack) => placeholder),
+          : Image.network(
+              url!,
+              fit: BoxFit.cover,
+              // الصورة بتتفك على مقاس الكارت بس، مش بحجمها الأصلي (أهم سبب للتقطيع).
+              cacheWidth: (72 * MediaQuery.devicePixelRatioOf(context)).round(),
+              errorBuilder: (context, error, stack) => placeholder,
+            ),
     );
   }
 }
@@ -784,7 +888,7 @@ class _ProductCard extends StatelessWidget {
                                   style: TextStyle(color: AppColors.ink, fontSize: 14, fontWeight: FontWeight.bold)),
                             ),
                             const SizedBox(width: 6),
-                            _StatusPill(item.status),
+                            _StatusPill(item.status, visible: item.visible),
                           ],
                         ),
                         const SizedBox(height: 4),
@@ -944,21 +1048,22 @@ class _MerchantProductDetailsScreenState extends State<MerchantProductDetailsScr
             ? Center(
                 child: _error == null
                     ? const CircularProgressIndicator()
-                    : _Empty(icon: Icons.cloud_off_outlined, text: _error!),
+                    : Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          _Empty(icon: Icons.cloud_off_outlined, text: _error!),
+                          const SizedBox(height: 12),
+                          FilledButton(
+                            onPressed: () {
+                              setState(() => _error = null);
+                              _load();
+                            },
+                            child: const Text('إعادة المحاولة'),
+                          ),
+                        ],
+                      ),
               )
             : BrandRefreshIndicator(onRefresh: _load, child: _content(d)),
-        bottomNavigationBar: d == null
-            ? null
-            : SafeArea(
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    border: Border(top: BorderSide(color: AppColors.cardBorder)),
-                  ),
-                  child: _Actions(status: _s(d['reviewStatus']) ?? 'pending', busy: _busy, onDecide: _decide),
-                ),
-              ),
       ),
     );
   }
@@ -966,7 +1071,9 @@ class _MerchantProductDetailsScreenState extends State<MerchantProductDetailsScr
   static String _actionLabel(String action) => switch (action) {
         'approve_product' => 'قبول',
         'reject_product' => 'رفض',
-        'hide_product' => 'تعليق',
+        'suspend_product' => 'تعليق',
+        'hide_product' => 'إخفاء',
+        'show_product' => 'إظهار',
         'reopen_product' => 'إعادة مراجعة',
         _ => action,
       };
@@ -974,6 +1081,14 @@ class _MerchantProductDetailsScreenState extends State<MerchantProductDetailsScr
   Widget _content(Map<String, dynamic> d) {
     final status = _s(d['reviewStatus']) ?? 'pending';
     final image = _image(d['imageUrl']);
+    // صور إضافية لو السيرفر بيبعتها (من غير تكرار الصورة الأساسية).
+    final gallery = <String>[
+      for (final key in const ['images', 'imageUrls'])
+        if (d[key] is List)
+          for (final raw in d[key] as List)
+            if (_image(raw is Map ? (raw['url'] ?? raw['imageUrl']) : raw) case final url?)
+              if (url != image) url,
+    ].toSet().toList();
     final price = _d(d['price']);
     final original = d['originalPrice'] == null ? null : _d(d['originalPrice']);
     final merchant = d['merchant'] is Map ? Map<String, dynamic>.from(d['merchant'] as Map) : const <String, dynamic>{};
@@ -1050,6 +1165,43 @@ class _MerchantProductDetailsScreenState extends State<MerchantProductDetailsScr
             ),
           ),
         ),
+        if (gallery.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 64,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: gallery.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, i) => GestureDetector(
+                onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                  builder: (_) => Scaffold(
+                    backgroundColor: Colors.black,
+                    appBar: AppBar(backgroundColor: Colors.black, foregroundColor: Colors.white),
+                    body: Center(
+                        child: InteractiveViewer(maxScale: 5, child: Image.network(gallery[i], fit: BoxFit.contain))),
+                  ),
+                )),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: Image.network(
+                    gallery[i],
+                    width: 64,
+                    height: 64,
+                    fit: BoxFit.cover,
+                    cacheWidth: (64 * MediaQuery.devicePixelRatioOf(context)).round(),
+                    errorBuilder: (context, error, stack) => Container(
+                      width: 64,
+                      height: 64,
+                      color: AppColors.surfaceHighlight,
+                      child: Icon(Icons.broken_image_outlined, color: AppColors.textMuted),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
         const SizedBox(height: 12),
         Row(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1059,7 +1211,7 @@ class _MerchantProductDetailsScreenState extends State<MerchantProductDetailsScr
                   style: TextStyle(color: AppColors.ink, fontSize: 18, fontWeight: FontWeight.w800)),
             ),
             const SizedBox(width: 8),
-            _StatusPill(status),
+            _StatusPill(status, visible: d['visible'] != false),
           ],
         ),
         const SizedBox(height: 6),
@@ -1123,7 +1275,10 @@ class _MerchantProductDetailsScreenState extends State<MerchantProductDetailsScr
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '${_actionLabel('${h['action']}')} — ${'${h['note'] ?? ''}'.replaceFirst(RegExp(r'^#\d+\s*'), '')}',
+                        [
+                          _actionLabel('${h['action']}'),
+                          '${h['note'] ?? ''}'.replaceFirst(RegExp(r'^#\d+\s*'), '').trim(),
+                        ].where((e) => e.isNotEmpty).join(' — '),
                         style: TextStyle(color: AppColors.ink, fontSize: 12),
                       ),
                     ),
@@ -1132,6 +1287,41 @@ class _MerchantProductDetailsScreenState extends State<MerchantProductDetailsScr
                 ),
               ),
           ]),
+        // أزرار القرار في آخر الصفحة (بعد ما المشرف يشوف كل البيانات).
+        const SizedBox(height: 4),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.cardBorder),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('قرارك على المنتج',
+                  style: TextStyle(color: AppColors.ink, fontSize: 14, fontWeight: FontWeight.bold)),
+              const SizedBox(height: 10),
+              _Actions(status: status, busy: _busy, onDecide: _decide),
+              const SizedBox(height: 6),
+              // منتج ممنوع أو خطر على الناس: القرار أكبر من تعليق/رفض، فبيتصعّد.
+              TextButton.icon(
+                onPressed: () => MerchantEscalationSheet.show(
+                  context,
+                  merchantId: merchant['id'] == null ? null : _i(merchant['id']),
+                  merchantName: _s(merchant['storeName']),
+                  productId: widget.id,
+                  initialKind: 'product',
+                  initialTitle: 'منتج P-${widget.id}: ${_s(d['name']) ?? ''}',
+                ),
+                icon: const Icon(Icons.campaign_outlined, size: 18),
+                label: const Text('تصعيد لرئيس المشرفين'),
+                style: TextButton.styleFrom(foregroundColor: AppColors.dangerDark),
+              ),
+            ],
+          ),
+        ),
+        SizedBox(height: MediaQuery.paddingOf(context).bottom),
       ],
     );
   }

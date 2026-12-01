@@ -217,7 +217,8 @@ class ProductReviewApiDataSource implements ProductReviewDataSource {
             data: {
               'notificationMessage':
                   note.isEmpty ? 'تم تعليق إعلانك مؤقتًا من المراجعة.' : note,
-              'sendSmsNotification': false,
+              // السويتش في شيت الإيقاف (كان متجاهَل وبيبعت false دايمًا).
+              'sendSmsNotification': merchantNotificationRequested,
             },
           );
         case ProductReviewStatus.approved:
@@ -260,9 +261,26 @@ class ProductReviewApiDataSource implements ProductReviewDataSource {
       };
 
   static ProductReviewModel _fromJson(
-    Map<String, dynamic> json, {
+    Map<String, dynamic> raw, {
     ProductReviewModel? fallback,
   }) {
+    // رد ad/{id} بيحط المكان والكمية والمواصفات في بلوك full، وبيانات
+    // البائع في بلوك seller؛ بنفردهم جنب حقول الرد عشان تتقري.
+    final full = raw['full'] is Map
+        ? Map<String, dynamic>.from(raw['full'] as Map)
+        : const <String, dynamic>{};
+    final sellerBlock = raw['seller'] is Map
+        ? Map<String, dynamic>.from(raw['seller'] as Map)
+        : const <String, dynamic>{};
+    final json = <String, dynamic>{
+      ...full,
+      ...raw,
+      if (raw['sellerPhone'] == null)
+        'sellerPhone': sellerBlock['phone'] ?? sellerBlock['phoneNumber'],
+    };
+    final extra = full.isEmpty && sellerBlock.isEmpty
+        ? fallback?.extra
+        : _extra(full, sellerBlock);
     final id = '${json['id']}';
     final title = '${json['title'] ?? ''}'.trim();
     final seller = '${json['sellerName'] ?? ''}'.trim();
@@ -311,6 +329,37 @@ class ProductReviewApiDataSource implements ProductReviewDataSource {
         _text(json['subCategoryName']),
       ].whereType<String>().join(' • ').ifEmpty(fallback?.categoryName),
       editRequested: json['editRequested'] == true,
+      extra: extra,
+    );
+  }
+
+  static ProductAdExtra _extra(
+    Map<String, dynamic> full,
+    Map<String, dynamic> seller,
+  ) {
+    double? number(Object? value) =>
+        value is num ? value.toDouble() : double.tryParse('${value ?? ''}');
+    var lat = number(full['latitude']);
+    var lng = number(full['longitude']);
+    if (lat == null || lng == null || (lat == 0 && lng == 0)) {
+      lat = null;
+      lng = null;
+    }
+    final joined = DateTime.tryParse('${seller['joinedAt'] ?? ''}');
+    return ProductAdExtra(
+      governorate: _text(full['governorate']),
+      city: _text(full['city']),
+      latitude: lat,
+      longitude: lng,
+      sellerPhone: _text(seller['phone']) ?? _text(seller['phoneNumber']),
+      sellerGovernorate: _text(seller['governorate']),
+      sellerCity: _text(seller['city']),
+      sellerAddress: _text(seller['address']),
+      sellerImageUrl: _text(seller['imageUrl']),
+      sellerRating: number(seller['rating']),
+      sellerVerified: seller['isVerified'] == true,
+      sellerJoinedAt: joined?.toLocal(),
+      promotionDays: (full['promotionDays'] as num?)?.toInt(),
     );
   }
 

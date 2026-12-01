@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -70,12 +71,16 @@ class WasalnyComplaintsCubit extends Cubit<WasalnyComplaintsState> {
     return _updateComplaint(() => escalateComplaint(id, reason: reason), id);
   }
 
+  /// رسالة السيرفر لآخر إجراء فشل (مثلًا: "الشكوى عند رئيس المشرفين").
+  String? lastError;
+
   Future<bool> _updateComplaint(
     Future<WasalnyComplaint> Function() update,
     String id,
   ) async {
     final current = state;
     if (current is! WasalnyComplaintsLoaded) return false;
+    lastError = null;
     try {
       final updated = await update();
       emit(WasalnyComplaintsLoaded([
@@ -84,7 +89,10 @@ class WasalnyComplaintsCubit extends Cubit<WasalnyComplaintsState> {
       ]));
       return true;
     } catch (error) {
-      emit(WasalnyComplaintsLoadFailure(error));
+      // القائمة تفضل زي ما هي، والشاشة بتعرض سبب الفشل في رسالة.
+      final body = error is DioException ? error.response?.data : null;
+      final message = body is Map ? '${body['message'] ?? ''}'.trim() : '';
+      lastError = message.isEmpty ? null : message;
       return false;
     }
   }

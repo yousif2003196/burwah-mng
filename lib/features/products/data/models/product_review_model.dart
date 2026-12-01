@@ -29,6 +29,7 @@ class ProductReviewModel extends ProductReview {
     super.sellerEmail,
     super.promotionPlan,
     super.editRequested,
+    super.extra,
   });
 
   factory ProductReviewModel.fromEntity(ProductReview entity) {
@@ -60,6 +61,7 @@ class ProductReviewModel extends ProductReview {
       sellerEmail: entity.sellerEmail,
       promotionPlan: entity.promotionPlan,
       editRequested: entity.editRequested,
+      extra: entity.extra,
     );
   }
 
@@ -109,6 +111,7 @@ class ProductReviewModel extends ProductReview {
       sellerEmail: sellerEmail,
       promotionPlan: promotionPlan,
       editRequested: editRequested ?? this.editRequested,
+      extra: extra,
     );
   }
 }

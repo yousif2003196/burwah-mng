@@ -4,7 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 
+import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/core/auth/review_timer.dart';
+import 'package:barwah_app/core/di/injection_container.dart';
+import 'package:barwah_app/core/network/api_consumer.dart';
+import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/widgets/motion.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
@@ -32,6 +36,38 @@ class _WasalnyAdsReviewScreenState extends State<WasalnyAdsReviewScreen> {
   _WasalnyAdsFilter _filter = _WasalnyAdsFilter.all;
   bool _showArchive = false;
   bool _openedFocus = false;
+
+  /// المعتمد النهارده فعلًا (من سجل القرارات: SupervisorUsed/reports?period=today).
+  int? _approvedToday;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadApprovedToday();
+  }
+
+  Future<void> _loadApprovedToday() async {
+    if (!AuthSession.isSignedIn) return;
+    try {
+      final response = await sl<ApiConsumer>(instanceName: 'berwah').get<Object>(
+        ApiEndpoints.usedReports,
+        queryParameters: {'period': 'today'},
+      );
+      final body = response.data;
+      final data = body is Map ? body['data'] : null;
+      final approved = data is Map ? (data['approved'] as num?)?.toInt() : null;
+      if (mounted && approved != null) setState(() => _approvedToday = approved);
+    } on Object catch (error) {
+      debugPrint('Wasalny approved-today count unavailable: $error');
+    }
+  }
+
+  Future<void> _refreshAll() async {
+    await Future.wait([
+      context.read<WasalnyAdsCubit>().refresh(),
+      _loadApprovedToday(),
+    ]);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,27 +99,26 @@ class _WasalnyAdsReviewScreenState extends State<WasalnyAdsReviewScreen> {
                 ad.status == WasalnyAdStatus.pending ||
                 ad.status == WasalnyAdStatus.awaitingApproval)
             .length;
-        final approvedCount = state.ads
-            .where((ad) => ad.status == WasalnyAdStatus.approved)
-            .length;
         final visibleAds = _filteredAds(state.ads);
         if (widget.openAdId != null && !_openedFocus) {
           _openedFocus = true;
-          WasalnyAd? focus;
-          for (final candidate in state.ads) {
-            if (candidate.id == widget.openAdId) focus = candidate;
-          }
-          final target = focus;
-          if (target != null) {
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              if (mounted) _openDetails(target, isArabic, l10n);
-            });
-          }
+          final cubit = context.read<WasalnyAdsCubit>();
+          WidgetsBinding.instance.addPostFrameCallback((_) async {
+            final target = await cubit.findAd(widget.openAdId!);
+            if (!mounted) return;
+            if (target != null) {
+              _openDetails(target, isArabic, l10n);
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: Text(isArabic ? 'تعذر فتح الإعلان' : 'Could not open the ad'),
+              ));
+            }
+          });
         }
         return Directionality(
           textDirection: isArabic ? ui.TextDirection.rtl : ui.TextDirection.ltr,
           child: BrandRefreshIndicator(
-            onRefresh: context.read<WasalnyAdsCubit>().refresh,
+            onRefresh: _refreshAll,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -104,7 +139,7 @@ class _WasalnyAdsReviewScreenState extends State<WasalnyAdsReviewScreen> {
                   Expanded(
                     child: _MetricCard(
                       label: l10n.wasalnyAdsApprovedToday,
-                      count: approvedCount,
+                      count: _approvedToday,
                       icon: Icons.task_alt_rounded,
                       color: AppColors.successDark,
                     ),
@@ -179,9 +214,9 @@ class _WasalnyAdsReviewScreenState extends State<WasalnyAdsReviewScreen> {
                   isArabic: isArabic,
                   l10n: l10n,
                   onApprove: () => _approveAd(ad, l10n),
-                  onHide: () => _askReason(
+                  onRequestEdit: () => _askReason(
                     ad,
-                    WasalnyAdStatus.hidden,
+                    WasalnyAdStatus.editRequested,
                     l10n,
                   ),
                   onReject: () => _askReason(
@@ -194,7 +229,7 @@ class _WasalnyAdsReviewScreenState extends State<WasalnyAdsReviewScreen> {
                     WasalnyAdStatus.suspended,
                     l10n,
                   ),
-                  onRestore: () => _decide(ad, WasalnyAdStatus.pending, l10n),
+                  onRestore: () => _confirmRestore(ad, l10n),
                   onOpen: () => _openDetails(ad, isArabic, l10n),
                 ),
                 const SizedBox(height: 12),
@@ -287,6 +322,39 @@ class _WasalnyAdsReviewScreenState extends State<WasalnyAdsReviewScreen> {
     );
   }
 
+  /// "إعادة للمراجعة" على إعلان منشور بتشيله من النشر، فبنأكد الأول.
+  Future<bool> _confirmRestore(WasalnyAd ad, AppLocalizations l10n) async {
+    final ar = l10n.localeName.startsWith('ar');
+    final published = ad.status == WasalnyAdStatus.approved;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(ar ? 'إعادة الإعلان للمراجعة؟' : 'Return the ad to review?'),
+        content: Text(
+          published
+              ? (ar
+                  ? 'الإعلان منشور دلوقتي، وهيتشال من التطبيق لحد ما يتراجع تاني.'
+                  : 'This ad is live. It will be unpublished until it is reviewed again.')
+              : (ar
+                  ? 'الإعلان هيرجع لقائمة قيد المراجعة.'
+                  : 'The ad goes back to the pending list.'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.productCancelAction),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.productConfirmAction),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return false;
+    return _decide(ad, WasalnyAdStatus.pending, l10n);
+  }
+
   Future<bool> _approveAd(WasalnyAd ad, AppLocalizations l10n) =>
       _decide(ad, WasalnyAdStatus.approved, l10n);
 
@@ -303,6 +371,7 @@ class _WasalnyAdsReviewScreenState extends State<WasalnyAdsReviewScreen> {
           decisionNote: note,
         );
     if (!mounted) return false;
+    if (success) _loadApprovedToday();
     final serverError = cubit.lastError;
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -388,7 +457,8 @@ class _PageHeader extends StatelessWidget {
 
 class _MetricCard extends StatelessWidget {
   final String label;
-  final int count;
+  /// null = لسه بيحمّل أو فشل (بيظهر "—").
+  final int? count;
   final IconData icon;
   final Color color;
 
@@ -412,7 +482,7 @@ class _MetricCard extends StatelessWidget {
           MotionIcon(icon, color: color, size: 19),
           const SizedBox(height: 4),
           Text(
-            count.toString(),
+            count?.toString() ?? '—',
             style: TextStyle(
               color: color,
               fontWeight: FontWeight.bold,
@@ -438,7 +508,7 @@ class _WasalnyAdCard extends StatelessWidget {
   final bool isArabic;
   final AppLocalizations l10n;
   final VoidCallback onApprove;
-  final VoidCallback onHide;
+  final VoidCallback onRequestEdit;
   final VoidCallback onReject;
   final VoidCallback onSuspend;
   final VoidCallback onRestore;
@@ -449,7 +519,7 @@ class _WasalnyAdCard extends StatelessWidget {
     required this.isArabic,
     required this.l10n,
     required this.onApprove,
-    required this.onHide,
+    required this.onRequestEdit,
     required this.onReject,
     required this.onSuspend,
     required this.onRestore,
@@ -611,11 +681,11 @@ class _WasalnyAdCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: _ActionButton(
-                          label: l10n.wasalnyAdsHideAction,
-                          icon: Icons.visibility_off_outlined,
+                          label: l10n.wasalnyAdDetailsRequestEdit,
+                          icon: Icons.edit_note_outlined,
                           background: AppColors.surfaceLight,
                           foreground: AppColors.textSecondary,
-                          onPressed: onHide,
+                          onPressed: onRequestEdit,
                         ),
                       ),
                       const SizedBox(width: 6),

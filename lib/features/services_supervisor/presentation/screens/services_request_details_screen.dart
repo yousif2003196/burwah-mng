@@ -8,12 +8,13 @@ import 'package:barwah_app/features/services_supervisor/data/datasources/service
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/app_snack_bar.dart';
 import 'package:barwah_app/features/services_supervisor/data/datasources/service_provider_catalog.dart';
+import 'package:barwah_app/features/services_supervisor/domain/entities/service_kind.dart';
 import 'package:barwah_app/features/services_supervisor/domain/entities/service_provider.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-enum _ServiceCategory { maintenance, electrical, moving }
+
 
 class ServicesRequestDetailsScreen extends StatefulWidget {
   final String reference;
@@ -43,8 +44,12 @@ class ServicesRequestDetailsScreen extends StatefulWidget {
   /// عند الربط بالسيرفر: مسار "كل البيانات" (الطلب + العميل + مقدّم الخدمة).
   final String? fullDataPath;
 
+  /// الإسناد لمقدم خدمة مسموح بس بعد اعتماد الطلب.
+  final bool canAssign;
+
   const ServicesRequestDetailsScreen({
     this.fullDataPath,
+    this.canAssign = true,
     super.key,
     required this.reference,
     required this.service,
@@ -75,17 +80,16 @@ class ServicesRequestDetailsScreen extends StatefulWidget {
 class _ServicesRequestDetailsScreenState
     extends State<ServicesRequestDetailsScreen> {
   final _additionalInfoController = TextEditingController();
-  _ServiceCategory? _selectedCategory;
+  ServiceKind? _selectedCategory;
   ServiceProvider? _selectedProvider;
   bool _requiresPhotos = false;
-  bool _isEvening = true;
   List<ServicesCategoryOption> _categoryOptions = const [];
   int? _selectedOptionId;
 
   @override
   void initState() {
     super.initState();
-    _selectedCategory = _ServiceCategory.values.byName(widget.initialCategory);
+    _selectedCategory = serviceKindFromKey(widget.initialCategory);
     _selectedProvider = widget.assignedProvider;
     ReviewTimer.open('service', widget.reference);
     _loadCategoryOptions();
@@ -176,8 +180,10 @@ class _ServicesRequestDetailsScreenState
             ScrollFx(child: _additionalInfoCard(l10n)),
             const SizedBox(height: 14),
             ScrollFx(child: _classificationCard(l10n)),
-            const SizedBox(height: 14),
-            ScrollFx(child: _assignmentCard(l10n, isArabic)),
+            if (widget.canAssign) ...[
+              const SizedBox(height: 14),
+              ScrollFx(child: _assignmentCard(l10n, isArabic)),
+            ],
           ],
         ),
         bottomNavigationBar: SafeArea(
@@ -431,14 +437,12 @@ class _ServicesRequestDetailsScreenState
   }
 
   Widget _assignmentCard(AppLocalizations l10n, bool isArabic) {
+    // المزودين المتاحين المتسجلين في نفس نوع الخدمة (لو النوع "أخرى": كل المتاحين).
+    final kind = _selectedCategory;
     final matchingProviders = serviceProviders.where((provider) {
-      final category = switch (provider.category) {
-        ServiceProviderCategory.maintenance => _ServiceCategory.maintenance,
-        ServiceProviderCategory.electrical => _ServiceCategory.electrical,
-        ServiceProviderCategory.moving => _ServiceCategory.moving,
-        ServiceProviderCategory.plumbing => null,
-      };
-      return category == _selectedCategory && provider.available;
+      if (!provider.available || provider.suspended) return false;
+      if (kind == null || kind == ServiceKind.other) return true;
+      return provider.serviceKinds.contains(kind.name);
     }).toList();
 
     return _DetailCard(
@@ -732,59 +736,17 @@ class _ServicesRequestDetailsScreenState
             const SizedBox(height: 10),
           ],
           if (_categoryOptions.isEmpty)
-          DropdownButtonFormField<_ServiceCategory>(
-            initialValue: _selectedCategory,
-            isExpanded: true,
-            decoration: _fieldDecoration(),
-            items: [
-              DropdownMenuItem(
-                value: _ServiceCategory.maintenance,
-                child: Text(l10n.servicesFilterMaintenance),
-              ),
-              DropdownMenuItem(
-                value: _ServiceCategory.electrical,
-                child: Text(l10n.servicesFilterElectrical),
-              ),
-              DropdownMenuItem(
-                value: _ServiceCategory.moving,
-                child: Text(l10n.servicesFilterMoving),
-              ),
-            ],
-            onChanged: (value) => setState(() => _selectedCategory = value),
-          ),
-          const SizedBox(height: 10),
-          Text(
-            l10n.servicesExecutionPeriod,
-            style: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 11,
+            Text(
+              l10n.localeName.startsWith('ar')
+                  ? 'مفيش تصنيفات بديلة للطلب ده من السيرفر.'
+                  : 'No other classifications for this request.',
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
             ),
-          ),
-          const SizedBox(height: 6),
-          Row(
-            children: [
-              Expanded(
-                child: _PeriodButton(
-                  selected: !_isEvening,
-                  label: l10n.servicesDayPeriod,
-                  onTap: () => setState(() => _isEvening = false),
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _PeriodButton(
-                  selected: _isEvening,
-                  label: l10n.servicesEveningPeriod,
-                  onTap: () => setState(() => _isEvening = true),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 9),
+          const SizedBox(height: 10),
           SizedBox(
             height: 42,
             child: FilledButton.icon(
-              onPressed: _saveClassification,
+              onPressed: _categoryOptions.isEmpty ? null : _saveClassification,
               icon: const MotionIcon(Icons.sync, size: 17),
               label: Text(l10n.servicesSaveClassification),
               style: FilledButton.styleFrom(
@@ -830,7 +792,10 @@ class _ServicesRequestDetailsScreenState
     }
     final send = widget.onRequestInfo;
     if (send != null) {
-      final sent = await send(message);
+      // خانة "صور إضافية" بتتبعت مع الرسالة للعميل.
+      final sent = await send(_requiresPhotos
+          ? '$message\n(مطلوب صور إضافية للطلب)'
+          : message);
       if (!mounted) return;
       if (!sent) {
         AppSnackBar.showError(context, 'تعذر إرسال طلب التوضيح، حاول مرة أخرى.');
@@ -854,8 +819,6 @@ class _ServicesRequestDetailsScreenState
       AppSnackBar.showSuccess(context, l10n.servicesClassificationSaved);
       return;
     }
-    if (_selectedCategory == null) return;
-    AppSnackBar.showSuccess(context, l10n.servicesClassificationSaved);
   }
 
   Future<void> _confirmRequest() async {
@@ -1022,40 +985,3 @@ class _CostBreakdown extends StatelessWidget {
   }
 }
 
-class _PeriodButton extends StatelessWidget {
-  final bool selected;
-  final String label;
-  final VoidCallback onTap;
-
-  const _PeriodButton({
-    required this.selected,
-    required this.label,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      height: 42,
-      child: FilledButton.icon(
-        onPressed: onTap,
-        icon: MotionIcon(
-          selected ? Icons.nightlight_outlined : Icons.wb_sunny_outlined,
-          size: 17,
-        ),
-        label: Text(
-          label,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(fontSize: 10),
-        ),
-        style: FilledButton.styleFrom(
-          backgroundColor:
-              selected ? AppColors.primaryDark : AppColors.surfaceLight,
-          foregroundColor: selected ? Colors.white : AppColors.textSecondary,
-          padding: const EdgeInsets.symmetric(horizontal: 7),
-        ),
-      ),
-    );
-  }
-}

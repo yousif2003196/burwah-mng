@@ -16,7 +16,10 @@ import 'package:barwah_app/features/products/presentation/controllers/product_re
 import 'package:barwah_app/features/products/presentation/screens/product_ads_review_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/product_promotions_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/product_complaints_hub_screen.dart';
-import 'package:barwah_app/features/products/presentation/screens/product_supervisor_notifications_screen.dart';
+import 'package:barwah_app/core/auth/auth_session.dart';
+import 'package:barwah_app/core/realtime/realtime_hub.dart';
+import 'package:barwah_app/features/messaging/presentation/screens/local_event_inbox_screen.dart';
+import 'package:barwah_app/features/messaging/presentation/screens/server_notifications_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/product_supervisor_profile_screen.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 
@@ -52,6 +55,8 @@ class _ProductSupervisorTabsShellState
   void initState() {
     super.initState();
     LocalEventStore.revision.addListener(_loadUnreadNotifications);
+    // الحساب الحقيقي: عدّاد إشعارات السيرفر (نفس اللي في قسم التجار).
+    RealtimeHub.instance.unread.addListener(_loadUnreadNotifications);
     _loadUnreadNotifications();
     // عدّاد تبويب الشكاوى (شكاوى مفتوحة + تصعيدات رجعت + بلاغات مزادات بانتظار القرار).
     ProductComplaintsCounts.current.addListener(_onCounts);
@@ -63,6 +68,13 @@ class _ProductSupervisorTabsShellState
   }
 
   Future<void> _loadUnreadNotifications() async {
+    if (AuthSession.isSignedIn) {
+      final unread = RealtimeHub.instance.unread.value;
+      if (mounted && unread != _unreadNotifications) {
+        setState(() => _unreadNotifications = unread);
+      }
+      return;
+    }
     try {
       final events = await LocalEventStore().getEvents('products');
       if (mounted) {
@@ -81,6 +93,7 @@ class _ProductSupervisorTabsShellState
   @override
   void dispose() {
     LocalEventStore.revision.removeListener(_loadUnreadNotifications);
+    RealtimeHub.instance.unread.removeListener(_loadUnreadNotifications);
     ProductComplaintsCounts.current.removeListener(_onCounts);
     _pageController.dispose();
     super.dispose();
@@ -106,6 +119,14 @@ class _ProductSupervisorTabsShellState
       curve: Curves.easeInOutCubic,
     );
   }
+
+  /// الحساب الحقيقي: الشاشة المشتركة لإشعارات السيرفر؛ المحلية للوضع التجريبي بس.
+  Widget _noticesScreen(AppLocalizations l10n) => AuthSession.isSignedIn
+      ? ServerNotificationsScreen(title: l10n.productNotificationsTitle)
+      : LocalEventInboxScreen(
+          recipient: 'products',
+          title: l10n.productNotificationsTitle,
+        );
 
   @override
   Widget build(BuildContext context) {
@@ -175,8 +196,7 @@ class _ProductSupervisorTabsShellState
                           tooltip: l10n.productNotificationsTitle,
                           onPressed: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
-                              builder: (_) =>
-                                  const ProductSupervisorNotificationsScreen(),
+                              builder: (_) => _noticesScreen(l10n),
                             ),
                           ),
                           icon: Stack(
@@ -200,7 +220,9 @@ class _ProductSupervisorTabsShellState
                                     ),
                                     alignment: Alignment.center,
                                     child: CountText(
-                                      '$_unreadNotifications',
+                                      _unreadNotifications > 99
+                                          ? '99+'
+                                          : '$_unreadNotifications',
                                       style: const TextStyle(
                                         color: Colors.white,
                                         fontSize: 9,
@@ -276,7 +298,7 @@ class _ProductSupervisorTabsShellState
           controller: _pageController,
           onOpen: () => showSidePanel<void>(
             context,
-            (_) => const ProductSupervisorNotificationsScreen(),
+            (_) => _noticesScreen(l10n),
           ),
           child: PageView(
           controller: _pageController,

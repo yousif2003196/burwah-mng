@@ -54,9 +54,10 @@ class _ProductAdsReviewScreenState extends State<ProductAdsReviewScreen> {
                   MotionIcon(Icons.error_outline, color: AppColors.danger),
                   const SizedBox(height: 8),
                   Text(
-                    state.failure == ProductReviewFailure.loading
-                        ? l10n.productReviewLoadError
-                        : l10n.productReviewUpdateError,
+                    state.message ??
+                        (state.failure == ProductReviewFailure.loading
+                            ? l10n.productReviewLoadError
+                            : l10n.productReviewUpdateError),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 12),
@@ -73,6 +74,8 @@ class _ProductAdsReviewScreenState extends State<ProductAdsReviewScreen> {
         if (state is! ProductReviewLoaded) {
           return const SizedBox.shrink();
         }
+        // اللي ظاهر فعلًا بعد البحث والتصنيف والتبويب: منه العداد والترقيم.
+        final shown = state.visibleReviews.where(_isShown).toList();
 
         return BrandRefreshIndicator(
           onRefresh: () => context.read<ProductReviewCubit>().refresh(),
@@ -123,20 +126,14 @@ class _ProductAdsReviewScreenState extends State<ProductAdsReviewScreen> {
                   ),
                 ),
                 _countBadge(
-                  state.reviews
-                      .where((review) =>
-                          !review.isPromoted &&
-                          (review.status != ProductReviewStatus.pending) ==
-                          _showArchive)
-                      .length
-                      .toString(),
+                  '${shown.length}',
                   AppColors.infoBorder,
                   AppColors.ink,
                 ),
               ],
             )),
             const SizedBox(height: 10),
-            if (!state.visibleReviews.any(_isShown))
+            if (shown.isEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(vertical: 42),
                 child: Text(
@@ -149,11 +146,11 @@ class _ProductAdsReviewScreenState extends State<ProductAdsReviewScreen> {
                   style: TextStyle(color: AppColors.textSecondary),
                 ),
               ),
-            for (final product in state.visibleReviews.where(_isShown))
+            for (var i = 0; i < shown.length; i++)
               _buildProductCard(
                 context,
-                product,
-                state.visibleReviews.indexOf(product) + 1,
+                shown[i],
+                i + 1,
                 isArabic,
                 l10n,
               ),
@@ -246,7 +243,7 @@ class _ProductAdsReviewScreenState extends State<ProductAdsReviewScreen> {
               const SizedBox(width: 8),
               Expanded(
                 child: _summaryMetric(
-                  count: state.pendingCount,
+                  count: state.pendingTotal ?? state.pendingCount,
                   label: l10n.productPendingAdsCount,
                   icon: Icons.pending_actions_outlined,
                 ),
@@ -371,7 +368,6 @@ class _ProductAdsReviewScreenState extends State<ProductAdsReviewScreen> {
         label: l10n.productStatusSuspended,
         status: ProductReviewStatus.suspended,
       ),
-      (label: l10n.productStatusHidden, status: ProductReviewStatus.hidden),
     ];
     int count(ProductReviewStatus? status) => state.visibleReviews
         .where((review) =>
@@ -420,10 +416,13 @@ class _ProductAdsReviewScreenState extends State<ProductAdsReviewScreen> {
     AppLocalizations l10n,
   ) {
     if (state.categories.isNotEmpty) {
+      // التصنيفات اللي فيها إعلانات في التبويب الحالي بس (والمختار يفضل ظاهر).
       final options = <({String label, int? id})>[
         (label: l10n.productCategoryAll, id: null),
         for (final category in state.categories)
-          (label: category.name, id: category.id),
+          if (category.id == state.categoryIdFilter ||
+              _pendingCategoryIdCount(state, category.id) > 0)
+            (label: category.name, id: category.id),
       ];
       return SingleChildScrollView(
         scrollDirection: Axis.horizontal,
@@ -784,7 +783,9 @@ class _ProductAdsReviewScreenState extends State<ProductAdsReviewScreen> {
             LayoutBuilder(
               builder: (context, constraints) {
                 const spacing = 7.0;
-                final buttonWidth = (constraints.maxWidth - spacing) / 2;
+                // قبول / إيقاف / رفض في صف واحد. "إخفاء" اتشال لأن السيرفر
+                // معندوش حالة مخفي: hide/{id} بيوقف الإعلان (Suspended).
+                final buttonWidth = (constraints.maxWidth - spacing * 2) / 3;
                 return Wrap(
                   spacing: spacing,
                   runSpacing: 7,
@@ -800,21 +801,6 @@ class _ProductAdsReviewScreenState extends State<ProductAdsReviewScreen> {
                           context,
                           product,
                           ProductReviewStatus.approved,
-                          l10n,
-                        ),
-                      ),
-                    ),
-                    SizedBox(
-                      width: buttonWidth,
-                      child: _actionButton(
-                        label: l10n.productHideAction,
-                        icon: Icons.visibility_off_outlined,
-                        background: AppColors.surfaceLight,
-                        foreground: AppColors.textSecondary,
-                        onPressed: () => _performAction(
-                          context,
-                          product,
-                          ProductReviewStatus.hidden,
                           l10n,
                         ),
                       ),
@@ -911,12 +897,12 @@ class _ProductAdsReviewScreenState extends State<ProductAdsReviewScreen> {
     );
   }
 
+  /// عدد إعلانات التصنيف في التبويب الحالي (المعلّق، أو الأرشيف بفلتر حالته).
   int _pendingCategoryIdCount(ProductReviewLoaded state, int? categoryId) {
     return state.reviews
         .where(
           (review) =>
-              !review.isPromoted &&
-              review.status == ProductReviewStatus.pending &&
+              _isShown(review) &&
               (categoryId == null || review.categoryId == categoryId),
         )
         .length;
@@ -929,8 +915,7 @@ class _ProductAdsReviewScreenState extends State<ProductAdsReviewScreen> {
     return state.reviews
         .where(
           (review) =>
-              !review.isPromoted &&
-              review.status == ProductReviewStatus.pending &&
+              _isShown(review) &&
               (category == null || review.category == category),
         )
         .length;
@@ -1048,9 +1033,8 @@ class _ProductAdsReviewScreenState extends State<ProductAdsReviewScreen> {
     BuildContext context,
     ProductReview product,
     ProductReviewStatus status,
-    AppLocalizations l10n, {
-    bool saveDetails = false,
-  }) async {
+    AppLocalizations l10n,
+  ) async {
     final decision = await ProductReviewDialogs.requestDecision(
       context,
       product: product,
@@ -1059,15 +1043,6 @@ class _ProductAdsReviewScreenState extends State<ProductAdsReviewScreen> {
     if (decision == null || !context.mounted) return false;
 
     final cubit = context.read<ProductReviewCubit>();
-    if (saveDetails) {
-      final detailsSaved = await cubit.updateDetails(product);
-      if (!detailsSaved || !context.mounted) {
-        if (context.mounted) {
-          AppSnackBar.showError(context, cubit.lastError ?? l10n.productReviewUpdateError);
-        }
-        return false;
-      }
-    }
     final statusUpdated = await cubit.updateStatus(
       id: product.id,
       status: decision.status,
@@ -1088,6 +1063,27 @@ class _ProductAdsReviewScreenState extends State<ProductAdsReviewScreen> {
     ProductReview product,
     AppLocalizations l10n,
   ) async {
+    final isArabic = l10n.localeName.startsWith('ar');
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(isArabic ? 'إرجاع للمراجعة؟' : 'Return to review?'),
+        content: Text(isArabic
+            ? '"${product.titleAr}" هيرجع لقيد المراجعة وهتحتاج تاخد فيه قرار تاني.'
+            : '"${product.titleEn}" will go back to the review queue.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.productCancelAction),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(isArabic ? 'إرجاع' : 'Return'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
     final reviewCubit = context.read<ProductReviewCubit>();
     final restored = await reviewCubit.updateStatus(
           id: product.id,
@@ -1116,17 +1112,10 @@ class _ProductAdsReviewScreenState extends State<ProductAdsReviewScreen> {
     final parentRoute = ModalRoute.of(context);
     final cubit = context.read<ProductReviewCubit>();
     Future<void> submitDecision(
-      ProductReview editedProduct,
-      ProductReviewStatus status, {
-      bool saveDetails = false,
-    }) async {
-      final updated = await _performAction(
-        context,
-        editedProduct,
-        status,
-        l10n,
-        saveDetails: saveDetails,
-      );
+      ProductReview product,
+      ProductReviewStatus status,
+    ) async {
+      final updated = await _performAction(context, product, status, l10n);
       if (!updated || !context.mounted) return;
       if (parentRoute != null) {
         navigator.popUntil((route) => route == parentRoute);
@@ -1139,11 +1128,19 @@ class _ProductAdsReviewScreenState extends State<ProductAdsReviewScreen> {
           product: product,
           isArabic: isArabic,
           loadFullDetails: () => cubit.loadDetails(product.id),
-          onSubmit: (editedProduct, status) => submitDecision(
-            editedProduct,
-            status,
-            saveDetails: true,
-          ),
+          onSubmit: submitDecision,
+          onSaveDetails: (edited) async {
+            final ok = await cubit.updateDetails(edited);
+            if (!context.mounted) return ok;
+            if (ok) {
+              AppSnackBar.showSuccess(
+                  context, isArabic ? 'اتحفظ تعديل الإعلان' : 'Ad updated');
+            } else {
+              AppSnackBar.showError(
+                  context, cubit.lastError ?? l10n.productReviewUpdateError);
+            }
+            return ok;
+          },
           onRequestEdit: (reason) async {
             final ok = await cubit.requestEdit(product.id, reason);
             if (!context.mounted) return ok;

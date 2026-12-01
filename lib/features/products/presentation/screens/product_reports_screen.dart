@@ -11,12 +11,12 @@ import 'package:barwah_app/core/widgets/motion.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/features/products/domain/entities/product_report.dart';
-import 'package:barwah_app/features/products/domain/entities/product_supervisor_audit_entry.dart';
-import 'package:barwah_app/features/products/domain/repositories/product_supervisor_audit_repository.dart';
 import 'package:barwah_app/features/products/presentation/controllers/product_report_cubit.dart';
 import 'package:barwah_app/features/products/presentation/controllers/product_report_state.dart';
 import 'package:barwah_app/features/products/presentation/screens/product_supervisor_audit_screen.dart';
 import 'package:barwah_app/features/support/data/datasources/support_inbox_api_data_source.dart';
+import 'package:barwah_app/features/products/presentation/screens/product_supervisor_complaints_screen.dart'
+    show isProductsSupportTicket;
 import 'package:barwah_app/l10n/app_localizations.dart';
 
 enum _ReportPeriod { today, week, month, all, custom }
@@ -27,10 +27,14 @@ class _ComplaintStats {
   final int overdue;
   final int closed;
 
+  /// السيرفر بيرجّع أول 100 تذكرة مقفولة بس، فالعدد ممكن يكون أكتر.
+  final bool closedCapped;
+
   const _ComplaintStats({
     required this.open,
     required this.overdue,
     required this.closed,
+    this.closedCapped = false,
   });
 }
 
@@ -50,9 +54,6 @@ class _ProductReportsScreenState extends State<ProductReportsScreen> {
   bool _failed = false;
   ProductReportCubit? _reportCubit;
 
-  /// للوضع التجريبي فقط (بدون تسجيل دخول حقيقي).
-  List<ProductSupervisorAuditEntry> _auditEntries = [];
-
   Future<_ComplaintStats>? _complaintsFuture;
 
   bool get _remote => AuthSession.isSignedIn;
@@ -71,8 +72,6 @@ class _ProductReportsScreenState extends State<ProductReportsScreen> {
     if (_remote) {
       _reportCubit = sl<ProductReportCubit>();
       _complaintsFuture = _loadComplaints();
-    } else {
-      _loadLocalEntries();
     }
     _loadReport();
   }
@@ -112,27 +111,16 @@ class _ProductReportsScreenState extends State<ProductReportsScreen> {
     });
   }
 
-  Future<void> _loadLocalEntries() async {
-    try {
-      final entries = await sl<ProductSupervisorAuditRepository>().getEntries();
-      if (!mounted) return;
-      setState(() => _auditEntries = entries);
-    } catch (error, stackTrace) {
-      FlutterError.reportError(FlutterErrorDetails(
-        exception: error,
-        stack: stackTrace,
-        library: 'product reports audit loading',
-      ));
-    }
-  }
-
   /// الشكاوى = التذاكر الواصلة لمشرف المنتجات الجديدة من `api/Supporter/Inbox`.
   Future<_ComplaintStats> _loadComplaints() async {
     final inbox = SupportInboxApiDataSource(
       apiConsumer: sl<ApiConsumer>(instanceName: 'berwah'),
     );
-    final open = await inbox.load(status: 'open');
-    final closed = await inbox.load(status: 'closed');
+    final open = (await inbox.load(status: 'open'))
+        .where(isProductsSupportTicket)
+        .toList();
+    final closedPage = await inbox.load(status: 'closed');
+    final closed = closedPage.where(isProductsSupportTicket).toList();
     final now = DateTime.now();
     return _ComplaintStats(
       open: open.length,
@@ -140,62 +128,11 @@ class _ProductReportsScreenState extends State<ProductReportsScreen> {
           .where((t) => now.difference(t.createdAt) > const Duration(hours: 24))
           .length,
       closed: closed.length,
+      closedCapped: closedPage.length >= 100,
     );
   }
 
-  /// بديل محلي للوضع التجريبي: تقرير من سجل القرارات المحفوظ على الجهاز.
-  ProductReport _localReport() {
-    final now = DateTime.now();
-    final today = DateTime(now.year, now.month, now.day);
-    DateTime? start;
-    DateTime end = now;
-    switch (_period) {
-      case _ReportPeriod.today:
-        start = today;
-      case _ReportPeriod.week:
-        start = today.subtract(Duration(days: today.weekday - 1));
-      case _ReportPeriod.month:
-        start = DateTime(now.year, now.month);
-      case _ReportPeriod.all:
-        start = null;
-      case _ReportPeriod.custom:
-        final r = _customRange;
-        if (r != null) {
-          start = DateTime(r.start.year, r.start.month, r.start.day);
-          end = DateTime(r.end.year, r.end.month, r.end.day, 23, 59, 59);
-        } else {
-          start = today;
-        }
-    }
-    const keys = {
-      'product_approved',
-      'product_hidden',
-      'product_rejected',
-      'product_suspended',
-    };
-    final rows = _auditEntries.where((e) =>
-        keys.contains(e.actionKey) &&
-        (start == null || !e.occurredAt.isBefore(start)) &&
-        !e.occurredAt.isAfter(end));
-    final approved = rows.where((e) => e.actionKey == 'product_approved').length;
-    final suspended =
-        rows.where((e) => e.actionKey == 'product_suspended').length;
-    final rejected = rows.length - approved - suspended;
-    final total = rows.length;
-    double rate(int n) => total == 0 ? 0 : n * 100 / total;
-    return ProductReport(
-      reviewed: total,
-      approved: approved,
-      declined: rejected,
-      suspended: suspended,
-      pending: 0,
-      approvalRate: rate(approved),
-      rejectionRate: rate(rejected),
-      logs: const [],
-    );
-  }
-
-  ProductReport get _current => _report ?? (_remote ? _empty : _localReport());
+  ProductReport get _current => _report ?? _empty;
 
   static const _empty = ProductReport(
     reviewed: 0,
@@ -256,8 +193,6 @@ class _ProductReportsScreenState extends State<ProductReportsScreen> {
             ],
             const SizedBox(height: 18),
             ScrollFx(child: _buildAuditSection(report, l10n, isArabic)),
-            const SizedBox(height: 16),
-            ScrollFx(child: _buildDataNote(l10n)),
           ],
         ),
       ),
@@ -305,26 +240,6 @@ class _ProductReportsScreenState extends State<ProductReportsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                children: [
-                  MotionIcon(Icons.analytics_outlined,
-                      size: 15, color: AppColors.info),
-                  const SizedBox(width: 5),
-                  Expanded(
-                    child: Text(
-                      l10n.productReportEyebrow,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AppColors.info,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 5),
               Text(
                 l10n.productReportTitle,
                 style: TextStyle(
@@ -482,9 +397,11 @@ class _ProductReportsScreenState extends State<ProductReportsScreen> {
         iconColor: AppColors.infoDark,
       ),
       _MetricCardData(
-        title: l10n.productReportDeclinedRate,
+        title: isArabic ? 'نسبة الرفض' : 'Rejection rate',
         value: '${report.rejectionRate.round()}%',
-        detail: l10n.productReportDeclinedCount(report.declined),
+        detail: isArabic
+            ? '${report.declined} إعلان مرفوض'
+            : '${report.declined} rejected',
         icon: Icons.block_outlined,
         iconColor: AppColors.danger,
         isDanger: true,
@@ -643,8 +560,8 @@ class _ProductReportsScreenState extends State<ProductReportsScreen> {
         final stats = snapshot.data;
         return _sectionCard(
           title: isArabic
-              ? 'شكاوى المنتجات الجديدة'
-              : 'New-product complaints',
+              ? 'شكاوى المنتجات الجديدة • الوضع الحالي'
+              : 'New-product complaints • current',
           icon: Icons.support_agent_outlined,
           child: snapshot.hasError
               ? Text(
@@ -676,7 +593,13 @@ class _ProductReportsScreenState extends State<ProductReportsScreen> {
                             stats.overdue,
                             alert: true),
                         _countRow(
-                            isArabic ? 'شكاوى منتهية' : 'Closed complaints',
+                            stats.closedCapped
+                                ? (isArabic
+                                    ? 'شكاوى منتهية (آخر 100 بس)'
+                                    : 'Closed complaints (last 100)')
+                                : (isArabic
+                                    ? 'شكاوى منتهية'
+                                    : 'Closed complaints'),
                             stats.closed),
                       ],
                     ),
@@ -941,29 +864,6 @@ class _ProductReportsScreenState extends State<ProductReportsScreen> {
               ),
             ],
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDataNote(AppLocalizations l10n) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(18),
-      ),
-      child: Row(
-        children: [
-          MotionIcon(Icons.shield_outlined, size: 17, color: AppColors.info),
-          const SizedBox(width: 7),
-          Expanded(
-            child: Text(
-              l10n.productReportDataNote,
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 9),
-            ),
-          ),
-          MotionIcon(Icons.circle, size: 6, color: AppColors.info),
         ],
       ),
     );

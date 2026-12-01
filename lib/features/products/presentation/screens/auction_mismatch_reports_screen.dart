@@ -1,3 +1,4 @@
+import 'package:dio/dio.dart' show DioException;
 import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/di/injection_container.dart';
@@ -134,12 +135,20 @@ class _AuctionMismatchReportsScreenState
         SnackBar(content: Text(confirm ? 'تم تأكيد البلاغ' : 'تم تجاهل البلاغ')),
       );
       await _load();
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-            content: Text('تعذر تنفيذ القرار، ممكن البلاغ اتراجع قبل كده')),
-      );
+      // رسالة السيرفر لو موجودة (قبل كده كانت رسالة عامة دايمًا).
+      var text = 'تعذر تنفيذ القرار، ممكن البلاغ اتراجع قبل كده';
+      if (error is DioException) {
+        final body = error.response?.data;
+        final message = body is Map ? '${body['message'] ?? ''}'.trim() : '';
+        if (message.isNotEmpty && message != 'null') {
+          text = message;
+        } else if (error.response == null) {
+          text = 'تعذر الاتصال بالسيرفر. تأكد من الإنترنت وحاول تاني.';
+        }
+      }
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(text)));
       await _load();
     }
   }

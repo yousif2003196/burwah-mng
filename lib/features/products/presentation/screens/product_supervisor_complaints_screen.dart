@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/widgets/motion.dart';
@@ -21,6 +22,22 @@ import 'package:barwah_app/features/products/presentation/widgets/product_head_e
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
+
+/// صندوق الدعم بيرجع تذاكر كل الأقسام. تذاكر التجار قيمتها "merchants"
+/// (مؤكدة من قسم مشرف التجار)؛ بنستبعد تذاكر الأقسام التانية المعروفة ونسيب
+/// الباقي لمشرف المنتجات لحد ما نعرف قيمة category الخاصة بالمنتجات.
+const _otherSectionCategories = {
+  'merchants',
+  'merchant',
+  'services',
+  'service',
+  'used',
+  'wasalny',
+  'delivery',
+};
+
+bool isProductsSupportTicket(SupportInboxTicket ticket) =>
+    !_otherSectionCategories.contains(ticket.category.trim().toLowerCase());
 
 enum _ComplaintStatus { newCase, inProgress, waitingCustomer, resolved, archived }
 
@@ -156,6 +173,16 @@ class _ProductSupervisorComplaintsScreenState
   final bool _remote = AuthSession.isSignedIn;
   Timer? _remoteTimer;
   StreamSubscription<dynamic>? _remoteLive;
+  /// التذكرة الأصلية من السيرفر لكل شكوى (للموبايل والإيميل ورقم التذكرة).
+  Map<String, SupportInboxTicket> _tickets = const {};
+
+  static const _resolutionPresets = <String>[
+    'تم التواصل مع العميل وحل المشكلة',
+    'تم التواصل مع البائع وحل المشكلة',
+    'تم توضيح السياسة للعميل',
+    'الشكوى غير صحيحة بعد المراجعة',
+  ];
+
   late final SupportInboxApiDataSource _inbox = SupportInboxApiDataSource(
     apiConsumer: sl<ApiConsumer>(instanceName: 'berwah'),
   );
@@ -176,10 +203,13 @@ class _ProductSupervisorComplaintsScreenState
 
   Future<void> _loadRemote() async {
     try {
-      final tickets = await _inbox.load();
+      final tickets = (await _inbox.load())
+          .where(isProductsSupportTicket)
+          .toList();
       if (!mounted) return;
       final previous = {for (final c in _complaints) c.id: c};
       setState(() {
+        _tickets = {for (final t in tickets) '${t.id}': t};
         _complaints
           ..clear()
           ..addAll(tickets.map((t) {
@@ -348,6 +378,14 @@ class _ProductSupervisorComplaintsScreenState
     _ComplaintStatus status,
     bool isArabic,
   ) async {
+    // القفل على السيرفر نهائي: بنطلب سبب الحل (بيتبعت resolution) وده تأكيد كمان.
+    String? resolution;
+    final closing = status == _ComplaintStatus.resolved ||
+        status == _ComplaintStatus.archived;
+    if (_remote && closing) {
+      resolution = await _askResolution(complaint, isArabic);
+      if (resolution == null || !mounted) return;
+    }
     final index = _complaints.indexOf(complaint);
     if (index < 0) return;
     final previous = complaint;
@@ -359,7 +397,7 @@ class _ProductSupervisorComplaintsScreenState
           ticketId != null &&
           (status == _ComplaintStatus.resolved ||
               status == _ComplaintStatus.archived)) {
-        await _inbox.close(ticketId);
+        await _inbox.close(ticketId, resolution: resolution);
       }
       await _save();
     } catch (error, stackTrace) {
@@ -393,6 +431,142 @@ class _ProductSupervisorComplaintsScreenState
     }
   }
 
+  Future<String?> _askResolution(
+    _ProductComplaint complaint,
+    bool isArabic,
+  ) async {
+    final ctrl = TextEditingController();
+    final result = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setLocal) => AlertDialog(
+          title: Text(_copy(isArabic, 'قفل الشكوى', 'Close complaint')),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  _copy(
+                    isArabic,
+                    'التذكرة هتتقفل نهائيًا. اكتب باختصار اتعمل إيه:',
+                    'The ticket will be closed for good. What was done?',
+                  ),
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                ),
+                const SizedBox(height: 10),
+                if (isArabic)
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: [
+                      for (final p in _resolutionPresets)
+                        ActionChip(
+                          label: Text(p, style: const TextStyle(fontSize: 12)),
+                          onPressed: () => setLocal(() => ctrl.text = p),
+                        ),
+                    ],
+                  ),
+                const SizedBox(height: 10),
+                TextField(
+                  controller: ctrl,
+                  maxLines: 3,
+                  onChanged: (_) => setLocal(() {}),
+                  decoration: InputDecoration(
+                    hintText: _copy(isArabic, 'ملاحظة الحل', 'Resolution note'),
+                    border: const OutlineInputBorder(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(_copy(isArabic, 'إلغاء', 'Cancel')),
+            ),
+            FilledButton(
+              onPressed: ctrl.text.trim().length < 3
+                  ? null
+                  : () => Navigator.pop(ctx, ctrl.text.trim()),
+              child: Text(_copy(isArabic, 'قفل التذكرة', 'Close ticket')),
+            ),
+          ],
+        ),
+      ),
+    );
+    Future<void>.delayed(const Duration(milliseconds: 600), ctrl.dispose);
+    return result;
+  }
+
+  /// موبايل مصري 01xxxxxxxxx → 201xxxxxxxxx لواتساب.
+  static String _waNumber(String phone) {
+    final digits = phone.replaceAll(RegExp(r'[^0-9]'), '');
+    if (digits.startsWith('0')) return '2$digits';
+    return digits;
+  }
+
+  Future<void> _launch(Uri uri, bool isArabic) async {
+    try {
+      final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
+      if (!ok && mounted) {
+        _message(_copy(isArabic, 'مفيش تطبيق يفتح ده على الجهاز.', 'No app can open this.'));
+      }
+    } on Object {
+      if (mounted) {
+        _message(_copy(isArabic, 'مفيش تطبيق يفتح ده على الجهاز.', 'No app can open this.'));
+      }
+    }
+  }
+
+  Widget _contactRow(_ProductComplaint complaint, bool isArabic) {
+    final ticket = _tickets[complaint.id];
+    if (ticket == null) return const SizedBox.shrink();
+    final phone = ticket.phoneNumber.trim();
+    final email = ticket.email.trim();
+    if (phone.isEmpty && email.isEmpty) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 4,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          if (phone.isNotEmpty) ...[
+            SelectableText(phone,
+                style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+            ActionChip(
+              avatar: const Icon(Icons.call_outlined, size: 16),
+              label: Text(_copy(isArabic, 'اتصال', 'Call')),
+              onPressed: () => _launch(Uri(scheme: 'tel', path: phone), isArabic),
+            ),
+            ActionChip(
+              avatar: const Icon(Icons.chat_outlined, size: 16),
+              label: const Text('WhatsApp'),
+              onPressed: () => _launch(
+                  Uri.parse('https://wa.me/${_waNumber(phone)}'), isArabic),
+            ),
+          ],
+          if (email.isNotEmpty)
+            ActionChip(
+              avatar: const Icon(Icons.email_outlined, size: 16),
+              label: Text(_copy(isArabic, 'إيميل', 'Email')),
+              onPressed: () => _launch(
+                Uri(
+                  scheme: 'mailto',
+                  path: email,
+                  queryParameters: {
+                    'subject': '${_copy(isArabic, 'بخصوص شكواك', 'About your complaint')} ${ticket.ticketNumber.isEmpty ? '#${ticket.id}' : ticket.ticketNumber}',
+                  },
+                ),
+                isArabic,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _sendCustomerMessage(
     _ProductComplaint complaint,
     bool isArabic,
@@ -402,13 +576,14 @@ class _ProductSupervisorComplaintsScreenState
       final message = await showDialog<String>(
         context: context,
         builder: (dialogContext) => AlertDialog(
-          title: Text(_copy(isArabic, 'إرسال رسالة للعميل', 'Message customer')),
+          title: Text(_copy(isArabic, 'الرد على العميل', 'Reply to customer')),
           content: TextField(
             controller: controller,
             autofocus: true,
             maxLines: 3,
+            maxLength: 1000,
             decoration: InputDecoration(
-              hintText: _copy(isArabic, 'اكتب الرسالة', 'Write a message'),
+              hintText: _copy(isArabic, 'اكتب الرد، هيوصل للعميل كإشعار', 'Write a reply; the customer gets it as a notification'),
             ),
           ),
           actions: [
@@ -419,7 +594,7 @@ class _ProductSupervisorComplaintsScreenState
             FilledButton(
               onPressed: () {
                 final value = controller.text.trim();
-                if (value.isNotEmpty) Navigator.pop(dialogContext, value);
+                if (value.length >= 2) Navigator.pop(dialogContext, value);
               },
               child: Text(_copy(isArabic, 'إرسال', 'Send')),
             ),
@@ -427,6 +602,28 @@ class _ProductSupervisorComplaintsScreenState
         ),
       );
       if (message == null || !mounted) return;
+      final ticketId = int.tryParse(complaint.id);
+      if (_remote && ticketId != null) {
+        // رد حقيقي: السيرفر بيبعته للعميل كإشعار على تطبيقه.
+        try {
+          final serverMessage = await _inbox.reply(ticketId, message);
+          if (!mounted) return;
+          final index = _complaints.indexOf(complaint);
+          if (index >= 0) {
+            setState(() => _complaints[index] = complaint.copyWith(
+                  status: _ComplaintStatus.inProgress,
+                  updatedAt: DateTime.now(),
+                ));
+          }
+          _message(serverMessage);
+          try {
+            await _recordAudit(complaint, 'complaint_replied', message);
+          } on Object catch (_) {}
+        } on StateError catch (error) {
+          if (mounted) _message(error.message);
+        }
+        return;
+      }
       final index = _complaints.indexOf(complaint);
       if (index < 0) return;
       final updated = complaint.copyWith(
@@ -549,9 +746,11 @@ class _ProductSupervisorComplaintsScreenState
       (label: _copy(isArabic, 'الكل', 'All'), value: null),
       (label: _statusLabel(_ComplaintStatus.newCase, isArabic), value: _ComplaintStatus.newCase),
       (label: _statusLabel(_ComplaintStatus.inProgress, isArabic), value: _ComplaintStatus.inProgress),
-      (label: _statusLabel(_ComplaintStatus.waitingCustomer, isArabic), value: _ComplaintStatus.waitingCustomer),
+      if (!_remote)
+        (label: _statusLabel(_ComplaintStatus.waitingCustomer, isArabic), value: _ComplaintStatus.waitingCustomer),
       (label: _statusLabel(_ComplaintStatus.resolved, isArabic), value: _ComplaintStatus.resolved),
-      (label: _statusLabel(_ComplaintStatus.archived, isArabic), value: _ComplaintStatus.archived),
+      if (!_remote)
+        (label: _statusLabel(_ComplaintStatus.archived, isArabic), value: _ComplaintStatus.archived),
     ];
 
     return Directionality(
@@ -662,7 +861,17 @@ class _ProductSupervisorComplaintsScreenState
                                     ],
                                   ),
                                   const SizedBox(height: 5),
-                                  Text('${isArabic ? complaint.subjectAr : complaint.subjectEn} · ${isArabic ? complaint.productAr : complaint.productEn}'),
+                                  // productAr في الشكاوى الحقيقية = رقم التذكرة، مش اسم منتج.
+                                  Text(isArabic ? complaint.subjectAr : complaint.subjectEn,
+                                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                                  if ((isArabic ? complaint.productAr : complaint.productEn).isNotEmpty)
+                                    Text(
+                                      _remote
+                                          ? '${_copy(isArabic, 'تذكرة', 'Ticket')} ${complaint.productAr}'
+                                          : (isArabic ? complaint.productAr : complaint.productEn),
+                                      style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                                    ),
+                                  _contactRow(complaint, isArabic),
                                   if (_escalationOf(complaint) != null) ...[
                                     const SizedBox(height: 6),
                                     Text(
@@ -684,21 +893,27 @@ class _ProductSupervisorComplaintsScreenState
                                   ],
                                   if (complaint.latestMessage?.isNotEmpty == true) ...[
                                     const SizedBox(height: 6),
-                                    CountText('${_copy(isArabic, 'آخر رسالة:', 'Latest message:')} ${complaint.latestMessage}', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                                    CountText('${_remote && complaint.status != _ComplaintStatus.waitingCustomer ? _copy(isArabic, 'الشكوى:', 'Complaint:') : _copy(isArabic, 'آخر رسالة:', 'Latest message:')} ${complaint.latestMessage}', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
                                   ],
                                   const SizedBox(height: 7),
                                   Wrap(
                                     spacing: 4,
                                     runSpacing: 2,
                                     children: [
-                                      if (complaint.status != _ComplaintStatus.archived) ...[
-                                        TextButton(onPressed: () => _changeStatus(complaint, _ComplaintStatus.inProgress, isArabic), child: Text(_copy(isArabic, 'متابعة', 'Investigate'))),
-                                        TextButton(onPressed: () => _changeStatus(complaint, _ComplaintStatus.waitingCustomer, isArabic), child: Text(_copy(isArabic, 'بانتظار العميل', 'Wait for customer'))),
+                                      // على السيرفر التذكرة يا مفتوحة يا مقفولة: المقفولة مفيش عليها إجراء.
+                                      if (_remote && complaint.status == _ComplaintStatus.resolved)
+                                        const SizedBox.shrink()
+                                      else if (complaint.status != _ComplaintStatus.archived) ...[
+                                        if (!_remote) ...[
+                                          TextButton(onPressed: () => _changeStatus(complaint, _ComplaintStatus.inProgress, isArabic), child: Text(_copy(isArabic, 'متابعة', 'Investigate'))),
+                                          TextButton(onPressed: () => _changeStatus(complaint, _ComplaintStatus.waitingCustomer, isArabic), child: Text(_copy(isArabic, 'بانتظار العميل', 'Wait for customer'))),
+                                        ],
                                         TextButton(onPressed: () => _changeStatus(complaint, _ComplaintStatus.resolved, isArabic), child: Text(_copy(isArabic, 'حل الشكوى', 'Resolve'))),
-                                        TextButton(onPressed: () => _sendCustomerMessage(complaint, isArabic), child: Text(_copy(isArabic, 'إرسال رسالة', 'Message'))),
+                                        TextButton(onPressed: () => _sendCustomerMessage(complaint, isArabic), child: Text(_copy(isArabic, 'رد على العميل', 'Reply'))),
                                         if (_escalationOf(complaint) == null || _escalationOf(complaint)!.canEscalateAgain)
                                           TextButton(onPressed: () => _escalate(complaint, isArabic), child: Text(_copy(isArabic, 'تصعيد', 'Escalate'))),
-                                        TextButton(onPressed: () => _changeStatus(complaint, _ComplaintStatus.archived, isArabic), child: Text(_copy(isArabic, 'أرشفة', 'Archive'))),
+                                        if (!_remote)
+                                          TextButton(onPressed: () => _changeStatus(complaint, _ComplaintStatus.archived, isArabic), child: Text(_copy(isArabic, 'أرشفة', 'Archive'))),
                                       ] else
                                         TextButton(onPressed: () => _changeStatus(complaint, _ComplaintStatus.newCase, isArabic), child: Text(_copy(isArabic, 'استعادة', 'Restore'))),
                                     ],

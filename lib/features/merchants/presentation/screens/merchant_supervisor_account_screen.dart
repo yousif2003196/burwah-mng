@@ -6,6 +6,7 @@ import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/localization/app_locale_controller.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/network/api_endpoints.dart';
+import 'package:barwah_app/core/realtime/realtime_hub.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/theme/app_theme_switcher.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
@@ -79,6 +80,14 @@ class _MerchantSupervisorAccountScreenState extends State<MerchantSupervisorAcco
     return v is num ? (v % 1 == 0 ? v.toStringAsFixed(0) : v.toStringAsFixed(1)) : '—';
   }
 
+  /// صورة بمسار نسبي (/uploads/...) بتتكمّل بعنوان السيرفر.
+  static String? _absolute(String? url) {
+    if (url == null || url.startsWith('http')) return url;
+    final base = '${RealtimeHub.instance.baseUrl}'.replaceAll(RegExp(r'/+$'), '');
+    if (base.isEmpty || base == 'null') return url;
+    return url.startsWith('/') ? '$base$url' : '$base/$url';
+  }
+
   static String _money(double? v) =>
       v == null ? '—' : (v % 1 == 0 ? v.toStringAsFixed(0) : v.toStringAsFixed(2));
 
@@ -109,12 +118,24 @@ class _MerchantSupervisorAccountScreenState extends State<MerchantSupervisorAcco
   Future<void> _showMyAccess() async {
     Map<String, dynamic>? data;
     String? error;
-    try {
-      final r = await _api.get<Object>(ApiEndpoints.adMyAccess);
-      final body = r.data;
-      if (body is Map && body['data'] is Map) data = Map<String, dynamic>.from(body['data'] as Map);
-    } on Object {
-      error = 'تعذر تحميل صلاحياتك. حاول تاني.';
+    // لو بيانات الحساب (me) فيها الصلاحيات نستخدمها؛ وإلا نسأل السيرفر.
+    final fromMe = _me?['permissions'] is Map
+        ? Map<String, dynamic>.from(_me!['permissions'] as Map)
+        : (_me != null && (_me!.containsKey('canReviewAds') || _me!.containsKey('canHideAds')))
+            ? _me
+            : null;
+    if (fromMe != null) {
+      data = fromMe;
+    } else {
+      try {
+        final r = await _api.get<Object>(ApiEndpoints.adMyAccess);
+        final body = r.data;
+        if (body is Map && body['data'] is Map) data = Map<String, dynamic>.from(body['data'] as Map);
+      } on Object catch (e) {
+        error = MerchantsApi.messageOf(e) == 'تعذر تنفيذ العملية، حاول مرة أخرى'
+            ? 'تعذر تحميل صلاحياتك. حاول تاني.'
+            : MerchantsApi.messageOf(e);
+      }
     }
     if (!mounted) return;
     Widget line(bool allowed, String text) => Padding(
@@ -235,13 +256,46 @@ class _MerchantSupervisorAccountScreenState extends State<MerchantSupervisorAcco
           onRefresh: _load,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
+            // المسافة السفلية علشان زرار الخروج ميستخباش ورا الشريط السفلي.
+            padding: EdgeInsets.fromLTRB(16, 12, 16, 120 + MediaQuery.paddingOf(context).bottom),
             children: [
               if (_loading)
                 const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
-              else if (_error != null)
-                Padding(padding: const EdgeInsets.all(24), child: Text(_error!, textAlign: TextAlign.center))
-              else ...[
+              else if (_error != null) ...[
+                const SizedBox(height: 40),
+                Icon(Icons.cloud_off_outlined, size: 42, color: AppColors.textMuted),
+                const SizedBox(height: 10),
+                Text(_error!, textAlign: TextAlign.center, style: TextStyle(color: AppColors.textSecondary)),
+                const SizedBox(height: 12),
+                Center(
+                  child: FilledButton(
+                    onPressed: () {
+                      setState(() {
+                        _loading = true;
+                        _error = null;
+                      });
+                      _load();
+                    },
+                    child: const Text('إعادة المحاولة'),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                // حتى لو بيانات الحساب ماتحملتش، لازم المشرف يقدر يخرج.
+                SizedBox(
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    onPressed: _confirmLogout,
+                    icon: const Icon(Icons.logout, size: 18),
+                    label: const Text('تسجيل الخروج'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.danger,
+                      backgroundColor: AppColors.surface,
+                      side: BorderSide(color: AppColors.cardBorder),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                  ),
+                ),
+              ] else ...[
                 ScrollFx(child: _identity()),
                 const SizedBox(height: 14),
                 ScrollFx(child: _metrics()),
@@ -283,7 +337,7 @@ class _MerchantSupervisorAccountScreenState extends State<MerchantSupervisorAcco
       );
 
   Widget _identity() {
-    final photo = _s('profileImageUrl');
+    final photo = _absolute(_s('profileImageUrl'));
     final available = _me?['isAvailable'] != false;
     final contact = [_s('phone'), _s('email')].whereType<String>().join(' • ');
     return Container(

@@ -7,6 +7,7 @@ import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/features/services_supervisor/data/datasources/service_provider_catalog.dart';
+import 'package:barwah_app/features/services_supervisor/domain/entities/service_kind.dart';
 import 'package:barwah_app/features/services_supervisor/domain/entities/service_provider.dart';
 
 /// مقدمو الخدمات الحقيقيون من `api/SupervisorForSR/providers-directory`،
@@ -33,12 +34,22 @@ class ServicesProviderApiDataSource {
         ServiceProviderCategory.maintenance => Icons.build_circle_outlined,
       };
 
+  /// آخر تحميل فشل (السيرفر واقع أو مفيش نت).
+  static bool lastLoadFailed = false;
+
+  static List<String> _strings(Object? v) => v is List
+      ? [for (final x in v) if ('$x'.trim().isNotEmpty) '$x'.trim()]
+      : const [];
+
   static ServiceProvider _fromJson(Map<String, dynamic> j) {
-    final trade = '${j['businessType'] ?? ''}';
+    final services = _strings(j['services']);
+    final business = '${j['businessType'] ?? ''}'.trim();
+    final trade = business.isNotEmpty ? business : services.join('، ');
     final name = '${j['fullName'] ?? ''}'.trim();
     final category = _categoryFor(trade);
     final city = '${j['location'] ?? ''}';
     final rating = (j['rating'] as num?)?.toDouble() ?? 0;
+    final kinds = _strings(j['serviceKinds']);
     return ServiceProvider(
       id: 'PRO-${j['id']}',
       nameAr: name,
@@ -53,17 +64,22 @@ class ServicesProviderApiDataSource {
       responseTime: '—',
       phone: '${j['phone'] ?? ''}',
       category: category,
-      icon: _iconFor(category),
+      icon: kinds.isNotEmpty
+          ? serviceKindFromKey(kinds.first).icon
+          : _iconFor(category),
       available: j['isAvailable'] != false,
       verified: j['isVerified'] == true,
       featured: false,
       featureAr: trade,
       featureEn: trade,
+      services: services,
+      serviceKinds: kinds,
+      suspended: j['isSuspended'] == true,
     );
   }
 
-  /// يستبدل القايمة التجريبية بمقدمي الخدمات الحقيقيين.
-  static Future<void> refreshCatalog() async {
+  /// يحمّل مقدمي الخدمات الحقيقيين. بيرجع false لو التحميل فشل.
+  static Future<bool> refreshCatalog() async {
     try {
       final api = sl<ApiConsumer>(instanceName: 'berwah');
       final response =
@@ -72,7 +88,8 @@ class ServicesProviderApiDataSource {
       final data = body is Map ? body['data'] : null;
       if (data is! List) {
         serviceProviders.clear();
-        return;
+        lastLoadFailed = true;
+        return false;
       }
       final list = [
         for (final item in data)
@@ -94,9 +111,13 @@ class ServicesProviderApiDataSource {
                 reason: (item['suspendReason'] as String?)?.trim(),
               ),
         });
+      lastLoadFailed = false;
+      return true;
     } catch (error) {
       debugPrint('Providers directory load failed: $error');
       serviceProviders.clear();
+      lastLoadFailed = true;
+      return false;
     }
   }
 

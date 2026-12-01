@@ -54,6 +54,35 @@ class ProductPromotionRequest {
   /// آخر عرض مدة/سعر على هذا الطلب (إن وُجد).
   final ProductPromotionOffer? offer;
 
+  /// المبلغ بالظبط من السيرفر ([price] متقرّب لرقم صحيح للعرض القديم).
+  final double? exactAmount;
+
+  /// طريقة الدفع كما رجعت من السيرفر: Wallet / Card / EWallet / InstaPay.
+  final String? paymentMethod;
+
+  /// مرجع الدفع اللي كتبه العميل (رقم عملية إنستا باي مثلًا).
+  final String? paymentReference;
+
+  /// محافظة الإعلان؛ كل محافظة ليها بنر VIP بحد خاص بيها.
+  final String? governorate;
+
+  /// لطلبات VIP: عدد الـVIP المعروض والمنتظر في محافظة الإعلان دلوقتي.
+  final int? vipRunningHere;
+  final int? vipWaitingHere;
+
+  /// لطلبات VIP: عدد أماكن بنر VIP في محافظة الإعلان (حدها الخاص أو الافتراضي).
+  final int? vipLimitHere;
+
+  double get amount => exactAmount ?? price.toDouble();
+
+  /// "149.5" أو "150" من غير أصفار زيادة.
+  String get amountText => amount == amount.roundToDouble()
+      ? amount.toStringAsFixed(0)
+      : amount.toStringAsFixed(2);
+
+  /// الدفع من رصيد المحفظة بيتخصم تلقائيًا، غير كده المشرف لازم يراجع المرجع.
+  bool get paidFromWallet => (paymentMethod ?? '').toLowerCase() == 'wallet';
+
   const ProductPromotionRequest({
     required this.id,
     required this.adReference,
@@ -72,6 +101,13 @@ class ProductPromotionRequest {
     this.paymentNote,
     this.adWaiting = false,
     this.offer,
+    this.exactAmount,
+    this.paymentMethod,
+    this.paymentReference,
+    this.governorate,
+    this.vipRunningHere,
+    this.vipWaitingHere,
+    this.vipLimitHere,
   });
 
   ProductPromotionRequest copyWith({
@@ -99,6 +135,13 @@ class ProductPromotionRequest {
       paymentNote: paymentNote,
       adWaiting: adWaiting,
       offer: offer,
+      exactAmount: exactAmount,
+      paymentMethod: paymentMethod,
+      paymentReference: paymentReference,
+      governorate: governorate,
+      vipRunningHere: vipRunningHere,
+      vipWaitingHere: vipWaitingHere,
+      vipLimitHere: vipLimitHere,
     );
   }
 

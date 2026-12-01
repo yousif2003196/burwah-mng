@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:barwah_app/core/errors/failures.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/supervisor_escalations_api.dart';
+import 'package:barwah_app/features/head_supervisor/domain/usecases/get_boss_operations_usecase.dart';
 import 'package:barwah_app/features/head_supervisor/domain/usecases/get_merchant_complaints_usecase.dart';
 import 'package:barwah_app/features/head_supervisor/domain/usecases/get_provider_escalations_usecase.dart';
 import 'package:barwah_app/features/head_supervisor/domain/usecases/get_service_escalations_usecase.dart';
@@ -18,6 +19,9 @@ enum BossDecisionKind {
 
   /// تصعيد من مشرف المنتجات الجديدة / التجار / شكاوى الخدمات.
   supervisorEscalation,
+
+  /// عملية حرجة من "كل الطلبات": إعلان مرفوض/معلق، نزاع توصيل، أو بلاغ طلب.
+  operation,
 }
 
 /// عنصر واحد في "يحتاج قرارك الآن".
@@ -28,12 +32,16 @@ class BossDecisionItem {
   final String subtitle;
   final DateTime? createdAt;
 
+  /// العنصر الأصلي (مثلًا [MerchantComplaintSummary]) عشان يتفتح مباشرة.
+  final Object? source;
+
   const BossDecisionItem({
     required this.kind,
     required this.id,
     required this.title,
     required this.subtitle,
     required this.createdAt,
+    this.source,
   });
 }
 
@@ -66,6 +74,7 @@ class BossOverviewCubit extends Cubit<BossOverviewState> {
     required this.getUsedComplaintEscalations,
     required this.getComplaints,
     this.escalations,
+    this.getOperations,
   }) : super(const BossLoading());
 
   final GetServiceEscalationsUseCase getServiceEscalations;
@@ -73,6 +82,7 @@ class BossOverviewCubit extends Cubit<BossOverviewState> {
   final GetUsedComplaintEscalationsUseCase getUsedComplaintEscalations;
   final GetMerchantComplaintsUseCase getComplaints;
   final SupervisorEscalationsApi? escalations;
+  final GetBossOperationsUseCase? getOperations;
   int _requestId = 0;
 
   /// عدد العناصر الظاهرة في اللوحة.
@@ -126,9 +136,11 @@ class BossOverviewCubit extends Cubit<BossOverviewState> {
                   title: item.title.isEmpty ? item.code : item.title,
                   subtitle: item.complainant,
                   createdAt: item.createdAt,
+                  source: item,
                 ),
           ]),
       _supervisorEscalations(),
+      _operations(),
     ]);
     if (isClosed || id != _requestId) return;
 
@@ -157,6 +169,26 @@ class BossOverviewCubit extends Cubit<BossOverviewState> {
       latestItems: all.take(visibleItems).toList(),
       failedSources: failures.length,
     )));
+  }
+
+  /// نفس قايمة تبويب "كل الطلبات"، عشان رقم "بانتظار قرارك" يطابق اللي هيلاقيه هناك.
+  Future<Either<Failure, List<BossDecisionItem>>> _operations() async {
+    final call = getOperations;
+    if (call == null) return const Right([]);
+    return _map(
+      call().then((result) => result.map((page) => page.operations)),
+      (items) => [
+        for (final op in items)
+          BossDecisionItem(
+            kind: BossDecisionKind.operation,
+            id: op.id,
+            title: op.title.isEmpty ? op.trackingNumber : op.title,
+            subtitle: op.department.isNotEmpty ? op.department : op.category,
+            createdAt: op.createdAt,
+            source: op,
+          ),
+      ],
+    );
   }
 
   Future<Either<Failure, List<BossDecisionItem>>> _supervisorEscalations() async {

@@ -19,13 +19,14 @@ import 'package:barwah_app/features/products/presentation/widgets/product_head_e
 import 'package:barwah_app/features/services_supervisor/data/datasources/service_provider_catalog.dart';
 import 'package:barwah_app/features/services_supervisor/data/datasources/services_activity_log.dart';
 import 'package:barwah_app/features/services_supervisor/data/datasources/services_escalation_store.dart';
+import 'package:barwah_app/features/services_supervisor/domain/entities/service_kind.dart';
 import 'package:barwah_app/features/services_supervisor/domain/entities/service_provider.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_request_details_screen.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-enum _ServiceCategory { maintenance, electrical, moving }
+
 
 class _ServiceRequest {
   final String id;
@@ -43,7 +44,7 @@ class _ServiceRequest {
   final String diagnosticFee;
   final String workFee;
   final String phone;
-  final _ServiceCategory category;
+  final ServiceKind category;
   final IconData icon;
   final List<String> photoUrls;
   final bool urgent;
@@ -73,74 +74,8 @@ class _ServiceRequest {
   });
 }
 
-const _serviceRequests = <_ServiceRequest>[
-  _ServiceRequest(
-    id: 'SRV-3042',
-    serviceAr: 'صيانة مكيفات وتبريد',
-    serviceEn: 'Air conditioning and cooling repair',
-    providerAr: 'عبد العزيز بن فهد الحارثي',
-    providerEn: 'Abdulaziz Fahad Al-Harthi',
-    descriptionAr: 'فحص وصيانة مكيف سبليت وتنظيف الفلاتر مع ضمان على العمل.',
-    descriptionEn:
-        'Inspect and service a split AC unit, clean the filters, and include a workmanship warranty.',
-    locationAr: 'حي النرجس، الرياض',
-    locationEn: 'Al Narjis, Riyadh',
-    timeAr: 'اليوم، 10:30 ص',
-    timeEn: 'Today, 10:30 AM',
-    price: '280',
-    diagnosticFee: '80',
-    workFee: '200',
-    phone: '+966500003042',
-    category: _ServiceCategory.maintenance,
-    icon: Icons.ac_unit_outlined,
-    photoUrls: [],
-    featured: true,
-  ),
-  _ServiceRequest(
-    id: 'SRV-3041',
-    serviceAr: 'كهرباء وتمديدات',
-    serviceEn: 'Electrical wiring',
-    providerAr: 'م. خالد الشهري',
-    providerEn: 'Khalid Al-Shehri',
-    descriptionAr: 'تركيب قواطع كهربائية وتمديد فرعي مع اختبار الأحمال.',
-    descriptionEn:
-        'Install circuit breakers and a branch line, then test the electrical load.',
-    locationAr: 'حي النزهة، الرياض',
-    locationEn: 'Al Nuzha, Riyadh',
-    timeAr: 'اليوم، 09:15 ص',
-    timeEn: 'Today, 9:15 AM',
-    price: '450',
-    diagnosticFee: '80',
-    workFee: '370',
-    phone: '+966500003041',
-    category: _ServiceCategory.electrical,
-    icon: Icons.electrical_services_outlined,
-    photoUrls: [],
-  ),
-  _ServiceRequest(
-    id: 'SRV-3032',
-    serviceAr: 'نقل وترتيب أثاث سكن',
-    serviceEn: 'Home moving and furniture setup',
-    providerAr: 'شركة المسار السريع للنقل',
-    providerEn: 'Fast Track Moving Company',
-    descriptionAr:
-        'نقل الأثاث مع الفك والتركيب، وتوفير عمالة مناسبة والتزام بموعد التسليم.',
-    descriptionEn:
-        'Move furniture with disassembly and setup, providing an adequate crew and an agreed delivery time.',
-    locationAr: 'حي النرجس، الرياض',
-    locationEn: 'Al Narjis, Riyadh',
-    timeAr: 'اليوم، 08:40 ص',
-    timeEn: 'Today, 8:40 AM',
-    price: '1,200',
-    diagnosticFee: '200',
-    workFee: '1,000',
-    phone: '+966500003032',
-    category: _ServiceCategory.moving,
-    icon: Icons.local_shipping_outlined,
-    photoUrls: [],
-    urgent: true,
-  ),
-];
+/// الطلبات بتيجي من السيرفر بس.
+const _serviceRequests = <_ServiceRequest>[];
 
 class ServicesRequestsReviewScreen extends StatefulWidget {
   const ServicesRequestsReviewScreen({super.key});
@@ -153,10 +88,12 @@ class ServicesRequestsReviewScreen extends StatefulWidget {
 class _ServicesRequestsReviewScreenState
     extends State<ServicesRequestsReviewScreen> {
   static const _storageKey = 'services_supervisor_review_state_v1';
-  _ServiceCategory? _selectedCategory;
+  ServiceKind? _selectedCategory;
   final TextEditingController _searchController = TextEditingController();
   final Set<String> _resolvedRequestIds = {};
   final Map<String, List<String>> _requestComments = {};
+  /// طلبات حالتها Escalated على السيرفر.
+  final Set<String> _withHeadIds = {};
   final Map<String, ServiceProvider> _assignedProviders = {};
   final Map<String, ({bool approved, String? reason})> _decisions = {};
   bool _isLoading = true;
@@ -169,19 +106,9 @@ class _ServicesRequestsReviewScreenState
   Timer? _remoteTimer;
   StreamSubscription<RealtimeNotification>? _remoteLive;
 
-  _ServiceCategory _categoryFor(String name) {
-    if (name.contains('كهرب')) return _ServiceCategory.electrical;
-    if (name.contains('نقل') || name.contains('أثاث') || name.contains('توصيل')) {
-      return _ServiceCategory.moving;
-    }
-    return _ServiceCategory.maintenance;
-  }
+  ServiceKind _categoryFor(String name) => serviceKindOf(name);
 
-  IconData _iconFor(_ServiceCategory category) => switch (category) {
-        _ServiceCategory.electrical => Icons.electrical_services_outlined,
-        _ServiceCategory.moving => Icons.local_shipping_outlined,
-        _ServiceCategory.maintenance => Icons.build_circle_outlined,
-      };
+  IconData _iconFor(ServiceKind category) => category.icon;
 
   _ServiceRequest _fromRemote(ServicesRemoteRequest r) {
     final category = _categoryFor(r.subCategory);
@@ -239,17 +166,27 @@ class _ServicesRequestsReviewScreenState
           return <ServicesRemoteRequest>[];
         }),
       ];
+      // المرفوع لرئيس المشرفين (حالة Escalated) بيظهر في الأرشيف لحد ما الرئيس يقرر.
+      final escalated = await api.load('escalated').catchError((Object e) {
+        debugPrint('Escalated list unavailable: $e');
+        return <ServicesRemoteRequest>[];
+      });
       if (!mounted) return;
       setState(() {
         _requests = [
           ...pending.map(_fromRemote),
           ...approved.map(_fromRemote),
           ...rejected.map(_fromRemote),
+          ...escalated.map(_fromRemote),
         ];
+        _withHeadIds
+          ..clear()
+          ..addAll(escalated.map((r) => 'SRV-${r.id}'));
         _resolvedRequestIds
           ..clear()
           ..addAll(approved.map((r) => 'SRV-${r.id}'))
-          ..addAll(rejected.map((r) => 'SRV-${r.id}'));
+          ..addAll(rejected.map((r) => 'SRV-${r.id}'))
+          ..addAll(escalated.map((r) => 'SRV-${r.id}'));
         _decisions.removeWhere((key, _) => !_resolvedRequestIds.contains(key));
         for (final r in approved) {
           _decisions['SRV-${r.id}'] = (approved: true, reason: null);
@@ -276,6 +213,28 @@ class _ServicesRequestsReviewScreenState
       });
     }
   }
+  /// تحديث خفيف: طلب واحد بدل 5 قوايم.
+  Future<void> _loadPendingOnly() async {
+    if (_showArchive) return _loadRemote();
+    try {
+      final pending = await ServicesRequestApiDataSource(
+              apiConsumer: sl<ApiConsumer>(instanceName: 'berwah'))
+          .load('pending');
+      if (!mounted) return;
+      final ids = {for (final r in pending) 'SRV-${r.id}'};
+      setState(() {
+        _requests = [
+          ...pending.map(_fromRemote),
+          ..._requests.where((r) =>
+              _resolvedRequestIds.contains(r.id) && !ids.contains(r.id)),
+        ];
+        _resolvedRequestIds.removeAll(ids);
+      });
+    } catch (error) {
+      debugPrint('Pending services requests refresh failed: $error');
+    }
+  }
+
   final _escalationStore = ServicesEscalationStore();
   Map<String, ServicesEscalation> _escalations = const {};
 
@@ -386,11 +345,12 @@ class _ServicesRequestsReviewScreenState
       _requests = const [];
       _loadRemote();
       ServicesProviderApiDataSource.refreshCatalog();
+      // التحديث الدوري للي قيد المراجعة بس؛ الأرشيف بيتحمّل بالسحب أو لما تفتحه.
       _remoteTimer =
-          Timer.periodic(const Duration(seconds: 45), (_) => _loadRemote());
+          Timer.periodic(const Duration(seconds: 45), (_) => _loadPendingOnly());
       _remoteLive = RealtimeHub.instance.notifications
           .where((n) => n.type == 'service_review')
-          .listen((_) => _loadRemote());
+          .listen((_) => _loadPendingOnly());
     } else {
       _loadReviewState();
     }
@@ -580,8 +540,11 @@ class _ServicesRequestsReviewScreenState
             ),
           ],
           selected: {_showArchive},
-          onSelectionChanged: (selection) =>
-              setState(() => _showArchive = selection.first),
+          onSelectionChanged: (selection) {
+            setState(() => _showArchive = selection.first);
+            // الأرشيف بيتحدّث لما تفتحه.
+            if (_remote && selection.first) _loadRemote();
+          },
         ),
         const SizedBox(height: 14),
         TextField(
@@ -638,10 +601,12 @@ class _ServicesRequestsReviewScreenState
               onReject: () async =>
                   _confirmDecision(request, approved: false, l10n: l10n),
               onDetails: () => _showDetails(request, isArabic, l10n),
-              commentCount: _requestComments[request.id]?.length ?? 0,
-              onComment: () => _addComment(request, l10n),
               archived: _showArchive,
-              decisionLabel: _decisions[request.id]?.approved == true
+              decisionLabel: _withHeadIds.contains(request.id)
+                  ? (isArabic
+                      ? 'مرفوع لرئيس المشرفين ومستني قراره'
+                      : 'With the head supervisor')
+                  : _decisions[request.id]?.approved == true
                   ? l10n.servicesRequestApproved
                   : _decisions[request.id]?.reason == null
                       ? l10n.servicesRequestRejected
@@ -726,7 +691,7 @@ class _ServicesRequestsReviewScreenState
           Expanded(
             child: _SummaryMetric(
               value: '${_decisions.values.where((decision) => decision.approved).length}',
-              label: l10n.servicesCompletedToday,
+              label: l10n.localeName.startsWith('ar') ? 'معتمد' : 'Approved',
               icon: Icons.task_alt_outlined,
               iconColor: AppColors.info,
             ),
@@ -749,34 +714,18 @@ class _ServicesRequestsReviewScreenState
     AppLocalizations l10n,
     List<_ServiceRequest> requests,
   ) {
+    final isArabic = l10n.localeName.startsWith('ar');
+    // الأنواع الحقيقية للطلبات الموجودة بس.
     final categories =
-        <({String label, _ServiceCategory? category, int count})>[
+        <({String label, ServiceKind? category, int count})>[
       (label: l10n.servicesFilterAll, category: null, count: requests.length),
-      (
-        label: l10n.servicesFilterMaintenance,
-        category: _ServiceCategory.maintenance,
-        count: requests
-            .where(
-              (request) => request.category == _ServiceCategory.maintenance,
-            )
-            .length,
-      ),
-      (
-        label: l10n.servicesFilterElectrical,
-        category: _ServiceCategory.electrical,
-        count: requests
-            .where(
-              (request) => request.category == _ServiceCategory.electrical,
-            )
-            .length,
-      ),
-      (
-        label: l10n.servicesFilterMoving,
-        category: _ServiceCategory.moving,
-        count: requests
-            .where((request) => request.category == _ServiceCategory.moving)
-            .length,
-      ),
+      for (final kind in ServiceKind.values)
+        if (requests.any((request) => request.category == kind))
+          (
+            label: kind.label(isArabic),
+            category: kind,
+            count: requests.where((request) => request.category == kind).length,
+          ),
     ];
 
     return SingleChildScrollView(
@@ -824,53 +773,6 @@ class _ServicesRequestsReviewScreenState
       rejectionReason: decision.rejectionReason,
       l10n: l10n,
     );
-  }
-
-  Future<void> _addComment(
-    _ServiceRequest request,
-    AppLocalizations l10n,
-  ) async {
-    final comment = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => _RequestCommentSheet(
-        comments: _requestComments[request.id] ?? const [],
-        l10n: l10n,
-      ),
-    );
-    if (comment == null || !mounted) return;
-    final previousComments = List<String>.from(
-      _requestComments[request.id] ?? const [],
-    );
-    setState(() {
-      _requestComments.putIfAbsent(request.id, () => []).add(comment);
-    });
-    try {
-      await _saveReviewState();
-    } catch (error, stackTrace) {
-      FlutterError.reportError(FlutterErrorDetails(
-        exception: error,
-        stack: stackTrace,
-        library: 'services request review',
-        context: ErrorDescription('while saving a request comment'),
-      ));
-      if (mounted) {
-        setState(() {
-          if (previousComments.isEmpty) {
-            _requestComments.remove(request.id);
-          } else {
-            _requestComments[request.id] = previousComments;
-          }
-        });
-        AppSnackBar.showError(
-          context,
-          l10n.servicesAccountSaveError('$error'),
-        );
-      }
-      return;
-    }
-    AppSnackBar.showSuccess(context, l10n.servicesCommentSaved);
   }
 
   Future<bool> _applyDecision(
@@ -948,6 +850,8 @@ class _ServicesRequestsReviewScreenState
     return Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => ServicesRequestDetailsScreen(
+          // السيرفر بيسمح بالإسناد بعد الاعتماد بس.
+          canAssign: !_remote || _decisions[request.id]?.approved == true,
           fullDataPath:
               _remote ? 'api/SupervisorForSR/details/${_remoteId(request)}' : null,
           reference: request.id,
@@ -1356,116 +1260,12 @@ class _DecisionConfirmationSheetState
   }
 }
 
-class _RequestCommentSheet extends StatefulWidget {
-  final List<String> comments;
-  final AppLocalizations l10n;
-
-  const _RequestCommentSheet({required this.comments, required this.l10n});
-
-  @override
-  State<_RequestCommentSheet> createState() => _RequestCommentSheetState();
-}
-
-class _RequestCommentSheetState extends State<_RequestCommentSheet> {
-  final TextEditingController _controller = TextEditingController();
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = widget.l10n;
-
-    return SafeArea(
-      child: Padding(
-        padding: EdgeInsets.only(
-          bottom: MediaQuery.viewInsetsOf(context).bottom,
-        ),
-        child: Container(
-          constraints: BoxConstraints(
-            maxHeight: MediaQuery.sizeOf(context).height * 0.85,
-          ),
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
-          ),
-          padding: const EdgeInsets.fromLTRB(18, 14, 18, 20),
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ScrollFx(child: const _SheetHandle()),
-                const SizedBox(height: 14),
-                Text(
-                  l10n.servicesCommentTitle,
-                  style: TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                if (widget.comments.isNotEmpty) ...[
-                  const SizedBox(height: 10),
-                  for (final comment in widget.comments)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: Text(
-                        comment,
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ),
-                ],
-                const SizedBox(height: 10),
-                TextField(
-                  controller: _controller,
-                  autofocus: true,
-                  maxLength: 500,
-                  maxLines: 4,
-                  decoration: InputDecoration(
-                    hintText: l10n.servicesCommentHint,
-                    filled: true,
-                    fillColor: AppColors.surfaceLight,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(13),
-                      borderSide: BorderSide.none,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                FilledButton.icon(
-                  onPressed: () {
-                    final comment = _controller.text.trim();
-                    if (comment.isNotEmpty) {
-                      Navigator.of(context).pop(comment);
-                    }
-                  },
-                  icon: const MotionIcon(Icons.send_outlined),
-                  label: Text(l10n.servicesCommentSave),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _ServiceRequestCard extends StatelessWidget {
   final _ServiceRequest request;
   final bool isArabic;
   final VoidCallback onApprove;
   final VoidCallback onReject;
   final VoidCallback onDetails;
-  final int commentCount;
-  final VoidCallback onComment;
   final bool archived;
   final String decisionLabel;
   final VoidCallback onRestore;
@@ -1479,8 +1279,6 @@ class _ServiceRequestCard extends StatelessWidget {
     required this.onApprove,
     required this.onReject,
     required this.onDetails,
-    required this.commentCount,
-    required this.onComment,
     required this.archived,
     required this.decisionLabel,
     required this.onRestore,
@@ -1492,6 +1290,7 @@ class _ServiceRequestCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
+    final withHead = escalation != null && !escalation!.canEscalateAgain;
     final service = isArabic ? request.serviceAr : request.serviceEn;
     final provider = isArabic ? request.providerAr : request.providerEn;
     final location = isArabic ? request.locationAr : request.locationEn;
@@ -1708,38 +1507,6 @@ class _ServiceRequestCard extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          SizedBox(
-            width: double.infinity,
-            child: escalation != null && !escalation!.canEscalateAgain
-                ? Text(
-                    '${isArabic ? 'مرفوع للرئيس' : 'With head'}: ${escalation!.status.labelAr}',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  )
-                : OutlinedButton.icon(
-                    onPressed: onEscalate,
-                    icon: const MotionIcon(Icons.north_east, size: 16),
-                    label: Text(isArabic
-                        ? 'رفع لرئيس المشرفين (طلب مشبوه)'
-                        : 'Escalate to head (suspicious)'),
-                  ),
-          ),
-          if (onSuspend != null && !archived) ...[
-            const SizedBox(height: 8),
-            SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: onSuspend,
-                icon: const MotionIcon(Icons.pause_circle_outline, size: 16),
-                label: Text(isArabic ? 'تعليق الطلب' : 'Suspend request'),
-              ),
-            ),
-          ],
-          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
@@ -1760,31 +1527,61 @@ class _ServiceRequestCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Expanded(
-                child: SizedBox(
-                  height: 42,
-                  child: OutlinedButton.icon(
-                    onPressed: onComment,
-                    icon: const MotionIcon(Icons.comment_outlined, size: 17),
-                    label: Text(
-                      commentCount == 0
-                          ? l10n.servicesCommentAction
-                          : '${l10n.servicesCommentAction} ($commentCount)',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.ink,
-                      side: BorderSide(color: AppColors.cardBorder),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(11),
+              // تعليق الطلب والرفع للرئيس في قايمة واحدة بدل زرارين.
+              PopupMenuButton<String>(
+                tooltip: isArabic ? 'إجراءات أخرى' : 'More actions',
+                onSelected: (value) {
+                  if (value == 'escalate') onEscalate();
+                  if (value == 'suspend') onSuspend?.call();
+                },
+                itemBuilder: (_) => [
+                  if (!withHead)
+                    PopupMenuItem(
+                      value: 'escalate',
+                      child: ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.north_east, size: 18),
+                        title: Text(isArabic
+                            ? 'رفع لرئيس المشرفين (طلب مشبوه)'
+                            : 'Escalate to head (suspicious)'),
                       ),
                     ),
+                  if (onSuspend != null)
+                    PopupMenuItem(
+                      value: 'suspend',
+                      child: ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.pause_circle_outline, size: 18),
+                        title: Text(isArabic ? 'تعليق الطلب' : 'Suspend request'),
+                      ),
+                    ),
+                ],
+                child: Container(
+                  height: 42,
+                  width: 46,
+                  decoration: BoxDecoration(
+                    border: Border.all(color: AppColors.cardBorder),
+                    borderRadius: BorderRadius.circular(11),
                   ),
+                  child: Icon(Icons.more_horiz, color: AppColors.ink),
                 ),
               ),
             ],
           ),
+          if (withHead) ...[
+            const SizedBox(height: 8),
+            Text(
+              '${isArabic ? 'مرفوع للرئيس' : 'With head'}: ${escalation!.status.labelAr}',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.textSecondary,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
           ],
         ],
       ),

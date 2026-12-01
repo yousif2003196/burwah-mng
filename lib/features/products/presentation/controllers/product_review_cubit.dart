@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:dio/dio.dart';
@@ -44,10 +44,17 @@ class ProductReviewCubit extends Cubit<ProductReviewState> {
   }) : super(const ProductReviewInitial()) {
     if (AuthSession.isSignedIn) {
       // إعلان جديد = إشعار لحظي، وتحديث دوري احتياطي لو الاتصال وقع.
+      // كل تحديث بيجيب 4 حالات، فالاحتياطي كل دقيقتين بس (الإشعار اللحظي هو الأساس)،
+      // ومش بيشتغل والتطبيق في الخلفية.
       _live = RealtimeHub.instance.notifications
           .where((n) => n.type == 'ad_review')
           .listen((_) => refresh());
-      _timer = Timer.periodic(const Duration(seconds: 30), (_) => refresh());
+      _timer = Timer.periodic(const Duration(minutes: 2), (_) {
+        final lifecycle = WidgetsBinding.instance.lifecycleState;
+        if (lifecycle == null || lifecycle == AppLifecycleState.resumed) {
+          refresh();
+        }
+      });
     }
   }
 
@@ -109,6 +116,42 @@ class ProductReviewCubit extends Cubit<ProductReviewState> {
   Timer? _timer;
   bool _refreshing = false;
 
+  /// إجماليات السيرفر من `GET SupervisorForAd/stats`. القوايم بتتحمّل 100 من
+  /// كل حالة بس، فالعد منها كان بيقف عند 100. أسماء الحقول مش موثقة في
+  /// Swagger، فبندوّر على أول رقم اسمه فيه pending / approved.
+  Future<({int? pending, int? approved})> _loadStats() async {
+    if (categoryLoader == null) return (pending: null, approved: null);
+    try {
+      final response = await sl<ApiConsumer>(instanceName: 'berwah')
+          .get<Object>(ApiEndpoints.adStats);
+      final body = response.data;
+      final data = body is Map && body['data'] is Map ? body['data'] : body;
+      if (data is! Map) return (pending: null, approved: null);
+      int? pick(String word) {
+        for (final entry in data.entries) {
+          final key = '${entry.key}'.toLowerCase();
+          if (key.contains(word) &&
+              !key.contains('today') &&
+              !key.contains('week') &&
+              !key.contains('month') &&
+              entry.value is num) {
+            return (entry.value as num).toInt();
+          }
+        }
+        return null;
+      }
+
+      return (pending: pick('pending'), approved: pick('approved'));
+    } on Object catch (error) {
+      debugPrint('ProductReview stats unavailable: $error');
+      return (pending: null, approved: null);
+    }
+  }
+
+  int _loadedApproved(List<ProductReview> reviews) => reviews
+      .where((r) => !r.isPromoted && r.status == ProductReviewStatus.approved)
+      .length;
+
   @override
   Future<void> close() {
     _live?.cancel();
@@ -126,7 +169,9 @@ class ProductReviewCubit extends Cubit<ProductReviewState> {
     if (_refreshing) return;
     _refreshing = true;
     try {
+      final statsFuture = _loadStats();
       var reviews = await getProductReviews();
+      final stats = await statsFuture;
       final names = {for (final c in current.categories) c.id: c.name};
       reviews = [
         for (final review in reviews)
@@ -135,15 +180,14 @@ class ProductReviewCubit extends Cubit<ProductReviewState> {
               : review.copyWith(categoryName: names[review.categoryId]),
       ];
       if (isClosed) return;
-      emit(current.copyWith(
+      final latest = state;
+      emit((latest is ProductReviewLoaded ? latest : current).copyWith(
         reviews: reviews,
         approvedCount: categoryLoader != null
-            ? reviews
-                .where((r) =>
-                    !r.isPromoted &&
-                    r.status == ProductReviewStatus.approved)
-                .length
+            ? stats.approved ?? _loadedApproved(reviews)
             : current.approvedCount,
+        pendingTotal: stats.pending,
+        clearPendingTotal: stats.pending == null,
       ));
     } catch (error) {
       debugPrint('ProductReview refresh failed: $error');
@@ -155,7 +199,9 @@ class ProductReviewCubit extends Cubit<ProductReviewState> {
   Future<void> loadReviews() async {
     emit(const ProductReviewLoading());
     try {
+      final statsFuture = _loadStats();
       var reviews = await getProductReviews();
+      final stats = await statsFuture;
       var categories = const <ProductCategoryOption>[];
       final loader = categoryLoader;
       if (loader != null) {
@@ -175,17 +221,19 @@ class ProductReviewCubit extends Cubit<ProductReviewState> {
       emit(ProductReviewLoaded(
         reviews: reviews,
         approvedCount: categoryLoader != null
-            ? reviews
-                .where((r) =>
-                    !r.isPromoted &&
-                    r.status == ProductReviewStatus.approved)
-                .length
-            : 28,
+            ? stats.approved ?? _loadedApproved(reviews)
+            : _loadedApproved(reviews),
+        pendingTotal: stats.pending,
         categories: categories,
       ));
     } catch (error) {
       debugPrint('ProductReview load failed: $error');
-      emit(const ProductReviewError(ProductReviewFailure.loading));
+      emit(ProductReviewError(
+        ProductReviewFailure.loading,
+        message: error is DioException
+            ? ProductReviewApiFailure.from(error, 'تعذر تحميل الإعلانات.').message
+            : null,
+      ));
     }
   }
 
@@ -282,6 +330,7 @@ class ProductReviewCubit extends Cubit<ProductReviewState> {
     final current = state;
     if (current is! ProductReviewLoaded) return false;
 
+    final before = current.reviews.where((r) => r.id == id).firstOrNull?.status;
     try {
       final updated = await changeProductReviewStatus(
         id: id,
@@ -304,12 +353,22 @@ class ProductReviewCubit extends Cubit<ProductReviewState> {
       final reviews = current.reviews
           .map((review) => review.id == id ? updated : review)
           .toList();
+      // الإجماليات تتظبط محليًا لحد التحديث الجاي من السيرفر.
+      var approved = current.approvedCount;
+      if (before == ProductReviewStatus.approved) approved--;
+      if (status == ProductReviewStatus.approved) approved++;
+      var pending = current.pendingTotal;
+      if (pending != null) {
+        if (before == ProductReviewStatus.pending) pending--;
+        if (status == ProductReviewStatus.pending) pending++;
+      }
+      final latest = state;
       emit(
-        current.copyWith(
+        (latest is ProductReviewLoaded ? latest : current).copyWith(
           reviews: reviews,
-          approvedCount: status == ProductReviewStatus.approved
-              ? current.approvedCount + 1
-              : current.approvedCount,
+          approvedCount: approved < 0 ? 0 : approved,
+          pendingTotal: pending == null || pending < 0 ? 0 : pending,
+          clearPendingTotal: pending == null,
         ),
       );
       return true;

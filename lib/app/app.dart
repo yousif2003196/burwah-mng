@@ -28,6 +28,7 @@ import 'package:barwah_app/features/auth/presentation/controllers/auth_cubit.dar
 import 'package:barwah_app/features/auth/presentation/controllers/auth_state.dart';
 import 'package:barwah_app/features/auth/presentation/screens/login_screen.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
+import 'package:barwah_app/core/push/push_service.dart';
 
 class BarwahApp extends StatefulWidget {
   const BarwahApp({super.key});
@@ -44,6 +45,8 @@ class _BarwahAppState extends State<BarwahApp> {
   void initState() {
     super.initState();
     AuthSession.onExpired = _onSessionExpired;
+    // الضغط على إشعار الموبايل بيفتح الشاشة من هنا.
+    PushService.instance.navigatorKey = _navigatorKey;
   }
 
   @override

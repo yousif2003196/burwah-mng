@@ -16,6 +16,9 @@ class ProductReviewLoading extends ProductReviewState {
 class ProductReviewLoaded extends ProductReviewState {
   final List<ProductReview> reviews;
   final int approvedCount;
+
+  /// إجمالي المعلّق من `SupervisorForAd/stats` (null لو مش متاح، فنعد المحمّل).
+  final int? pendingTotal;
   final String searchQuery;
   final ProductCategory? categoryFilter;
 
@@ -26,6 +29,7 @@ class ProductReviewLoaded extends ProductReviewState {
   const ProductReviewLoaded({
     required this.reviews,
     required this.approvedCount,
+    this.pendingTotal,
     this.searchQuery = '',
     this.categoryFilter,
     this.categories = const [],
@@ -55,7 +59,11 @@ class ProductReviewLoaded extends ProductReviewState {
         final aIsPending = a.status == ProductReviewStatus.pending;
         final bIsPending = b.status == ProductReviewStatus.pending;
         if (aIsPending != bIsPending) return aIsPending ? -1 : 1;
-        return a.receivedMinutesAgo.compareTo(b.receivedMinutesAgo);
+        // طابور المراجعة: الأقدم الأول عشان محدش يستنى كتير.
+        // الأرشيف: الأحدث الأول.
+        return aIsPending
+            ? b.receivedMinutesAgo.compareTo(a.receivedMinutesAgo)
+            : a.receivedMinutesAgo.compareTo(b.receivedMinutesAgo);
       });
     return filtered;
   }
@@ -63,6 +71,8 @@ class ProductReviewLoaded extends ProductReviewState {
   ProductReviewLoaded copyWith({
     List<ProductReview>? reviews,
     int? approvedCount,
+    int? pendingTotal,
+    bool clearPendingTotal = false,
     String? searchQuery,
     ProductCategory? categoryFilter,
     bool clearCategoryFilter = false,
@@ -72,6 +82,8 @@ class ProductReviewLoaded extends ProductReviewState {
     return ProductReviewLoaded(
       reviews: reviews ?? this.reviews,
       approvedCount: approvedCount ?? this.approvedCount,
+      pendingTotal:
+          clearPendingTotal ? null : pendingTotal ?? this.pendingTotal,
       searchQuery: searchQuery ?? this.searchQuery,
       categoryFilter:
           clearCategoryFilter ? null : categoryFilter ?? this.categoryFilter,
@@ -86,7 +98,10 @@ class ProductReviewLoaded extends ProductReviewState {
 class ProductReviewError extends ProductReviewState {
   final ProductReviewFailure failure;
 
-  const ProductReviewError(this.failure);
+  /// رسالة السيرفر أو سبب مفهوم (null = الرسالة العامة).
+  final String? message;
+
+  const ProductReviewError(this.failure, {this.message});
 }
 
 enum ProductReviewFailure { loading, updating, saving }

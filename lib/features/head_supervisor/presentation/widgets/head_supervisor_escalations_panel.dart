@@ -130,6 +130,8 @@ class _HeadSupervisorEscalationsPanelState
   @override
   Widget build(BuildContext context) {
     if (!SupervisorEscalationsApi.headCanUse) return const SizedBox.shrink();
+    // زي باقي لوحات التصعيد: مفيش حاجة مستنية = مفيش لوحة.
+    if (!_loading && !_failed && _items.isEmpty) return const SizedBox.shrink();
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(

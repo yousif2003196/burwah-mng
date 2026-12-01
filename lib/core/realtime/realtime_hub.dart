@@ -1,9 +1,12 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:signalr_netcore/signalr_client.dart';
 
 import 'package:barwah_app/core/auth/auth_session.dart';
+import 'package:barwah_app/core/di/injection_container.dart';
+import 'package:barwah_app/core/network/api_consumer.dart';
 
 class RealtimeNotification {
   const RealtimeNotification({
@@ -50,8 +53,71 @@ class RealtimeHub {
   final _notifications = StreamController<RealtimeNotification>.broadcast();
   final _chats = StreamController<RealtimeChatMessage>.broadcast();
 
-  /// عدد الإشعارات الجديدة اللي وصلت لايف ولسه مفتحتش شاشة الإشعارات.
+  /// عدد الإشعارات الجديدة من آخر مرة المشرف فتح شاشة الإشعارات.
+  /// بيتحسب من سجل السيرفر عند الاتصال (عشان يفضل صح بعد قفل التطبيق)،
+  /// وبيزيد لايف مع كل إشعار جديد.
   final ValueNotifier<int> unread = ValueNotifier<int>(0);
+
+  String get _seenKey =>
+      'notifications_last_seen_v1_${AuthSession.email}_${AuthSession.backendRole}';
+
+  /// تواريخ السيرفر UTC من غير "Z".
+  static DateTime? parseServerDate(Object? raw) {
+    final text = '${raw ?? ''}'.trim();
+    if (text.isEmpty || text == 'null') return null;
+    final hasZone =
+        text.endsWith('Z') || RegExp(r'[+-]\d\d:?\d\d$').hasMatch(text);
+    return DateTime.tryParse(hasZone ? text : '${text}Z')?.toLocal();
+  }
+
+  /// آخر وقت المشرف شاف فيه الإشعارات (null لو أول مرة).
+  Future<DateTime?> lastSeen() async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final ms = prefs.getInt(_seenKey);
+      return ms == null ? null : DateTime.fromMillisecondsSinceEpoch(ms);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// يتنادى لما شاشة الإشعارات تتفتح: يصفّر العداد ويحفظ وقت المشاهدة.
+  Future<void> markAllSeen() async {
+    unread.value = 0;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setInt(_seenKey, DateTime.now().millisecondsSinceEpoch);
+    } catch (_) {}
+  }
+
+  /// يحسب غير المقروء من سجل السيرفر: الإشعارات الأحدث من آخر مشاهدة.
+  Future<void> syncUnread() async {
+    if (!AuthSession.isSignedIn) return;
+    try {
+      final seen = await lastSeen();
+      if (seen == null) {
+        // أول تشغيل على الجهاز: منعتبرش السجل القديم كله جديد.
+        await markAllSeen();
+        return;
+      }
+      final response = await sl<ApiConsumer>(instanceName: 'berwah').get<Object>(
+        'api/Notification/HistoryOfNotification',
+        queryParameters: {'limit': 50},
+      );
+      final body = response.data;
+      final data = body is Map ? body['data'] : body;
+      if (data is! List) return;
+      var count = 0;
+      for (final j in data) {
+        if (j is! Map) continue;
+        final at = parseServerDate(j['createdAt']);
+        if (at != null && at.isAfter(seen)) count++;
+      }
+      if (AuthSession.isSignedIn) unread.value = count;
+    } catch (e) {
+      debugPrint('RealtimeHub syncUnread failed: $e');
+    }
+  }
 
   Stream<RealtimeNotification> get notifications => _notifications.stream;
   Stream<RealtimeChatMessage> get chats => _chats.stream;
@@ -80,6 +146,8 @@ class RealtimeHub {
           )
           .withAutomaticReconnect()
           .build();
+      // بعد رجوع النت نحدّث العداد عشان اللي فات وقت الانقطاع.
+      connection.onreconnected(({connectionId}) => syncUnread());
 
       connection.on('ReceiveNotification', (args) {
         final m = _first(args);
@@ -107,6 +175,7 @@ class RealtimeHub {
       });
 
       _connection = connection;
+      unawaited(syncUnread());
       await connection.start();
     } catch (e) {
       debugPrint('RealtimeHub start failed: $e');

@@ -7,6 +7,10 @@ import 'package:barwah_app/features/messaging/presentation/widgets/unread_events
 import 'package:barwah_app/core/widgets/side_panel.dart';
 import 'package:barwah_app/core/widgets/edge_swipe_opener.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/core/auth/auth_session.dart';
+import 'package:barwah_app/core/realtime/realtime_hub.dart';
+import 'package:barwah_app/core/widgets/motion.dart';
+import 'package:barwah_app/features/messaging/presentation/screens/server_notifications_screen.dart';
 import 'package:barwah_app/features/finance/presentation/widgets/finance_navigation.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_complaints_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_more_screen.dart';
@@ -43,6 +47,7 @@ class _HeadSupervisorTabsShellState extends State<HeadSupervisorTabsShell> {
   ];
   int _currentIndex = 0;
   bool _barsVisible = true;
+  int _unreadNotifications = 0;
   // الشريط العلوي له حالة مستقلة: لا يرجع بالسحب لأعلى، فقط عند أول الصفحة.
   bool _topDocked = true;
 
@@ -72,7 +77,50 @@ class _HeadSupervisorTabsShellState extends State<HeadSupervisorTabsShell> {
   }
 
   @override
+  void initState() {
+    super.initState();
+    LocalEventStore.revision.addListener(_loadUnreadNotifications);
+    // الحساب الحقيقي: عدّاد إشعارات السيرفر (نفس باقي الأقسام).
+    RealtimeHub.instance.unread.addListener(_loadUnreadNotifications);
+    _loadUnreadNotifications();
+  }
+
+  Future<void> _loadUnreadNotifications() async {
+    if (AuthSession.isSignedIn) {
+      final unread = RealtimeHub.instance.unread.value;
+      if (mounted && unread != _unreadNotifications) {
+        setState(() => _unreadNotifications = unread);
+      }
+      return;
+    }
+    try {
+      final events = await _events.getEvents('head');
+      if (mounted) {
+        setState(() => _unreadNotifications =
+            events.where((event) => !event.isRead).length);
+      }
+    } on Object catch (error, stackTrace) {
+      FlutterError.reportError(FlutterErrorDetails(
+        exception: error,
+        stack: stackTrace,
+        library: 'head supervisor notification badge',
+      ));
+    }
+  }
+
+  /// الحساب الحقيقي: إشعارات السيرفر (استدعاءات، تصعيدات، رد المالية...)؛
+  /// المحلية للوضع التجريبي بس.
+  Widget _noticesScreen(AppLocalizations l10n) => AuthSession.isSignedIn
+      ? ServerNotificationsScreen(title: l10n.productNotificationsTitle)
+      : LocalEventInboxScreen(
+          recipient: 'head',
+          title: l10n.productNotificationsTitle,
+        );
+
+  @override
   void dispose() {
+    LocalEventStore.revision.removeListener(_loadUnreadNotifications);
+    RealtimeHub.instance.unread.removeListener(_loadUnreadNotifications);
     _pageController.dispose();
     super.dispose();
   }
@@ -131,25 +179,27 @@ class _HeadSupervisorTabsShellState extends State<HeadSupervisorTabsShell> {
                     tooltip: l10n.productNotificationsTitle,
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => LocalEventInboxScreen(
-                          recipient: 'head',
-                          title: l10n.productNotificationsTitle,
+                        builder: (_) => _noticesScreen(l10n),
+                      ),
+                    ),
+                    icon: Stack(clipBehavior: Clip.none, children: [
+                      const MotionIcon(Icons.notifications_none_outlined),
+                      if (_unreadNotifications > 0)
+                        PositionedDirectional(
+                          top: -6,
+                          end: -7,
+                          child: Container(
+                            constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
+                            padding: const EdgeInsets.symmetric(horizontal: 4),
+                            decoration: BoxDecoration(color: AppColors.danger, shape: BoxShape.circle),
+                            alignment: Alignment.center,
+                            child: CountText(
+                              _unreadNotifications > 99 ? '99+' : '$_unreadNotifications',
+                              style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.bold),
+                            ),
+                          ),
                         ),
-                      ),
-                    ),
-                    icon: ValueListenableBuilder<int>(
-                      valueListenable: LocalEventStore.revision,
-                      builder: (context, revision, _) => FutureBuilder(
-                        future: _events.getEvents('head'),
-                        builder: (context, snapshot) {
-                          final unread = snapshot.data?.where((event) => !event.isRead).length ?? 0;
-                          return Stack(clipBehavior: Clip.none, children: [
-                            const MotionIcon(Icons.notifications_none_outlined),
-                            if (unread > 0) Positioned(top: -6, right: -7, child: Container(width: 8, height: 8, decoration: BoxDecoration(color: AppColors.danger, shape: BoxShape.circle))),
-                          ]);
-                        },
-                      ),
-                    ),
+                    ]),
                   ),
                 ],
               ),
@@ -223,10 +273,7 @@ class _HeadSupervisorTabsShellState extends State<HeadSupervisorTabsShell> {
           controller: _pageController,
           onOpen: () => showSidePanel<void>(
             context,
-            (_) => LocalEventInboxScreen(
-              recipient: 'head',
-              title: l10n.productNotificationsTitle,
-            ),
+            (_) => _noticesScreen(l10n),
           ),
           child: PageView(
             controller: _pageController,

@@ -16,6 +16,7 @@ import 'package:barwah_app/features/services_supervisor/data/datasources/service
 import 'package:barwah_app/features/services_supervisor/data/datasources/services_activity_log.dart';
 import 'package:barwah_app/features/services_supervisor/data/datasources/services_escalation_store.dart';
 import 'package:barwah_app/features/services_supervisor/data/datasources/services_provider_state_store.dart';
+import 'package:barwah_app/features/services_supervisor/domain/entities/service_kind.dart';
 import 'package:barwah_app/features/services_supervisor/domain/entities/service_provider.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/provider_applications_screen.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
@@ -32,8 +33,11 @@ class ServicesProvidersScreen extends StatefulWidget {
 
 class _ServicesProvidersScreenState extends State<ServicesProvidersScreen> {
   final TextEditingController _searchController = TextEditingController();
-  ServiceProviderCategory? _selectedCategory;
+  /// نوع الخدمة المختار في الفلتر (buy | documents | checkup | maintenance).
+  String? _selectedKind;
   Map<String, ServicesProviderState> _states = const {};
+  bool _loading = AuthSession.isSignedIn;
+  bool _failed = false;
 
   @override
   void initState() {
@@ -42,10 +46,18 @@ class _ServicesProvidersScreenState extends State<ServicesProvidersScreen> {
     ServicesProviderStateStore.revision.addListener(_loadStates);
     if (AuthSession.isSignedIn) {
       serviceProviders.clear();
-      ServicesProviderApiDataSource.refreshCatalog().then((_) {
-        if (mounted) setState(() {});
-      });
+      _refresh();
     }
+  }
+
+  Future<void> _refresh() async {
+    final ok = await ServicesProviderApiDataSource.refreshCatalog();
+    await _loadStates();
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _failed = !ok;
+    });
   }
 
   Future<void> _loadStates() async {
@@ -80,13 +92,17 @@ class _ServicesProvidersScreenState extends State<ServicesProvidersScreen> {
         provider.tradeEn,
         provider.cityAr,
         provider.cityEn,
+        ...provider.services,
       ].join(' ').toLowerCase();
-      return (_selectedCategory == null ||
-              provider.category == _selectedCategory) &&
+      return (_selectedKind == null ||
+              provider.serviceKinds.contains(_selectedKind)) &&
           (query.isEmpty || searchableText.contains(query));
     }).toList();
 
-    return ListView(
+    return BrandRefreshIndicator(
+      onRefresh: _refresh,
+      child: ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 24),
       children: [
         ScrollFx(child: _buildHeader(l10n)),
@@ -95,20 +111,47 @@ class _ServicesProvidersScreenState extends State<ServicesProvidersScreen> {
           ScrollFx(
             child: ProviderApplicationsEntry(
               // قبول مزود جديد بيضيفه للقايمة.
-              onChanged: () => ServicesProviderApiDataSource.refreshCatalog().then((_) {
-                if (mounted) setState(() {});
-              }),
+              onChanged: _refresh,
             ),
           ),
           const SizedBox(height: 14),
         ],
-        ScrollFx(child: _buildSummary(l10n)),
+        ScrollFx(child: _buildSummary(l10n, isArabic)),
         const SizedBox(height: 14),
         ScrollFx(child: _buildSearch(l10n)),
         const SizedBox(height: 10),
-        ScrollFx(child: _buildCategoryFilters(l10n)),
+        ScrollFx(child: _buildCategoryFilters(l10n, isArabic)),
         const SizedBox(height: 14),
-        if (visibleProviders.isEmpty)
+        if (_loading)
+          const Padding(
+            padding: EdgeInsets.symmetric(vertical: 40),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (_failed)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 32),
+            child: Column(
+              children: [
+                Text(
+                  isArabic
+                      ? 'تعذر تحميل مقدمي الخدمات من السيرفر.'
+                      : 'Could not load providers from the server.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.danger),
+                ),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () {
+                    setState(() => _loading = true);
+                    _refresh();
+                  },
+                  icon: const MotionIcon(Icons.refresh, size: 18),
+                  label: Text(isArabic ? 'حاول تاني' : 'Retry'),
+                ),
+              ],
+            ),
+          )
+        else if (visibleProviders.isEmpty)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 40),
             child: Text(
@@ -129,6 +172,7 @@ class _ServicesProvidersScreenState extends State<ServicesProvidersScreen> {
         const SizedBox(height: 4),
         ScrollFx(child: _buildGovernanceNote(l10n)),
       ],
+    ),
     );
   }
 
@@ -166,19 +210,23 @@ class _ServicesProvidersScreenState extends State<ServicesProvidersScreen> {
     );
   }
 
-  Widget _buildSummary(AppLocalizations l10n) {
+  Widget _buildSummary(AppLocalizations l10n, bool isArabic) {
+    final all = serviceProviders.map(_effective).toList();
+    final verified = all.where((p) => p.verified).length;
+    final available = all.where((p) => p.available && !p.suspended).length;
+    final suspended = all.where((p) => p.suspended).length;
     return Row(
       children: [
         Expanded(
           child: _SummaryCard(
-            value: '18',
+            value: _loading ? '—' : '$verified',
             label: l10n.servicesCertifiedProviders,
           ),
         ),
         const SizedBox(width: 8),
         Expanded(
           child: _SummaryCard(
-            value: '14',
+            value: _loading ? '—' : '$available',
             label: l10n.servicesAvailableNow,
             showDot: true,
           ),
@@ -186,8 +234,8 @@ class _ServicesProvidersScreenState extends State<ServicesProvidersScreen> {
         const SizedBox(width: 8),
         Expanded(
           child: _SummaryCard(
-            value: '98.6%',
-            label: l10n.servicesCommitmentRate,
+            value: _loading ? '—' : '$suspended',
+            label: isArabic ? 'موقوفين' : 'Suspended',
           ),
         ),
       ],
@@ -231,26 +279,18 @@ class _ServicesProvidersScreenState extends State<ServicesProvidersScreen> {
     );
   }
 
-  Widget _buildCategoryFilters(AppLocalizations l10n) {
-    final categories = <({String label, ServiceProviderCategory? category})>[
+  Widget _buildCategoryFilters(AppLocalizations l10n, bool isArabic) {
+    // الأنواع الحقيقية اللي المزودين متسجلين فيها بس.
+    final kinds = <String>{
+      for (final p in serviceProviders) ...p.serviceKinds,
+    };
+    final categories = <({String label, String? category})>[
       (label: l10n.servicesFilterAll, category: null),
-      (
-        label: l10n.servicesFilterMaintenance,
-        category: ServiceProviderCategory.maintenance,
-      ),
-      (
-        label: l10n.servicesFilterElectrical,
-        category: ServiceProviderCategory.electrical,
-      ),
-      (
-        label: l10n.servicesFilterMoving,
-        category: ServiceProviderCategory.moving
-      ),
-      (
-        label: l10n.servicesProvidersFilterPlumbing,
-        category: ServiceProviderCategory.plumbing,
-      ),
+      for (final kind in ServiceKind.values)
+        if (kinds.contains(kind.name))
+          (label: kind.label(isArabic), category: kind.name),
     ];
+    if (categories.length < 2) return const SizedBox.shrink();
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -260,8 +300,8 @@ class _ServicesProvidersScreenState extends State<ServicesProvidersScreen> {
               padding: const EdgeInsetsDirectional.only(end: 7),
               child: _CategoryChip(
                 label: item.label,
-                selected: _selectedCategory == item.category,
-                onTap: () => setState(() => _selectedCategory = item.category),
+                selected: _selectedKind == item.category,
+                onTap: () => setState(() => _selectedKind = item.category),
               ),
             ),
         ],
@@ -356,6 +396,9 @@ ServiceProvider applyProviderState(
     featured: p.featured,
     featureAr: p.featureAr,
     featureEn: p.featureEn,
+    services: p.services,
+    serviceKinds: p.serviceKinds,
+    suspended: state.suspended,
   );
 }
 
@@ -1405,9 +1448,11 @@ class _ProviderCard extends StatelessWidget {
               ),
               const SizedBox(width: 6),
               _SmallBadge(
-                label: provider.available
-                    ? l10n.servicesProvidersAvailable
-                    : l10n.servicesProvidersBusy,
+                label: provider.suspended
+                    ? (isArabic ? 'موقوف' : 'Suspended')
+                    : provider.available
+                        ? l10n.servicesProvidersAvailable
+                        : l10n.servicesProvidersBusy,
                 icon: Icons.circle,
                 background: provider.available
                     ? AppColors.successLight
@@ -1516,19 +1561,10 @@ class _ProviderCard extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (provider.category == ServiceProviderCategory.moving)
+                    if (provider.verified)
                       _SmallBadge(
-                        label: l10n.servicesProvidersExecutionWindow,
-                        icon: Icons.access_time,
-                        background: AppColors.surfaceHighlight,
-                        foreground: AppColors.textSecondary,
-                      )
-                    else
-                      _SmallBadge(
-                        label: l10n.servicesProvidersCommitment(
-                          provider.completionRate,
-                        ),
-                        icon: Icons.bolt_outlined,
+                        label: isArabic ? 'موثّق' : 'Verified',
+                        icon: Icons.verified_outlined,
                         background: AppColors.successBorder,
                         foreground: AppColors.successDark,
                       ),

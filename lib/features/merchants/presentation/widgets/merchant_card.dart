@@ -20,6 +20,26 @@ class MerchantCard extends StatelessWidget {
     this.isLocallySuspended,
   });
 
+  /// صورة المحل لو موجودة، وإلا أيقونة النشاط.
+  Widget _buildLogo() {
+    final icon = Center(
+      child: MotionIcon(
+        merchant.logoIcon ?? Icons.storefront,
+        size: 22,
+        color: AppColors.infoDark,
+      ),
+    );
+    final url = merchant.logoUrl;
+    if (url == null || url.isEmpty) return icon;
+    return Image.network(
+      url,
+      fit: BoxFit.cover,
+      width: 44,
+      height: 44,
+      errorBuilder: (context, error, stack) => icon,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -61,13 +81,8 @@ class MerchantCard extends StatelessWidget {
                       borderRadius: BorderRadius.circular(12),
                       border: Border.all(color: AppColors.borderLight),
                     ),
-                    child: Center(
-                      child: MotionIcon(
-                        merchant.logoIcon ?? Icons.storefront,
-                        size: 22,
-                        color: AppColors.infoDark,
-                      ),
-                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: _buildLogo(),
                   ),
                   const SizedBox(width: 10),
 
@@ -126,6 +141,30 @@ class MerchantCard extends StatelessWidget {
                             ),
                           ],
                         ),
+                        if (merchant.getLocation(isArabic).isNotEmpty) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              MotionIcon(
+                                Icons.location_on_outlined,
+                                size: 13,
+                                color: AppColors.textSecondary,
+                              ),
+                              const SizedBox(width: 4),
+                              Flexible(
+                                child: Text(
+                                  merchant.getLocation(isArabic),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),

@@ -8,8 +8,10 @@ import 'package:barwah_app/features/products/domain/entities/product_promotion_r
 /// - GET  api/AdPromotion/All
 /// - POST api/AdPromotion/{id}/Approve
 /// - POST api/AdPromotion/{id}/Reject بجسم { "reason": "..." }
+/// - POST api/AdPromotion/{id}/Suspend بجسم { "reason", "refund" }
 ///
-/// الباك إند لا يدعم تعليق الترويج أو إعادته بعد التفعيل، ولا الانتهاء اليدوي.
+/// مفيش endpoint لإعادة تفعيل ترويج موقوف أو منتهي.
+/// رسائل الخطأ بترجع برسالة السيرفر نفسها (عربي) لو موجودة.
 class ProductPromotionApiDataSource {
   ProductPromotionApiDataSource({required this.apiConsumer});
 
@@ -30,26 +32,80 @@ class ProductPromotionApiDataSource {
     return List.unmodifiable(requests);
   }
 
-  /// حد إعلانات VIP في البنر وعدد الجاري والمنتظر (GET api/AdPromotion/Settings).
-  Future<({int limit, int running, int waiting})> loadVipSettings() async {
+  /// حد إعلانات VIP والعدد الإجمالي وتفصيل كل محافظة (GET api/AdPromotion/Settings).
+  ///
+  /// [limit] هو الحد الافتراضي؛ كل محافظة ليها حدها في [VipGovernorateCount.limit].
+  /// المشرف اللي ليه نطاق بيرجعله محافظته بس (+ الإعلانات اللي ملهاش محافظة) و[scopeGovernorate] اسمها.
+  Future<
+      ({
+        int limit,
+        int running,
+        int waiting,
+        int pendingRequests,
+        bool canEdit,
+        String? scopeGovernorate,
+        List<VipGovernorateCount> governorates,
+      })> loadVipSettings() async {
     final response = await apiConsumer.get<Object>('$_basePath/Settings');
     final body = response.data;
     final data = body is Map<String, dynamic> ? body['data'] : null;
     if (data is! Map<String, dynamic>) {
       throw const FormatException('AdPromotion/Settings: data must be an object.');
     }
+    final fallback = (data['maxVipAds'] as num?)?.toInt() ?? 0;
+    final scope = '${data['scopeGovernorate'] ?? ''}'.trim();
     return (
-      limit: (data['maxVipAds'] as num?)?.toInt() ?? 0,
+      limit: fallback,
       running: (data['running'] as num?)?.toInt() ?? 0,
       waiting: (data['waiting'] as num?)?.toInt() ?? 0,
+      pendingRequests: (data['pendingRequests'] as num?)?.toInt() ?? 0,
+      canEdit: data['canEdit'] == true,
+      scopeGovernorate: scope.isEmpty || scope == 'null' ? null : scope,
+      governorates: [
+        for (final g in (data['governorates'] as List?) ?? const [])
+          if (g is Map<String, dynamic>)
+            VipGovernorateCount(
+              governorateId: (g['governorateId'] as num?)?.toInt() ?? 0,
+              name: '${g['governorate'] ?? ''}'.trim(),
+              limit: (g['limit'] as num?)?.toInt() ?? fallback,
+              isCustom: g['isCustom'] == true,
+              running: (g['running'] as num?)?.toInt() ?? 0,
+              waiting: (g['waiting'] as num?)?.toInt() ?? 0,
+              pendingRequests: (g['pendingRequests'] as num?)?.toInt() ?? 0,
+              supervisors: [
+                for (final s in (g['supervisors'] as List?) ?? const [])
+                  if (s is Map<String, dynamic>)
+                    (
+                      name: '${s['name'] ?? ''}'.trim(),
+                      used: s['role'] == 'SupervisorUsed',
+                    ),
+              ],
+            ),
+      ],
     );
+  }
+
+  /// حد بنر VIP لمحافظة واحدة (0 = الإعلانات اللي ملهاش محافظة). [limit] = null يرجّعها للحد الافتراضي.
+  /// PUT api/AdPromotion/Settings/Governorates/{id} — رئيس المشرفين بس. بيرجّع عدد الإعلانات اللي دخلت البنر.
+  Future<int> saveGovernorateVipLimit(int governorateId, int? limit) async {
+    try {
+      final response = await apiConsumer.put<Object>(
+        '$_basePath/Settings/Governorates/$governorateId',
+        data: {'maxVipAds': limit},
+      );
+      final body = response.data;
+      final data = body is Map<String, dynamic> ? body['data'] : null;
+      return data is Map<String, dynamic> ? (data['started'] as num?)?.toInt() ?? 0 : 0;
+    } on DioException catch (error) {
+      throw StateError(messageOf(error));
+    }
   }
 
   Future<void> saveVipLimit(int limit) async {
     try {
       await apiConsumer.put<Object>('$_basePath/Settings', data: {'maxVipAds': limit});
     } on DioException catch (error) {
-      throw StateError('Could not save the VIP limit (${error.response?.statusCode ?? 'network'}).');
+      throw StateError(messageOf(error));
     }
   }
 
@@ -72,11 +128,7 @@ class ProductPromotionApiDataSource {
           ? (body['refunded'] as num?)?.toDouble() ?? 0
           : 0;
     } on DioException catch (error) {
-      final data = error.response?.data;
-      final message = data is Map<String, dynamic> ? '${data['message'] ?? ''}' : '';
-      throw StateError(message.isEmpty
-          ? 'Promotion suspend failed (${error.response?.statusCode ?? 'network'}).'
-          : message);
+      throw StateError(messageOf(error));
     }
   }
 
@@ -97,11 +149,7 @@ class ProductPromotionApiDataSource {
     try {
       await apiConsumer.post<Object>(path, data: data);
     } on DioException catch (error) {
-      final body = error.response?.data;
-      final message = body is Map<String, dynamic> ? '${body['message'] ?? ''}' : '';
-      throw StateError(message.isEmpty
-          ? 'Request failed (${error.response?.statusCode ?? 'network'}).'
-          : message);
+      throw StateError(messageOf(error));
     }
   }
 
@@ -123,13 +171,21 @@ class ProductPromotionApiDataSource {
     try {
       await apiConsumer.post<Object>(path, data: data ?? const {});
     } on DioException catch (error) {
-      final status = error.response?.statusCode;
-      throw StateError(
-        status == 404
-            ? 'Promotion request was already reviewed or not found.'
-            : 'Promotion request failed (${status ?? 'network'}).',
-      );
+      throw StateError(messageOf(error));
     }
+  }
+
+  /// رسالة السيرفر لو موجودة، وإلا رسالة عربية مفهومة حسب نوع الخطأ.
+  static String messageOf(DioException error) {
+    final body = error.response?.data;
+    final message =
+        body is Map ? '${body['message'] ?? body['title'] ?? ''}'.trim() : '';
+    if (message.isNotEmpty && message != 'null') return message;
+    final status = error.response?.statusCode;
+    if (status == null) return 'تعذر الاتصال بالسيرفر. تأكد من الإنترنت وحاول تاني.';
+    if (status == 404) return 'الطلب ده اتراجع قبل كده أو مش موجود.';
+    if (status == 403) return 'مش مسموح لك بالإجراء ده.';
+    return 'تعذر تنفيذ الطلب ($status).';
   }
 
   static ProductPromotionRequest _fromJson(Map<String, dynamic> json) {
@@ -150,21 +206,53 @@ class ProductPromotionApiDataSource {
       durationDays: (json['days'] as num?)?.toInt() ?? (isVip ? 5 : 2),
       offer: _offerFrom(json['offer']),
       price: (json['amount'] as num?)?.round() ?? 0,
+      exactAmount: (json['amount'] as num?)?.toDouble(),
+      paymentMethod: method.isEmpty || method == 'null' ? null : method,
+      paymentReference: reference.isEmpty || reference == 'null' ? null : reference,
       requestedAt: DateTime.tryParse('${json['createdAt']}')?.toLocal() ??
           DateTime.now(),
-      // الدفع يراجعه المشرف من المرجع المعروض؛ ربط المالية لاحقًا.
+      // مفيش تأكيد دفع من المالية في السيرفر؛ الحقل ده بيتحكم في اسم زرار
+      // القبول بس. شيت "حالة الدفع" بيعرض الطريقة والمرجع الحقيقيين.
       paymentConfirmedByFinance: true,
-      status: switch ('${json['status']}'.toLowerCase()) {
-        'approved' => ProductPromotionStatus.active,
-        'rejected' => ProductPromotionStatus.rejected,
-        _ => ProductPromotionStatus.pending,
-      },
+      status: _statusFrom(json),
       adWaiting: json['adWaiting'] == true,
+      governorate: () {
+        final g = '${json['governorate'] ?? ''}'.trim();
+        return g.isEmpty || g == 'null' ? null : g;
+      }(),
+      vipRunningHere: (json['vipRunningHere'] as num?)?.toInt(),
+      vipWaitingHere: (json['vipWaitingHere'] as num?)?.toInt(),
+      vipLimitHere: (json['vipLimitHere'] as num?)?.toInt(),
       paymentNote: [
         _methodLabel(method),
         if (reference.isNotEmpty) reference,
       ].join(' • '),
     );
+  }
+
+  /// قبل كده أي حالة غير Approved/Rejected كانت بتتحسب "قيد المراجعة"، فالترويج
+  /// الموقوف أو المنتهي كان بيرجع يظهر بزرار قبول.
+  static ProductPromotionStatus _statusFrom(Map<String, dynamic> json) {
+    final raw = '${json['status'] ?? ''}'.trim().toLowerCase();
+    switch (raw) {
+      case 'rejected' || '2':
+        return ProductPromotionStatus.rejected;
+      case 'suspended' || 'cancelled' || 'canceled' || '3':
+        return ProductPromotionStatus.suspended;
+      case 'expired' || 'ended' || 'finished' || '4':
+        return ProductPromotionStatus.expired;
+      case 'approved' || 'active' || '1':
+        final ends = DateTime.tryParse(
+            '${json['endsAt'] ?? json['endDate'] ?? json['expiresAt'] ?? ''}');
+        return ends != null && ends.isBefore(DateTime.now())
+            ? ProductPromotionStatus.expired
+            : ProductPromotionStatus.active;
+      case 'pending' || '0' || '':
+        return ProductPromotionStatus.pending;
+      default:
+        // حالة جديدة مش معروفة: منعرضهاش كطلب جديد عشان محدش يقبلها بالغلط.
+        return ProductPromotionStatus.expired;
+    }
   }
 
   static String _methodLabel(String method) => switch (method) {
@@ -174,4 +262,34 @@ class ProductPromotionApiDataSource {
         'Wallet' => 'من رصيد المحفظة',
         _ => method,
       };
+}
+
+/// بنر VIP لمحافظة واحدة: المعروض، والمقبول المستني مكان، وطلبات VIP لسه مستنية قرار المشرف.
+class VipGovernorateCount {
+  const VipGovernorateCount({
+    this.governorateId = 0,
+    required this.name,
+    this.limit = 0,
+    this.isCustom = false,
+    required this.running,
+    required this.waiting,
+    required this.pendingRequests,
+    this.supervisors = const [],
+  });
+
+  /// 0 = الإعلانات اللي ملهاش محافظة (بتظهر للكل).
+  final int governorateId;
+  final String name;
+
+  /// أماكن البنر في المحافظة دي: حدها الخاص لو [isCustom]، وإلا الحد الافتراضي.
+  final int limit;
+  final bool isCustom;
+  final int running;
+  final int waiting;
+  final int pendingRequests;
+
+  /// مشرفين الإعلانات اللي نطاقهم المحافظة دي (used = مشرف وصلني).
+  final List<({String name, bool used})> supervisors;
+
+  bool get isFull => limit > 0 && running >= limit;
 }

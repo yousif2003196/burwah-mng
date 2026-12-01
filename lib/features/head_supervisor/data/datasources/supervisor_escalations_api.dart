@@ -56,11 +56,19 @@ class SupervisorEscalationRecord {
   static int? merchantIdOf(String refKey) => _refPart(refKey, 'MER');
   static int? ticketIdOf(String refKey) => _refPart(refKey, 'TCK');
 
-  /// مرجع التصعيد: التاجر و/أو الشكوى، أو مرجع عام لو مفيش.
-  static String buildRefKey({int? merchantId, int? ticketId}) {
+  /// رقم المنتج لو التصعيد عن منتج تاجر (`MER-12-PRD-40`).
+  int? get productId => _refPart(refKey, 'PRD');
+
+  /// رقم طلب السحب لو التصعيد عن طلب سحب (`MER-12-WD-7`).
+  int? get withdrawalId => _refPart(refKey, 'WD');
+
+  /// مرجع التصعيد: التاجر و/أو الشكوى أو المنتج أو طلب السحب، أو مرجع عام لو مفيش.
+  static String buildRefKey({int? merchantId, int? ticketId, int? productId, int? withdrawalId}) {
     final parts = [
       if (merchantId != null) 'MER-$merchantId',
       if (ticketId != null) 'TCK-$ticketId',
+      if (productId != null) 'PRD-$productId',
+      if (withdrawalId != null) 'WD-$withdrawalId',
     ];
     return parts.isEmpty
         ? 'MRC-GEN-${DateTime.now().millisecondsSinceEpoch}'

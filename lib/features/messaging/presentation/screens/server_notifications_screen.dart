@@ -16,6 +16,7 @@ import 'package:barwah_app/features/merchants/presentation/screens/merchant_comp
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_server_escalations_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_registration_review_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_withdrawals_review_screen.dart';
+import 'package:barwah_app/features/products/presentation/screens/ad_quick_review_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/auction_mismatch_reports_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/product_supervisor_complaints_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_complaints_screen.dart';
@@ -25,14 +26,6 @@ import 'package:barwah_app/features/services_supervisor/presentation/screens/pro
 import 'package:barwah_app/features/wasalny_supervisor/presentation/controllers/wasalny_complaints_cubit.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_complaints_screen.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_requests_screen.dart';
-
-/// تواريخ السيرفر UTC من غير "Z".
-DateTime? _utc(Object? raw) {
-  final text = '${raw ?? ''}'.trim();
-  if (text.isEmpty || text == 'null') return null;
-  final hasZone = text.endsWith('Z') || RegExp(r'[+-]\d\d:?\d\d$').hasMatch(text);
-  return DateTime.tryParse(hasZone ? text : '${text}Z')?.toLocal();
-}
 
 class _ServerNotice {
   const _ServerNotice({
@@ -54,7 +47,7 @@ class _ServerNotice {
         message: '${j['message'] ?? ''}',
         type: '${j['type'] ?? 'other'}',
         refId: (j['refId'] as num?)?.toInt(),
-        createdAt: _utc(j['createdAt']) ?? DateTime.now(),
+        createdAt: RealtimeHub.parseServerDate(j['createdAt']) ?? DateTime.now(),
       );
 }
 
@@ -70,54 +63,143 @@ class ServerNotificationsScreen extends StatefulWidget {
 }
 
 class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
+  static const _pageSize = 30;
+
   List<_ServerNotice> _items = const [];
   bool _loading = true;
   bool _failed = false;
+  bool _loadingMore = false;
+  String? _nextCursor;
+  int _requestId = 0;
+
+  /// آخر مشاهدة قبل فتح الشاشة: اللي أحدث منها يتعلّم "جديد".
+  DateTime? _seenBefore;
   StreamSubscription<dynamic>? _live;
+  final ScrollController _scroll = ScrollController();
 
   @override
   void initState() {
     super.initState();
-    RealtimeHub.instance.unread.value = 0;
-    _load();
+    _scroll.addListener(_onScroll);
+    _init();
     _live = RealtimeHub.instance.notifications.listen((_) {
-      RealtimeHub.instance.unread.value = 0;
+      RealtimeHub.instance.markAllSeen();
       _load();
     });
+  }
+
+  Future<void> _init() async {
+    _seenBefore = await RealtimeHub.instance.lastSeen();
+    await RealtimeHub.instance.markAllSeen();
+    await _load();
   }
 
   @override
   void dispose() {
     _live?.cancel();
+    _scroll.dispose();
     super.dispose();
   }
 
+  void _onScroll() {
+    if (_nextCursor == null || _loadingMore || _loading) return;
+    if (_scroll.position.extentAfter < 300) _loadMore();
+  }
+
+  /// السيرفر بيدعم cursor + limit؛ لو الرد فيه cursor للصفحة الجاية بنكمل منه.
+  Future<(List<_ServerNotice>, String?)> _fetch({String? cursor}) async {
+    final response = await sl<ApiConsumer>(instanceName: 'berwah').get<Object>(
+      'api/Notification/HistoryOfNotification',
+      queryParameters: {
+        'limit': _pageSize,
+        if (cursor != null) 'cursor': cursor,
+      },
+    );
+    final body = response.data;
+    var data = body is Map ? body['data'] : body;
+    Object? next = body is Map ? (body['nextCursor'] ?? body['cursor']) : null;
+    if (data is Map) {
+      next ??= data['nextCursor'] ?? data['cursor'];
+      data = data['items'] ?? data['data'];
+    }
+    if (data is! List) throw const FormatException('bad notifications');
+    final items = [
+      for (final j in data)
+        if (j is Map<String, dynamic>) _ServerNotice.fromJson(j),
+    ];
+    final nextText = '${next ?? ''}'.trim();
+    final hasMore = items.length >= _pageSize &&
+        nextText.isNotEmpty &&
+        nextText != 'null' &&
+        nextText != cursor;
+    return (items, hasMore ? nextText : null);
+  }
+
   Future<void> _load() async {
+    final req = ++_requestId;
     try {
-      final response = await sl<ApiConsumer>(instanceName: 'berwah')
-          .get<Object>('api/Notification/HistoryOfNotification');
-      final body = response.data;
-      final data = body is Map ? body['data'] : null;
-      if (data is! List) throw const FormatException('bad notifications');
-      final items = [
-        for (final j in data)
-          if (j is Map<String, dynamic>) _ServerNotice.fromJson(j),
-      ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      if (!mounted) return;
+      final (items, next) = await _fetch();
+      items.sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      if (!mounted || req != _requestId) return;
       setState(() {
         _items = items;
+        _nextCursor = next;
         _loading = false;
         _failed = false;
       });
     } on Object catch (error) {
       debugPrint('Server notifications failed: $error');
-      if (!mounted) return;
+      if (!mounted || req != _requestId) return;
       setState(() {
         _loading = false;
         _failed = _items.isEmpty;
       });
+      if (_items.isNotEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('تعذر تحديث الإشعارات')),
+        );
+      }
     }
   }
+
+  Future<void> _loadMore() async {
+    final cursor = _nextCursor;
+    if (cursor == null) return;
+    final req = _requestId;
+    setState(() => _loadingMore = true);
+    try {
+      final (more, next) = await _fetch(cursor: cursor);
+      if (!mounted || req != _requestId) return;
+      setState(() {
+        _items = [..._items, ...more];
+        _nextCursor = next;
+        _loadingMore = false;
+      });
+    } on Object catch (error) {
+      debugPrint('Server notifications more failed: $error');
+      if (!mounted) return;
+      setState(() {
+        _loadingMore = false;
+        _nextCursor = null;
+      });
+    }
+  }
+
+  bool _isNew(_ServerNotice n) {
+    final seen = _seenBefore;
+    return seen != null && n.createdAt.isAfter(seen);
+  }
+
+  IconData _iconFor(String type) => switch (type) {
+        'merchant_pending' => Icons.how_to_reg_outlined,
+        'merchant_withdrawal' => Icons.account_balance_wallet_outlined,
+        'product_review' || 'ad_review' => Icons.inventory_2_outlined,
+        'auction_mismatch' => Icons.gavel_outlined,
+        'escalation_decision' => Icons.gavel_outlined,
+        'support_ticket' => Icons.support_agent_outlined,
+        'merchant_unassigned' => Icons.person_add_alt_outlined,
+        _ => Icons.notifications_none_outlined,
+      };
 
   String _age(DateTime t) {
     final d = DateTime.now().difference(t);
@@ -162,6 +244,11 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     if (n.type == 'merchant_unassigned') {
       return const HeadSupervisorMerchantAssignmentScreen();
     }
+    // مشرف المنتجات: إعلان جديد بيفتح المراجعة السريعة للإعلان نفسه.
+    if (isProduct && n.type == 'ad_review') {
+      final id = n.refId;
+      return id != null && id > 0 ? AdQuickReviewScreen(adId: id) : null;
+    }
     if (AuthSession.backendRole == 'SupervisorForMerchant' && n.type == 'product_review') {
       final id = n.refId;
       return id == null ? const AdsManagementScreen() : MerchantProductDetailsScreen(id: id);
@@ -202,7 +289,10 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     if (target is WasalnyRequestDetailsScreen ||
         target is ServicesEscalationsScreen ||
         target is ProviderApplicationsScreen ||
-        target is MerchantServerEscalationsScreen) {
+        target is MerchantServerEscalationsScreen ||
+        target is MerchantProductDetailsScreen ||
+        target is AdQuickReviewScreen ||
+        target is MerchantComplaintsScreen) {
       // شاشة الطلب ليها شريطها العلوي.
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => target));
       return;
@@ -220,6 +310,97 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     ));
   }
 
+  Widget _emptyOrFailed() => Padding(
+        padding: const EdgeInsets.only(top: 120),
+        child: Column(
+          children: [
+            Icon(
+              _failed ? Icons.cloud_off_outlined : Icons.notifications_off_outlined,
+              size: 40,
+              color: AppColors.textMuted,
+            ),
+            const SizedBox(height: 10),
+            Text(_failed ? 'تعذر تحميل الإشعارات' : 'لا توجد إشعارات'),
+            if (_failed) ...[
+              const SizedBox(height: 8),
+              FilledButton(
+                onPressed: () {
+                  setState(() => _loading = true);
+                  _load();
+                },
+                child: const Text('إعادة المحاولة'),
+              ),
+            ],
+          ],
+        ),
+      );
+
+  Widget _tile(_ServerNotice n) {
+    final openable = _targetFor(n) != null || n.type == 'auction_mismatch';
+    final fresh = _isNew(n);
+    return InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: openable ? () => _open(n) : null,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: fresh
+              ? AppColors.primaryDark.withValues(alpha: 0.06)
+              : AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: fresh
+                ? AppColors.primaryDark.withValues(alpha: 0.35)
+                : AppColors.cardBorder,
+          ),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(_iconFor(n.type), size: 22, color: AppColors.textSecondary),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          n.title,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      if (fresh)
+                        Container(
+                          width: 8,
+                          height: 8,
+                          margin: const EdgeInsetsDirectional.only(start: 6),
+                          decoration: BoxDecoration(
+                            color: AppColors.danger,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      if (openable)
+                        const Icon(Icons.chevron_left, size: 20),
+                    ],
+                  ),
+                  const SizedBox(height: 4),
+                  Text(n.message),
+                  const SizedBox(height: 6),
+                  Text(
+                    _age(n.createdAt),
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 11),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Directionality(
@@ -233,80 +414,30 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         ),
         body: _loading
             ? const Center(child: CircularProgressIndicator())
-            : _failed
-                ? Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const Text('تعذر تحميل الإشعارات'),
-                        const SizedBox(height: 8),
-                        FilledButton(
-                          onPressed: () {
-                            setState(() => _loading = true);
-                            _load();
-                          },
-                          child: const Text('إعادة المحاولة'),
-                        ),
-                      ],
-                    ),
-                  )
-                : _items.isEmpty
-                    ? const Center(child: Text('لا توجد إشعارات'))
-                    : BrandRefreshIndicator(
-                        onRefresh: _load,
-                        child: ListView.separated(
-                          padding: const EdgeInsets.all(16),
-                          itemCount: _items.length,
-                          separatorBuilder: (_, __) =>
-                              const SizedBox(height: 10),
-                          itemBuilder: (context, i) {
-                            final n = _items[i];
-                            final openable = _targetFor(n) != null;
-                            return InkWell(
-                              borderRadius: BorderRadius.circular(16),
-                              onTap: openable ? () => _open(n) : null,
-                              child: Container(
-                                padding: const EdgeInsets.all(14),
-                                decoration: BoxDecoration(
-                                  color: AppColors.surface,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border:
-                                      Border.all(color: AppColors.cardBorder),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Row(
-                                      children: [
-                                        Expanded(
-                                          child: Text(
-                                            n.title,
-                                            style: const TextStyle(
-                                                fontWeight: FontWeight.w800),
-                                          ),
-                                        ),
-                                        if (openable)
-                                          const Icon(Icons.chevron_left,
-                                              size: 20),
-                                      ],
-                                    ),
-                                    const SizedBox(height: 4),
-                                    Text(n.message),
-                                    const SizedBox(height: 6),
-                                    Text(
-                                      _age(n.createdAt),
-                                      style: TextStyle(
-                                        color: AppColors.textMuted,
-                                        fontSize: 11,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            );
-                          },
-                        ),
-                      ),
+            : BrandRefreshIndicator(
+                onRefresh: _load,
+                child: ListView.builder(
+                  controller: _scroll,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                  itemCount: _items.isEmpty ? 1 : _items.length + 1,
+                  itemBuilder: (context, i) {
+                    if (_items.isEmpty) return _emptyOrFailed();
+                    if (i == _items.length) {
+                      return _loadingMore
+                          ? const Padding(
+                              padding: EdgeInsets.all(16),
+                              child: Center(child: CircularProgressIndicator()),
+                            )
+                          : const SizedBox.shrink();
+                    }
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 10),
+                      child: _tile(_items[i]),
+                    );
+                  },
+                ),
+              ),
       ),
     );
   }

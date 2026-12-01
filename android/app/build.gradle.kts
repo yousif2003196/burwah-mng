@@ -4,6 +4,11 @@ plugins {
     id("dev.flutter.flutter-gradle-plugin")
 }
 
+// Firebase بيتفعّل بس لما google-services.json يتحط، عشان البناء ما يقعش من غيره.
+if (file("google-services.json").exists()) {
+    apply(plugin = "com.google.gms.google-services")
+}
+
 android {
     namespace = "com.burwahmng.codeaura.app"
     compileSdk = 36

@@ -9,7 +9,6 @@ import 'package:barwah_app/core/widgets/motion.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_activity_log_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_reports_screen.dart';
-import 'package:barwah_app/features/services_supervisor/presentation/screens/services_supervisor_account_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/widgets/services_escalations_entry.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_supervisor_wallet_screen.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
@@ -257,22 +256,9 @@ class _ServicesSupervisorProfileScreenState
     }
   }
 
+  /// بيانات الحساب من السيرفر (عرض فقط).
   Future<void> _openAccountSettings(AppLocalizations l10n) async {
-    if (AuthSession.isSignedIn) {
-      _showAccountInfo();
-      return;
-    }
-    await Navigator.of(context).push<void>(
-      MaterialPageRoute<void>(
-        builder: (_) => Scaffold(
-          appBar: AppBar(
-            title: Text(l10n.servicesAccountEditProfile),
-          ),
-          body: ServicesSupervisorAccountScreen(onLogout: widget.onLogout),
-        ),
-      ),
-    );
-    if (mounted) await _loadSavedProfile();
+    _showAccountInfo();
   }
 
   static bool isArabicName(AppLocalizations l10n) => l10n.localeName.startsWith('ar');

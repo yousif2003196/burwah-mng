@@ -1,3 +1,4 @@
+import 'package:barwah_app/core/push/push_service.dart';
 import 'package:barwah_app/core/realtime/realtime_hub.dart';
 
 /// جلسة الدخول الحالية (توكن الباك إند) في الذاكرة.
@@ -49,6 +50,8 @@ class AuthSession {
     refreshToken = refresh;
     // إشعارات ومحادثات لحظية.
     RealtimeHub.instance.start();
+    // إشعارات الموبايل والتطبيق مقفول.
+    PushService.instance.register();
   }
 
   /// يحدّث التوكنات بعد تجديدها مع الإبقاء على بيانات الحساب.
@@ -60,6 +63,8 @@ class AuthSession {
   }
 
   static void clear() {
+    // نشيل الجهاز من إشعارات الحساب ده قبل ما التوكن يتمسح.
+    PushService.instance.unregister(accessToken);
     accessToken = null;
     refreshToken = null;
     name = '';

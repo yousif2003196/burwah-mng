@@ -25,12 +25,16 @@ class MerchantAdvertisement {
   final String price;
   final MerchantAdvertisementStatus status;
 
+  /// صورة المنتج (رابط كامل)، لو موجودة.
+  final String? imageUrl;
+
   const MerchantAdvertisement({
     required this.title,
     required this.titleEn,
     required this.reference,
     required this.price,
     required this.status,
+    this.imageUrl,
   });
 
   String getTitle(bool isArabic) => isArabic ? title : titleEn;

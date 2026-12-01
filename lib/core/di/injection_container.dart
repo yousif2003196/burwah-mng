@@ -427,6 +427,7 @@ void _registerBossOfSupervisor() {
       getUsedComplaintEscalations: sl(),
       getComplaints: sl(),
       escalations: sl<SupervisorEscalationsApi>(),
+      getOperations: sl(),
     ),
   );
 

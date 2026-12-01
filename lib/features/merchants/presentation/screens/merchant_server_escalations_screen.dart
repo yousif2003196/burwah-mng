@@ -271,7 +271,25 @@ class MerchantEscalationSheet extends StatefulWidget {
     this.followUpOf,
     this.ticket,
     this.merchantId,
+    this.merchantName,
+    this.productId,
+    this.withdrawalId,
+    this.initialKind,
+    this.initialTitle,
+    this.initialReason,
   });
+
+  /// اسم التاجر المختار (علشان يظهر حتى لو مش في أول 100 تاجر في القائمة).
+  final String? merchantName;
+
+  /// منتج أو طلب سحب التصعيد عنه (بيتحط في المرجع).
+  final int? productId;
+  final int? withdrawalId;
+
+  /// نوع وعنوان وتفاصيل مبدئية (المشرف يقدر يعدّلها).
+  final String? initialKind;
+  final String? initialTitle;
+  final String? initialReason;
 
   /// تصعيد رجّعه الرئيس والمشرف بيرد عليه (نفس المرجع والنوع).
   final SupervisorEscalationRecord? followUpOf;
@@ -288,6 +306,12 @@ class MerchantEscalationSheet extends StatefulWidget {
     SupervisorEscalationRecord? followUpOf,
     MerchantEscalationTicket? ticket,
     int? merchantId,
+    String? merchantName,
+    int? productId,
+    int? withdrawalId,
+    String? initialKind,
+    String? initialTitle,
+    String? initialReason,
   }) {
     return showModalBottomSheet<bool>(
       context: context,
@@ -298,6 +322,12 @@ class MerchantEscalationSheet extends StatefulWidget {
         followUpOf: followUpOf,
         ticket: ticket,
         merchantId: merchantId,
+        merchantName: merchantName,
+        productId: productId,
+        withdrawalId: withdrawalId,
+        initialKind: initialKind,
+        initialTitle: initialTitle,
+        initialReason: initialReason,
       ),
     );
   }
@@ -322,11 +352,21 @@ class MerchantEscalationTicket {
 }
 
 class _MerchantEscalationSheetState extends State<MerchantEscalationSheet> {
+  /// أنواع التصعيد: حاجات برا صلاحيات مشرف التجار، أو خطرها أكبر من قراره لوحده.
   static const _kinds = <(String, String)>[
     ('complaint', 'شكوى عميل'),
+    ('repeated', 'شكاوى متكررة / تاجر مش متعاون'),
     ('violation', 'مخالفة تاجر'),
-    ('payment', 'مشكلة مالية'),
+    ('fraud', 'شبهة نصب أو تلاعب'),
+    ('ban', 'إيقاف نهائي أو قانوني'),
     ('unblock', 'طلب رفع إيقاف'),
+    ('product', 'منتج ممنوع أو خطر'),
+    ('withdrawal', 'طلب سحب مشكوك فيه'),
+    ('payment', 'نزاع فلوس / تعويض'),
+    ('commission', 'تعديل عمولة تاجر'),
+    ('assignment', 'نقل أو ربط تاجر'),
+    ('permission', 'صلاحياتي'),
+    ('technical', 'مشكلة تقنية'),
     ('other', 'أخرى'),
   ];
 
@@ -346,8 +386,16 @@ class _MerchantEscalationSheetState extends State<MerchantEscalationSheet> {
     super.initState();
     final followUp = _followUp;
     final ticket = widget.ticket;
-    _kind = followUp?.kind ?? 'complaint';
+    _kind = followUp?.kind ?? widget.initialKind ?? 'complaint';
     _merchantId = followUp?.merchantId ?? widget.merchantId;
+    // التاجر المختار يظهر في القائمة حتى قبل ما تتحمّل (أو لو مش في أول 100).
+    if (_merchantId != null && widget.merchantName != null) {
+      _merchants = [
+        {'id': _merchantId, 'storeName': widget.merchantName},
+      ];
+    }
+    if (widget.initialTitle != null) _title.text = widget.initialTitle!;
+    if (widget.initialReason != null) _reason.text = widget.initialReason!;
     if (ticket != null) {
       _title.text = ticket.title;
       _reason.text = ticket.customerName.isEmpty
@@ -356,7 +404,14 @@ class _MerchantEscalationSheetState extends State<MerchantEscalationSheet> {
     }
     if (!_isFollowUp) {
       MerchantsApi.merchants(pageSize: 100).then((rows) {
-        if (mounted) setState(() => _merchants = rows);
+        if (!mounted) return;
+        final selected = _merchant;
+        setState(() => _merchants = [
+              ...rows,
+              if (selected != null &&
+                  !rows.any((m) => (m['id'] as num?)?.toInt() == _merchantId))
+                selected,
+            ]);
       }).catchError((Object _) {});
     }
   }
@@ -403,6 +458,8 @@ class _MerchantEscalationSheetState extends State<MerchantEscalationSheet> {
       refKey = SupervisorEscalationRecord.buildRefKey(
         merchantId: _merchantId,
         ticketId: widget.ticket?.id,
+        productId: widget.productId,
+        withdrawalId: widget.withdrawalId,
       );
       fullTitle = '${_kindLabel(_kind)}: $title'
           '${merchant == null ? '' : ' — التاجر: ${_merchantName(merchant)}'}';

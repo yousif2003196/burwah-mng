@@ -234,12 +234,48 @@ class ProductEscalationStore {
       return false;
     }
     var changed = false;
-    for (final row in rows.where((r) => !r.pending)) {
+    // الأقدم الأول، فلو نفس العنصر اتصعّد أكتر من مرة الأحدث يكسب.
+    final ordered = [...rows]..sort((x, y) => x.id.compareTo(y.id));
+    final latest = <String, SupervisorEscalationRecord>{
+      for (final r in ordered) '${r.kind}:${r.refKey}': r,
+    };
+    for (final row in latest.values) {
       final kind = ProductEscalationKind.values.where((k) => k.name == row.kind).firstOrNull;
       if (kind == null) continue;
-      final e = all[ProductEscalation.keyOf(kind, row.refKey)];
+      final key = ProductEscalation.keyOf(kind, row.refKey);
+      final e = all[key];
       final decisionId = 'srv-${row.id}';
-      if (e == null ||
+      // تصعيد موجود على السيرفر ومش محفوظ على الجهاز ده (جهاز تاني أو
+      // التطبيق اتمسح): قبل كده كان بيتجاهل فيختفي من القائمة.
+      if (e == null) {
+        all[key] = ProductEscalation(
+          kind: kind,
+          refId: row.refKey,
+          title: row.title,
+          status: switch (row.status) {
+            1 => ProductEscalationStatus.decided,
+            2 => ProductEscalationStatus.returned,
+            3 => ProductEscalationStatus.escalatedToAdmin,
+            _ => ProductEscalationStatus.pendingHead,
+          },
+          reason: row.reason,
+          escalatedAt: row.createdAt ?? DateTime.now(),
+          rounds: ordered
+              .where((r) => r.kind == row.kind && r.refKey == row.refKey)
+              .length,
+          lastDecisionEventId: row.pending ? null : decisionId,
+          timeline: [
+            if (!row.pending)
+              ProductEscalationNote(
+                row.decidedAt ?? row.createdAt ?? DateTime.now(),
+                'قرار رئيس المشرفين (${row.statusText}): ${row.decisionNote}',
+              ),
+          ],
+        );
+        changed = true;
+        continue;
+      }
+      if (row.pending ||
           e.status != ProductEscalationStatus.pendingHead ||
           e.lastDecisionEventId == decisionId) {
         continue;

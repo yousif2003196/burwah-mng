@@ -15,7 +15,6 @@ import 'package:barwah_app/features/head_supervisor/data/datasources/head_superv
 import 'package:barwah_app/features/head_supervisor/data/models/boss_json.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_account.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_add_supervisor_sheet.dart';
-import 'package:barwah_app/features/messaging/presentation/screens/server_notifications_screen.dart';
 
 /// الملف الشخصي والسجل الرقابي: `GET api/BossOfSupervisor/profile`.
 class HeadSupervisorProfileScreen extends StatelessWidget {
@@ -47,21 +46,7 @@ class _ProfileView extends StatelessWidget {
         elevation: 0,
         title: Text(profileText(context, 'رئيس المشرفين', 'Head Supervisor'),
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
-        actions: [
-          IconButton(
-            tooltip: profileText(context, 'الإشعارات', 'Notifications'),
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(
-                // إشعارات السيرفر الحقيقية (تصعيدات، ردود المالية على السحب...).
-                builder: (_) => ServerNotificationsScreen(
-                  title: profileText(context, 'الإشعارات', 'Notifications'),
-                ),
-              ),
-            ),
-            icon: const MotionIcon(Icons.notifications_none_outlined),
-          ),
-          const SizedBox(width: 8),
-        ],
+        // الإشعارات من الجرس اللي في الشريط الرئيسي (إشعارات السيرفر).
       ),
       body: BlocBuilder<BossProfileCubit, BossProfileState>(
         builder: (context, state) => switch (state) {
@@ -368,8 +353,6 @@ class _ProfileBodyState extends State<_ProfileBody> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
-        ScrollFx(child: ProfileSessionBanner(badgeCode: profile.badgeCode)),
-        const SizedBox(height: 14),
         ScrollFx(
           child: ProfileCard(
               profile: profile, onEdit: () => _showEditProfile(context)),
@@ -383,8 +366,7 @@ class _ProfileBodyState extends State<_ProfileBody> {
         const SizedBox(height: 18),
         ScrollFx(
           child: ProfileSectionHeading(
-              title: profileText(
-                  context, 'مؤشرات الرقابة والامتثال', 'Oversight & Compliance')),
+              title: profileText(context, 'نشاطك', 'Your activity')),
         ),
         const SizedBox(height: 8),
         ScrollFx(child: ProfileMetricsRow(metrics: profile.complianceMetrics)),

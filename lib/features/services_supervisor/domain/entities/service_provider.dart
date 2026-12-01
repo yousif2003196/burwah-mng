@@ -23,6 +23,15 @@ class ServiceProvider {
   final String featureAr;
   final String featureEn;
 
+  /// الخدمات اللي المزود متسجل فيها (من طلب انضمامه)، زي "صيانة: سباكة، كهرباء".
+  final List<String> services;
+
+  /// مفاتيح أنواعها: buy | documents | checkup | maintenance.
+  final List<String> serviceKinds;
+
+  /// موقوف من مشرف الخدمات (من السيرفر).
+  final bool suspended;
+
   const ServiceProvider({
     required this.id,
     required this.nameAr,
@@ -43,5 +52,8 @@ class ServiceProvider {
     required this.featured,
     required this.featureAr,
     required this.featureEn,
+    this.services = const [],
+    this.serviceKinds = const [],
+    this.suspended = false,
   });
 }

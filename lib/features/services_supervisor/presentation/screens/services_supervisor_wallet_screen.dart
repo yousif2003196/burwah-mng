@@ -36,7 +36,7 @@ class ServicesSupervisorWalletScreen extends StatefulWidget {
 
 class _ServicesSupervisorWalletScreenState
     extends State<ServicesSupervisorWalletScreen> {
-  num _availableBalance = AuthSession.isSignedIn ? 0 : 4850;
+  num _availableBalance = 0;
   bool _balanceLoaded = false;
 
   Future<void> _loadBalance() async {
@@ -60,13 +60,10 @@ class _ServicesSupervisorWalletScreenState
   }
 
   final _amountController =
-      TextEditingController(text: AuthSession.isSignedIn ? '' : '480');
-  final _instapayController = TextEditingController(
-      text: AuthSession.isSignedIn ? '' : 'supervisor.ops@instapay');
-  final _walletPhoneController = TextEditingController(
-      text: AuthSession.isSignedIn ? '' : '050 000 1042');
-  final _bankAccountController = TextEditingController(
-      text: AuthSession.isSignedIn ? '' : 'SA•• •••• •••• •••• 4812');
+      TextEditingController();
+  final _instapayController = TextEditingController();
+  final _walletPhoneController = TextEditingController();
+  final _bankAccountController = TextEditingController();
 
   /// مشرف المنتجات والتجار بيسحبوا من محفظتهم الحقيقية، والطلب بيروح للمشرف المالي.
   bool get _serverWallet =>
@@ -215,7 +212,13 @@ class _ServicesSupervisorWalletScreenState
           children: [
             ScrollFx(child: _WalletSummaryCard(
                 l10n: l10n,
-                balance: AuthSession.isSignedIn ? _availableBalance : null)),
+                balance: _availableBalance,
+                pending: _requests
+                    .where((r) =>
+                        r.operationType == FinancialOperationType.withdrawal &&
+                        (r.status == RequestStatus.pending ||
+                            r.status == RequestStatus.underInvestigation))
+                    .fold<num>(0, (sum, r) => sum + r.grossAmount))),
             const SizedBox(height: 15),
             ScrollFx(child: _buildWithdrawalForm(l10n)),
             const SizedBox(height: 18),
@@ -864,7 +867,10 @@ class _ServicesSupervisorWalletScreenState
 class _WalletSummaryCard extends StatelessWidget {
   final AppLocalizations l10n;
 
-  const _WalletSummaryCard({required this.l10n, this.balance});
+  const _WalletSummaryCard({required this.l10n, this.balance, this.pending = 0});
+
+  /// مجموع طلبات السحب اللي لسه بتتراجع عند المالية.
+  final num pending;
 
   /// null = demo data; otherwise the real balance from the server.
   final num? balance;
@@ -983,8 +989,13 @@ class _WalletSummaryCard extends StatelessWidget {
                 Expanded(
                   child: _BalanceMetric(
                     title: l10n.servicesWalletPending,
-                    amount: balance == null ? '1,200' : '0',
-                    detail: l10n.servicesWalletExpectedThisWeek,
+                    amount: balance == null
+                        ? '1,200'
+                        : pending.round().toString().replaceAllMapped(
+                            RegExp(r'\B(?=(\d{3})+(?!\d))'), (m) => ','),
+                    detail: l10n.localeName.startsWith('ar')
+                        ? 'طلبات سحب بتتراجع'
+                        : 'Withdrawals under review',
                     icon: Icons.hourglass_bottom,
                     iconColor: AppColors.warning,
                     l10n: l10n,

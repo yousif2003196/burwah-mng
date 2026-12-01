@@ -43,6 +43,9 @@ class ProductReview {
   /// المشرف طلب من المعلن يعدّل الإعلان، والإعلان مستني التعديل.
   final bool editRequested;
 
+  /// مكان الإعلان وبيانات صاحبه من رد التفاصيل (null في القائمة).
+  final ProductAdExtra? extra;
+
   /// إعلان مميز أو VIP: يُدار من تبويب ترويج المنتجات فقط.
   bool get isPromoted {
     final plan = promotionPlan.toLowerCase();
@@ -77,6 +80,7 @@ class ProductReview {
     this.sellerEmail,
     this.promotionPlan = 'Free',
     this.editRequested = false,
+    this.extra,
   });
 
   ProductReview copyWith({
@@ -124,6 +128,57 @@ class ProductReview {
       sellerEmail: sellerEmail,
       promotionPlan: promotionPlan,
       editRequested: editRequested ?? this.editRequested,
+      extra: extra,
     );
   }
+}
+
+/// تفاصيل الإعلان الكاملة اللي بترجع من api/SupervisorForAd/ad/{id}
+/// (بلوك full وبلوك seller).
+class ProductAdExtra {
+  /// المحافظة والمدينة اللي اختارهم المعلن وهو بينشئ الإعلان.
+  final String? governorate;
+  final String? city;
+
+  /// نقطة الإعلان على الخريطة (null لو المعلن مبعتهاش).
+  final double? latitude;
+  final double? longitude;
+
+  final String? sellerPhone;
+  final String? sellerGovernorate;
+  final String? sellerCity;
+  final String? sellerAddress;
+  final String? sellerImageUrl;
+  final double? sellerRating;
+  final bool sellerVerified;
+  final DateTime? sellerJoinedAt;
+  final int? promotionDays;
+
+  const ProductAdExtra({
+    this.governorate,
+    this.city,
+    this.latitude,
+    this.longitude,
+    this.sellerPhone,
+    this.sellerGovernorate,
+    this.sellerCity,
+    this.sellerAddress,
+    this.sellerImageUrl,
+    this.sellerRating,
+    this.sellerVerified = false,
+    this.sellerJoinedAt,
+    this.promotionDays,
+  });
+
+  bool get hasPoint => latitude != null && longitude != null;
+
+  String get place => [governorate, city]
+      .whereType<String>()
+      .where((e) => e.trim().isNotEmpty)
+      .join(' • ');
+
+  String get sellerPlace => [sellerGovernorate, sellerCity, sellerAddress]
+      .whereType<String>()
+      .where((e) => e.trim().isNotEmpty)
+      .join('، ');
 }

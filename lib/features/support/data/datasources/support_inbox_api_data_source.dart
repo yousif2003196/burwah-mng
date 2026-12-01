@@ -1,3 +1,5 @@
+import 'package:dio/dio.dart';
+
 import 'package:barwah_app/core/network/api_consumer.dart';
 
 class SupportInboxTicket {
@@ -59,7 +61,7 @@ class SupportInboxTicket {
   }
 }
 
-/// GET api/Supporter/Inbox and POST api/Supporter/Inbox/{id}/Close.
+/// GET api/Supporter/Inbox, POST api/Supporter/Inbox/{id}/Close and /Reply.
 class SupportInboxApiDataSource {
   SupportInboxApiDataSource({required this.apiConsumer});
 
@@ -88,7 +90,32 @@ class SupportInboxApiDataSource {
     ];
   }
 
-  Future<void> close(int id) async {
-    await apiConsumer.post<Object>('api/Supporter/Inbox/$id/Close');
+  /// الباك إند مستني body من نوع CloseTicketDto {resolution}، فبنبعته دايمًا حتى لو فاضي.
+  Future<void> close(int id, {String? resolution}) async {
+    await apiConsumer.post<Object>(
+      'api/Supporter/Inbox/$id/Close',
+      data: {'resolution': resolution},
+    );
+  }
+  /// رد المشرف على العميل؛ بيوصله كإشعار support_ticket_reply.
+  /// بيرجع رسالة السيرفر، ولو فشل بيرمي StateError برسالة السيرفر.
+  Future<String> reply(int id, String message) async {
+    try {
+      final response = await apiConsumer.post<Object>(
+        'api/Supporter/Inbox/$id/Reply',
+        data: {'message': message},
+      );
+      final body = response.data;
+      final text = body is Map ? '${body['message'] ?? ''}'.trim() : '';
+      return text.isEmpty || text == 'null' ? 'تم إرسال الرد للعميل' : text;
+    } on DioException catch (error) {
+      final body = error.response?.data;
+      final text = body is Map ? '${body['message'] ?? body['title'] ?? ''}'.trim() : '';
+      throw StateError(text.isNotEmpty && text != 'null'
+          ? text
+          : error.response == null
+              ? 'تعذر الاتصال بالسيرفر. تأكد من الإنترنت وحاول تاني.'
+              : 'تعذر إرسال الرد (${error.response?.statusCode}).');
+    }
   }
 }

@@ -380,7 +380,7 @@ class WasalnyAdDetailsScreen extends StatelessWidget {
         'camera' => Icons.camera_alt_outlined,
         'console' => Icons.sports_esports_outlined,
         'laptop' => Icons.laptop_mac_outlined,
-        _ => Icons.pedal_bike_outlined,
+        _ => Icons.category_outlined,
       };
 
   static String _categoryLabel(String key, AppLocalizations l10n) =>

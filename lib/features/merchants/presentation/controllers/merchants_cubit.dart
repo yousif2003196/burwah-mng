@@ -2,6 +2,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:barwah_app/features/merchants/data/datasources/merchant_advertisement_local_store.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchant_supervisor_local_store.dart';
+import 'package:barwah_app/features/merchants/data/datasources/merchants_api.dart';
 import 'package:barwah_app/features/merchants/domain/entities/merchant_entity.dart';
 import 'package:barwah_app/features/merchants/domain/usecases/get_merchants_usecase.dart';
 import 'package:barwah_app/features/merchants/domain/usecases/get_supervised_merchants_usecase.dart';
@@ -78,7 +79,7 @@ class MerchantsCubit extends Cubit<MerchantsState> {
         filteredMerchants: merchants,
       ));
     } catch (e) {
-      emit(MerchantsError(message: e.toString()));
+      emit(MerchantsError(message: MerchantsApi.messageOf(e)));
     }
   }
 
@@ -96,7 +97,7 @@ class MerchantsCubit extends Cubit<MerchantsState> {
         filteredMerchants: merchants,
       ));
     } catch (e) {
-      emit(MerchantsError(message: e.toString()));
+      emit(MerchantsError(message: MerchantsApi.messageOf(e)));
     }
   }
 
@@ -106,7 +107,8 @@ class MerchantsCubit extends Cubit<MerchantsState> {
 
     MerchantStatus? filter;
     if (index == 1) {
-      filter = MerchantStatus.activeVerified;
+      // السيرفر بيرجّع التجار النشطين كلهم [MerchantStatus.active].
+      filter = MerchantStatus.active;
     } else if (index == 2) {
       filter = MerchantStatus.underAudit;
     } else if (index == 3) {
@@ -161,13 +163,20 @@ class MerchantsCubit extends Cubit<MerchantsState> {
     ));
   }
 
+  /// "نشط" يشمل النشط والنشط الموثق (مفيش تمييز بينهم على السيرفر).
+  static bool _matchesStatus(MerchantStatus actual, MerchantStatus filter) {
+    const activeGroup = {MerchantStatus.active, MerchantStatus.activeVerified};
+    if (activeGroup.contains(filter)) return activeGroup.contains(actual);
+    return actual == filter;
+  }
+
   List<MerchantEntity> _applyFilters({
     required List<MerchantEntity> merchants,
     MerchantStatus? status,
     String query = '',
   }) {
     return merchants.where((m) {
-      if (status != null && m.status != status) {
+      if (status != null && !_matchesStatus(m.status, status)) {
         return false;
       }
       if (query.trim().isNotEmpty) {

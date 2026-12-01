@@ -97,7 +97,7 @@ class MerchantSearchFilterBar extends StatelessWidget {
                 context,
                 index: 0,
                 label:
-                    '${l10n.filterAll} (${stats?.totalCount ?? 18})',
+                    '${l10n.filterAll} (${stats?.totalCount ?? 0})',
                 isSelected: selectedFilterIndex == 0,
               ),
               const SizedBox(width: 8),
@@ -105,7 +105,7 @@ class MerchantSearchFilterBar extends StatelessWidget {
                 context,
                 index: 1,
                 label:
-                    '${l10n.filterActiveVerified} (${stats?.activeVerifiedCount ?? 12})',
+                    '${l10n.filterActiveVerified} (${stats?.activeVerifiedCount ?? 0})',
                 isSelected: selectedFilterIndex == 1,
               ),
               const SizedBox(width: 8),
@@ -113,7 +113,7 @@ class MerchantSearchFilterBar extends StatelessWidget {
                 context,
                 index: 2,
                 label:
-                    '${l10n.filterUnderAudit} (${stats?.underAuditCount ?? 3})',
+                    '${l10n.filterUnderAudit} (${stats?.underAuditCount ?? 0})',
                 isSelected: selectedFilterIndex == 2,
               ),
               const SizedBox(width: 8),
@@ -121,7 +121,7 @@ class MerchantSearchFilterBar extends StatelessWidget {
                 context,
                 index: 3,
                 label:
-                    '${l10n.filterUpdateRequired} (${stats?.updateRequiredCount ?? 2})',
+                    '${l10n.filterUpdateRequired} (${stats?.updateRequiredCount ?? 0})',
                 isSelected: selectedFilterIndex == 3,
               ),
               const SizedBox(width: 8),
@@ -129,7 +129,7 @@ class MerchantSearchFilterBar extends StatelessWidget {
                 context,
                 index: 4,
                 label:
-                    '${l10n.filterSuspended} (${stats?.suspendedCount ?? 1})',
+                    '${l10n.filterSuspended} (${stats?.suspendedCount ?? 0})',
                 isSelected: selectedFilterIndex == 4,
               ),
             ],

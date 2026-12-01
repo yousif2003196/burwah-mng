@@ -146,6 +146,9 @@ class _HeadSupervisorEditPermissionsSheetState
   late bool _reviewAds = widget.reviewAds;
   late bool _hideAds = widget.hideAds;
 
+  /// المشرف ملوش نطاق متسجل ولسه محدش اختار محافظة: ما نبعتش "القاهرة" الافتراضية.
+  late bool _scopeUnset = !_governorates.contains(widget.area);
+
   String _departmentFromName(String value) {
     if (value.contains('منتج') || value.contains('إعلان')) return 'إعلانات جديدة';
     if (value.contains('مستعمل')) return 'مستعملة ووصلي';
@@ -155,8 +158,8 @@ class _HeadSupervisorEditPermissionsSheetState
 
   void _save() => Navigator.of(context).pop(HeadSupervisorPermissionsDraft(
         department: _department,
-        area: _governorate,
-        city: _city,
+        area: _scopeUnset ? '' : _governorate,
+        city: _scopeUnset ? '' : _city,
         reviewAds: _reviewAds,
         hideAds: _hideAds,
       ));
@@ -181,11 +184,24 @@ class _HeadSupervisorEditPermissionsSheetState
                 Row(mainAxisAlignment: MainAxisAlignment.end, children: [Text(headSupervisorText(context, arabic: 'نطاق البيانات والصلاحية المكانية', english: 'Data and geographic access scope'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.ink)), const SizedBox(width: 5), MotionIcon(Icons.public_outlined, size: 16, color: AppColors.infoDark)]),
                 const SizedBox(height: 8),
                 _DropdownField(label: headSupervisorText(context, arabic: 'المحافظة', english: 'Governorate'), value: _governorate, options: _governorates, icon: Icons.location_on_outlined, helper: headSupervisorText(context, arabic: 'اختر المحافظة المصرية لنطاق الإشراف', english: 'Select the governorate for this assignment'), onChanged: (value) => setState(() {
+                  _scopeUnset = false;
                   _governorate = value;
                   _city = _citiesByGovernorate[value]!.first;
                 })),
                 const SizedBox(height: 8),
-                _DropdownField(label: headSupervisorText(context, arabic: 'المدينة', english: 'City'), value: _city, options: _citiesByGovernorate[_governorate]!, icon: Icons.location_city_outlined, helper: headSupervisorText(context, arabic: 'المدن المتاحة داخل محافظة $_governorate', english: 'Available cities in $_governorate'), onChanged: (value) => setState(() => _city = value)),
+                _DropdownField(label: headSupervisorText(context, arabic: 'المدينة', english: 'City'), value: _city, options: _citiesByGovernorate[_governorate]!, icon: Icons.location_city_outlined, helper: headSupervisorText(context, arabic: 'المدن المتاحة داخل محافظة $_governorate', english: 'Available cities in $_governorate'), onChanged: (value) => setState(() {
+                  _scopeUnset = false;
+                  _city = value;
+                })),
+                if (_scopeUnset) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                      headSupervisorText(context,
+                          arabic: 'المشرف ده ملوش نطاق متسجل. لو مغيرتش المحافظة أو المدينة النطاق هيفضل زي ما هو.',
+                          english: 'This supervisor has no saved scope. It stays unset unless you pick a governorate or city.'),
+                      textAlign: TextAlign.right,
+                      style: TextStyle(fontSize: 11, color: AppColors.warningDark)),
+                ],
                 const SizedBox(height: 8),
                 const SizedBox(height: 17),
                 Row(children: [Text(headSupervisorText(context, arabic: 'مطلوب للاعتماد', english: 'Required'), style: TextStyle(fontSize: 8, color: AppColors.textSecondary)), const Spacer(), Text(headSupervisorText(context, arabic: 'القسم الإشرافي المكلف به *', english: 'Assigned department *'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.ink)), MotionIcon(Icons.account_tree_outlined, size: 15, color: AppColors.infoDark)]),

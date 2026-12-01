@@ -29,10 +29,31 @@ class WasalnyAdsCubit extends Cubit<WasalnyAdsState> {
   final GetWasalnyAdsUseCase getAds;
   final UpdateWasalnyAdStatusUseCase updateAdStatus;
 
+  /// يجيب إعلان واحد من السيرفر لو مش في القائمة المحمّلة.
+  final Future<WasalnyAd> Function(String id)? loadOne;
+
   WasalnyAdsCubit({
     required this.getAds,
     required this.updateAdStatus,
+    this.loadOne,
   }) : super(const WasalnyAdsLoading());
+
+  /// الإعلان من القائمة، ولو مش فيها من السيرفر مباشرة.
+  Future<WasalnyAd?> findAd(String id) async {
+    final current = state;
+    if (current is WasalnyAdsLoaded) {
+      for (final ad in current.ads) {
+        if (ad.id == id) return ad;
+      }
+    }
+    final fetch = loadOne;
+    if (fetch == null) return null;
+    try {
+      return await fetch(id);
+    } catch (_) {
+      return null;
+    }
+  }
 
   Future<void> loadAds() async {
     emit(const WasalnyAdsLoading());

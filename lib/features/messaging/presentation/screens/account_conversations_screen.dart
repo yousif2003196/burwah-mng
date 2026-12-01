@@ -533,10 +533,8 @@ class _AccountConversationsScreenState
     );
   }
 
-  /// رئيس المشرفين (والأدمن) يقدر يبدأ محادثة مع أي مشرف يختاره.
-  bool get _canChatSupervisors =>
-      AuthSession.isSignedIn &&
-      (widget.accountId == 'head' || widget.accountId == 'admin');
+  /// أي حساب إدارة (مشرف، مالية، مدير تنفيذي، أدمن) يقدر يبدأ محادثة مع أي حد تاني منهم.
+  bool get _canChatSupervisors => AuthSession.isSignedIn;
 
   Future<void> _startSupervisorChat() async {
     final supervisor = await SupervisorPickerSheet.show(context);
@@ -694,7 +692,7 @@ class _AccountConversationsScreenState
           actions: [
             if (_canChatSupervisors)
               IconButton(
-                tooltip: _isArabic ? 'محادثة مع مشرف' : 'Chat with a supervisor',
+                tooltip: _isArabic ? 'محادثة جديدة' : 'New chat',
                 onPressed: _startSupervisorChat,
                 icon: const MotionIcon(Icons.add_comment_outlined),
               ),
@@ -712,7 +710,7 @@ class _AccountConversationsScreenState
                 backgroundColor: _navy,
                 foregroundColor: Colors.white,
                 icon: const MotionIcon(Icons.add_comment_outlined, color: Colors.white),
-                label: Text(_isArabic ? 'محادثة مع مشرف' : 'Chat with a supervisor'),
+                label: Text(_isArabic ? 'محادثة جديدة' : 'New chat'),
               )
             : null,
         body: Column(

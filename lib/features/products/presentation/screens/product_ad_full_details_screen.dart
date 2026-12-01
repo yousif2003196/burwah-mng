@@ -196,20 +196,6 @@ class _ProductAdFullDetailsScreenState
                       ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: SizedBox(
-                          height: 48,
-                          child: OutlinedButton.icon(
-                            onPressed: _isSubmitting
-                                ? null
-                                : () => _submit(ProductReviewStatus.hidden),
-                            icon: const MotionIcon(Icons.visibility_off_outlined,
-                                size: 17),
-                            label: Text(l10n.productHideAction),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
                         flex: 2,
                         child: SizedBox(
                           height: 48,

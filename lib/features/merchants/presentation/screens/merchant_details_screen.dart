@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/core/widgets/motion.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/app_snack_bar.dart';
+import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
+import 'package:barwah_app/features/merchants/data/datasources/merchants_api_data_source.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchant_advertisement_local_store.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchant_supervisor_local_store.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchants_api.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_orders_screen.dart';
+import 'package:barwah_app/features/merchants/presentation/screens/merchant_server_escalations_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/ads_management_screen.dart';
 import 'package:barwah_app/features/messaging/presentation/screens/ad_owner_chat_screen.dart';
 import 'package:barwah_app/core/network/api_endpoints.dart';
@@ -42,7 +45,9 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
   Map<String, MerchantAdvertisementStatus> _advertisementStatuses = {};
   List<MerchantSupervisorAuditEvent> _merchantAuditEvents = const [];
 
-  MerchantEntity get merchant => widget.merchant;
+  /// بيانات التاجر: بتبدأ من كارت القائمة وبتتحدّث من السيرفر عند الفتح والسحب.
+  late MerchantEntity _merchant = widget.merchant;
+  MerchantEntity get merchant => _merchant;
 
   /// رقم التاجر على السيرفر (null = تاجر تجريبي محلي).
   int? get _serverId => int.tryParse(merchant.id);
@@ -64,6 +69,50 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
     _refreshAdvertisementStatuses();
     _refreshCommission();
     _refreshMerchantAudit();
+    _loadMerchant();
+  }
+
+  /// يجيب آخر بيانات التاجر من السيرفر (الحالة، العمولة، المنتجات).
+  Future<void> _loadMerchant() async {
+    final id = _serverId;
+    if (id == null) return;
+    try {
+      final json = await MerchantsApi.details(id);
+      // لو الرد ناقص (من غير اسم) نفضل على بيانات القائمة بدل ما نعرض صفحة فاضية.
+      if ('${json['storeName'] ?? json['ownerName'] ?? ''}'.trim().isEmpty) return;
+      final fresh = MerchantsApiDataSource.fromServerJson(json);
+      if (!mounted) return;
+      setState(() {
+        _merchant = fresh;
+        _commissionType = fresh.commissionType;
+        _commissionPercent = _commissionType == 'fixed'
+            ? (fresh.commissionFixedAmount ?? 0)
+            : (fresh.commissionPercent ?? fresh.defaultCommissionPercent ?? 0);
+        _isSuspended = fresh.isSuspended ||
+            fresh.status == MerchantStatus.temporarilySuspended;
+      });
+    } on Object catch (error) {
+      if (mounted) _showMessage(MerchantsApi.messageOf(error));
+    }
+  }
+
+  Future<void> _refreshAll() =>
+      Future.wait([_loadMerchant(), _refreshMerchantAudit()]);
+
+  /// أسماء الإجراءات اللي السيرفر بيرجعها في سجل الأحداث.
+  static String _auditActionLabel(String action) {
+    final a = action.toLowerCase();
+    if (a.contains('reactivat') || a.contains('unsuspend')) return 'رفع الإيقاف';
+    if (a.contains('suspend')) return 'إيقاف المتجر';
+    if (a.contains('request') && a.contains('info')) return 'طلب استكمال بيانات';
+    if (a.contains('reject')) return a.contains('product') ? 'رفض منتج' : 'رفض التسجيل';
+    if (a.contains('approve')) return a.contains('product') ? 'قبول منتج' : 'قبول التسجيل';
+    if (a.contains('hide')) return 'إخفاء منتج';
+    if (a.contains('show')) return 'إظهار منتج';
+    if (a.contains('reopen')) return 'إعادة مراجعة منتج';
+    if (a.contains('withdraw') || a.contains('recommend')) return 'توصية بطلب سحب';
+    if (a.contains('commission')) return 'تعديل العمولة';
+    return action;
   }
 
   @override
@@ -158,24 +207,28 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         actions: [
-          Padding(
-            padding: const EdgeInsetsDirectional.only(end: 12),
-            child: Semantics(
-              label: l10n.merchantInfoProfile,
-              child: CircleAvatar(
-                radius: 15,
-                backgroundColor: AppColors.primaryDark,
-                child: MotionIcon(
-                  Icons.person_outline,
-                  color: Colors.white,
-                  size: 18,
+          // تصعيد مشكلة التاجر ده لرئيس المشرفين (التاجر متحدد مسبقًا).
+          if (_serverId != null)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 6),
+              child: TextButton.icon(
+                onPressed: () => MerchantEscalationSheet.show(
+                  context,
+                  merchantId: _serverId,
+                  merchantName: merchant.getName(isArabic),
+                  initialKind: _isSuspended ? 'unblock' : 'violation',
                 ),
+                icon: const Icon(Icons.campaign_outlined, size: 18),
+                label: const Text('تصعيد', style: TextStyle(fontSize: 12)),
+                style: TextButton.styleFrom(foregroundColor: AppColors.dangerDark),
               ),
             ),
-          ),
         ],
       ),
-      body: ListView(
+      body: BrandRefreshIndicator(
+        onRefresh: _refreshAll,
+        child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
         children: [
           Align(
@@ -216,6 +269,7 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
           ScrollFx(child: _buildInvestigationHistoryCard(l10n, isArabic)),
         ],
       ),
+      ),
     );
   }
 
@@ -247,7 +301,7 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
                   contentPadding: EdgeInsets.zero,
                   leading: MotionIcon(Icons.policy_outlined,
                       color: AppColors.ink),
-                  title: Text(event.action,
+                  title: Text(_auditActionLabel(event.action),
                       style: const TextStyle(
                           fontSize: 13, fontWeight: FontWeight.w600)),
                   subtitle: Text(
@@ -257,8 +311,8 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
           const SizedBox(height: 4),
           Text(
             isArabic
-                ? 'يعرض هذا السجل الإجراءات المحفوظة في التطبيق على هذا الجهاز.'
-                : 'This history includes actions saved locally on this device.',
+                ? 'إجراءات المشرفين على التاجر ده من السيرفر.'
+                : 'Supervisor actions on this merchant, from the server.',
             style:
                 TextStyle(color: AppColors.textSecondary, fontSize: 10),
           ),
@@ -282,11 +336,8 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
                   color: AppColors.infoDark,
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: MotionIcon(
-                  merchant.logoIcon ?? merchant.categoryIcon,
-                  size: 34,
-                  color: Colors.white,
-                ),
+                clipBehavior: Clip.antiAlias,
+                child: _headerLogo(),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -324,6 +375,19 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
                         fontSize: 10,
                       ),
                     ),
+                    if (merchant.getLocation(isArabic).isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        merchant.getLocation(isArabic),
+                        textAlign: TextAlign.end,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 6),
                     _merchantTierBadge(l10n, merchant.isFeatured),
                   ],
@@ -384,6 +448,41 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// صورة المنتج في قايمة منتجات التاجر، وإلا أيقونة المنتجات.
+  Widget _productThumb(MerchantAdvertisement ad) {
+    final icon = Center(
+      child: MotionIcon(merchant.adsIcon, color: AppColors.ink, size: 20),
+    );
+    final url = ad.imageUrl;
+    if (url == null || url.isEmpty) return icon;
+    return Image.network(
+      url,
+      fit: BoxFit.cover,
+      width: 38,
+      height: 38,
+      cacheWidth: (38 * MediaQuery.devicePixelRatioOf(context)).round(),
+      errorBuilder: (context, error, stack) => icon,
+    );
+  }
+
+  /// صورة المحل في رأس الصفحة، وإلا أيقونة النشاط.
+  Widget _headerLogo() {
+    final icon = MotionIcon(
+      merchant.logoIcon ?? merchant.categoryIcon,
+      size: 34,
+      color: Colors.white,
+    );
+    final url = merchant.logoUrl;
+    if (url == null || url.isEmpty) return icon;
+    return Image.network(
+      url,
+      fit: BoxFit.cover,
+      width: 64,
+      height: 64,
+      errorBuilder: (context, error, stack) => Center(child: icon),
     );
   }
 
@@ -473,12 +572,14 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
     if (result == null || !mounted) return;
     try {
       // السبب اللي المشرف كتبه بيوصل للتاجر، ونوع الإيقاف (لحين التصحيح / 7 أيام / قانوني) معاه.
+      // نوع الإيقاف (لحين التصحيح / 7 أيام / قانوني) = violationType،
+      // والتفاصيل اللي المشرف كتبها = violationDescription وبتوصل للتاجر.
       await MerchantSupervisorLocalStore.setMerchantSuspended(
         merchantId: merchant.id,
         merchantName: merchant.getName(isArabic),
         isSuspended: true,
-        action: result.details.isEmpty ? 'مخالفة لسياسة المنصة' : result.details,
-        details: result.reason,
+        action: result.reason,
+        details: result.details.isEmpty ? 'مخالفة لسياسة المنصة' : result.details,
         days: result.days,
       );
       if (!mounted) return;
@@ -692,8 +793,8 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
       child: Column(
         children: [
           _sectionHeading(
-            l10n.merchantInfoFieldAds,
-            Icons.directions_car_outlined,
+            isArabic ? 'منتجات التاجر' : 'Merchant products',
+            Icons.inventory_2_outlined,
             trailing: l10n.merchantInfoShowAll(merchant.adsCount.toString()),
             onTrailingTap: () => _openProducts(l10n, isArabic),
           ),
@@ -723,11 +824,8 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
                         color: AppColors.cardBorder,
                         borderRadius: BorderRadius.circular(9),
                       ),
-                      child: MotionIcon(
-                        merchant.adsIcon,
-                        color: AppColors.ink,
-                        size: 20,
-                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: _productThumb(ad),
                     ),
                     const SizedBox(width: 8),
                     Expanded(

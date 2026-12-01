@@ -462,8 +462,9 @@ class HeadSupervisorApiDataSource {
               ? note.substring(reasonAt + 'السبب:'.length).trim()
               : note,
       deletionPending: row['deletionPending'] == true,
-      area: governorate.isEmpty ? 'القاهرة' : governorate,
-      city: city.isEmpty ? 'القاهرة' : city,
+      // من غير نطاق متسجل = فاضي (مش "القاهرة")، عشان ما يتبعتش للسيرفر بالغلط.
+      area: governorate,
+      city: city,
       accountId: accountForRole(role),
     );
   }

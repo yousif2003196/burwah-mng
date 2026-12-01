@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/realtime/realtime_hub.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchants_api.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchants_data_source.dart';
@@ -89,11 +90,46 @@ class MerchantsApiDataSource implements MerchantsDataSource {
     return d == d.roundToDouble() ? d.toStringAsFixed(0) : d.toStringAsFixed(2);
   }
 
+  /// أول قيمة نصية مش فاضية من المفاتيح دي (السيرفر مش ثابت في أسماء الحقول).
+  static String? _firstOf(Map<String, dynamic> j, List<String> keys) {
+    for (final k in keys) {
+      final v = '${j[k] ?? ''}'.trim();
+      if (v.isNotEmpty && v != 'null') return v;
+    }
+    return null;
+  }
+
+  /// صورة المحل: لو المسار نسبي (/uploads/...) نكمّله بعنوان السيرفر.
+  static String? _imageUrl(Map<String, dynamic> j) {
+    final url = _firstOf(j, const [
+      'logoUrl',
+      'profileImageUrl',
+      'profileImage',
+      'imageUrl',
+      'storeImageUrl',
+      'logo',
+    ]);
+    return _absoluteUrl(url);
+  }
+
+  /// مسار نسبي (/uploads/...) بيتكمّل بعنوان السيرفر.
+  static String? _absoluteUrl(String? url) {
+    if (url == null) return null;
+    if (url.startsWith('http')) return url;
+    final base =
+        '${RealtimeHub.instance.baseUrl}'.replaceAll(RegExp(r'/+$'), '');
+    if (base.isEmpty || base == 'null') return url;
+    return url.startsWith('/') ? '$base$url' : '$base/$url';
+  }
+
   static String _date(Object? iso) {
     final d = DateTime.tryParse('$iso')?.toLocal();
     if (d == null) return '';
     return '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
   }
+
+  /// تحويل رد السيرفر لتاجر (للقائمة ولصفحة التفاصيل).
+  static MerchantModel fromServerJson(Map<String, dynamic> j) => _fromJson(j);
 
   static MerchantModel _fromJson(Map<String, dynamic> j) {
     final id = '${j['id']}';
@@ -101,11 +137,11 @@ class MerchantsApiDataSource implements MerchantsDataSource {
     final (catAr, catEn, icon) = _category('${j['businessType'] ?? ''}');
     final name = '${j['storeName'] ?? ''}'.trim();
     final owner = '${j['ownerName'] ?? ''}'.trim();
-    final place = [j['city'], j['governorate']]
-        .map((e) => '${e ?? ''}'.trim())
-        .where((e) => e.isNotEmpty)
-        .join(' - ');
-    final address = '${j['address'] ?? ''}'.trim();
+    final place = [
+      _firstOf(j, const ['city', 'cityName']),
+      _firstOf(j, const ['governorate', 'governorateName']),
+    ].whereType<String>().join(' - ');
+    final address = _firstOf(j, const ['address', 'area', 'location']) ?? '';
     final location = place.isNotEmpty ? place : address;
 
     final merchantStatus = switch (status) {
@@ -158,6 +194,9 @@ class MerchantsApiDataSource implements MerchantsDataSource {
             titleEn: '${p['name'] ?? ''}',
             reference: 'P-${p['id']}',
             price: _money(p['price']),
+            imageUrl: _absoluteUrl(
+              _firstOf(Map<String, dynamic>.from(p), const ['imageUrl', 'image', 'mainImageUrl']),
+            ),
             status: switch ('${p['reviewStatus'] ?? ''}') {
               'pending' => MerchantAdvertisementStatus.underReview,
               'rejected' => MerchantAdvertisementStatus.rejected,
@@ -171,7 +210,6 @@ class MerchantsApiDataSource implements MerchantsDataSource {
 
     final productsCount = (j['productsCount'] as num?)?.toInt() ?? 0;
     final active = (j['activeProductsCount'] as num?)?.toInt() ?? 0;
-    final hidden = (j['hiddenProductsCount'] as num?)?.toInt() ?? 0;
     final orders = (j['ordersCount'] as num?)?.toInt() ?? 0;
     final withdrawal = (j['pendingWithdrawalAmount'] as num?)?.toDouble() ?? 0;
 
@@ -195,9 +233,7 @@ class MerchantsApiDataSource implements MerchantsDataSource {
       crNumber: '${j['commercialRegister'] ?? ''}'.trim().isEmpty
           ? '—'
           : '${j['commercialRegister']}',
-      logoUrl: (j['logoUrl'] as String?)?.isEmpty ?? true
-          ? null
-          : j['logoUrl'] as String?,
+      logoUrl: _imageUrl(j),
       logoIcon: icon,
       status: merchantStatus,
       location: location,
@@ -229,7 +265,11 @@ class MerchantsApiDataSource implements MerchantsDataSource {
       defaultCommissionPercent: (j['defaultCommission'] as num?)?.toDouble(),
       commissionLabel: '${j['commissionLabel'] ?? ''}'.trim().isEmpty ? null : '${j['commissionLabel']}',
       activeAdsCount: active,
-      underReviewAdsCount: hidden,
+      // المنتجات المستنية مراجعة (مش المخفية): من العداد لو موجود، وإلا من القائمة.
+      underReviewAdsCount: (j['pendingProductsCount'] as num?)?.toInt() ??
+          products
+              .where((p) => p.status == MerchantAdvertisementStatus.underReview)
+              .length,
       pendingReviewCount: status == 'pending' ? 1 : 0,
       financialWithdrawalAlert:
           withdrawal > 0 ? 'طلب سحب معلق: ${_money(withdrawal)} $_egp' : null,

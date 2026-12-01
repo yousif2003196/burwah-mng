@@ -41,7 +41,11 @@ class _HeadSupervisorRequestReviewScreenState
 
   Future<void> _submit() async {
     if (_sending) return;
-    final note = _guidance.text.trim();
+    var note = _guidance.text.trim();
+    // التأييد مش محتاج توجيه؛ السيرفر بيطلب 5 حروف على الأقل.
+    if (_action == ReevaluateActionType.uphold && note.length < 5) {
+      note = 'القرار سليم ومؤيَّد';
+    }
     if (note.isEmpty) {
       setState(() => _error = headSupervisorText(context,
           arabic: 'اكتب التوجيه المطلوب إرساله للمشرف.',
@@ -78,11 +82,13 @@ class _HeadSupervisorRequestReviewScreenState
   String _submitLabel(BuildContext context) => headSupervisorText(
         context,
         arabic: switch (_action) {
+          ReevaluateActionType.uphold => 'تأييد القرار وشيله من القايمة',
           ReevaluateActionType.reassign => 'إرسال أمر إعادة المراجعة للمشرف فوراً',
           ReevaluateActionType.explanation => 'إرسال طلب الإفادة للمشرف فوراً',
           ReevaluateActionType.warning => 'تسجيل التنبيه وإشعار المشرف فوراً',
         },
         english: switch (_action) {
+          ReevaluateActionType.uphold => 'Uphold the decision and clear it',
           ReevaluateActionType.reassign => 'Send review order to supervisor',
           ReevaluateActionType.explanation =>
             'Request an explanation from supervisor',
@@ -185,6 +191,23 @@ class _HeadSupervisorRequestReviewScreenState
               subtitle: headSupervisorText(context,
                   arabic: 'اختر الإجراء المطلوب من المشرف',
                   english: 'Choose the action required from the supervisor'),
+            ),
+          ),
+          const SizedBox(height: 8),
+          ScrollFx(
+            child: ReviewActionChoice(
+              selected: _action == ReevaluateActionType.uphold,
+              onTap: _sending
+                  ? null
+                  : () => setState(() => _action = ReevaluateActionType.uphold),
+              title: headSupervisorText(context,
+                  arabic: 'تأييد قرار المشرف',
+                  english: 'Uphold the supervisor decision'),
+              detail: headSupervisorText(context,
+                  arabic:
+                      'القرار سليم: الإعلان يتشال من "كل الطلبات" ويتسجل التأييد. التوجيه اختياري هنا.',
+                  english:
+                      'The decision is right: the ad leaves this list and the approval is logged. The note is optional.'),
             ),
           ),
           const SizedBox(height: 8),

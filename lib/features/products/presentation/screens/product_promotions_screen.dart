@@ -1,4 +1,7 @@
-﻿import 'dart:ui' as ui;
+﻿import 'dart:async';
+import 'dart:ui' as ui;
+
+import 'package:barwah_app/core/realtime/realtime_hub.dart';
 
 import 'package:barwah_app/core/auth/review_timer.dart';
 import 'package:flutter/material.dart';
@@ -45,16 +48,45 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
   int? _vipLimit;
   int _vipRunning = 0;
   int _vipWaiting = 0;
+  int _vipPendingRequests = 0;
+  List<VipGovernorateCount> _vipGovernorates = const [];
+  String? _vipScope;
 
   /// الباك إند الحقيقي بعد تسجيل دخول ناجح (مشرف المنتجات الجديدة أو مشرف وصلني؛
   /// السيرفر يفلتر الطلبات حسب نوع الإعلان: مستعمل / غير مستعمل).
   bool get _remote => AuthSession.isSignedIn;
+
+  /// رسالة فشل التحميل لما القائمة فاضية (بدل "لا توجد طلبات" الكدابة).
+  String? _loadError;
+  StreamSubscription<RealtimeNotification>? _live;
+  Timer? _timer;
 
   @override
   void initState() {
     super.initState();
     _requests = const [];
     _loadRequests();
+    if (_remote) {
+      // طلب ترويج أو عرض مضاد جديد = إشعار لحظي، وتحديث احتياطي كل دقيقتين
+      // والتطبيق مفتوح بس.
+      _live = RealtimeHub.instance.notifications
+          .where((n) => n.type.toLowerCase().contains('promot'))
+          .listen((_) => _loadRequests());
+      _timer = Timer.periodic(const Duration(minutes: 2), (_) {
+        final lifecycle = WidgetsBinding.instance.lifecycleState;
+        if (!_isSaving &&
+            (lifecycle == null || lifecycle == AppLifecycleState.resumed)) {
+          _loadRequests();
+        }
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _live?.cancel();
+    _timer?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadRequests() async {
@@ -64,6 +96,7 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
       setState(() {
         _requests = requests;
         _isLoading = false;
+        _loadError = null;
       });
       await _loadVipSettings();
     } catch (error, stackTrace) {
@@ -75,7 +108,12 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
           context: ErrorDescription('while loading saved promotion requests'),
         ),
       );
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _loadError = '$error'.replaceFirst('Bad state: ', '');
+        });
+      }
     }
   }
 
@@ -87,6 +125,9 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
         _vipLimit = settings.limit;
         _vipRunning = settings.running;
         _vipWaiting = settings.waiting;
+        _vipPendingRequests = settings.pendingRequests;
+        _vipGovernorates = settings.governorates;
+        _vipScope = settings.scopeGovernorate;
       });
     } catch (_) {
       // الكارت يبقى مخفيًا لو تعذر تحميل الإعداد.
@@ -94,8 +135,8 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
   }
 
   Widget _buildVipLimitCard(bool isArabic) {
-    final limit = _vipLimit;
-    if (!_remote || limit == null) return const SizedBox.shrink();
+    if (!_remote || _vipLimit == null) return const SizedBox.shrink();
+    final scope = _vipScope;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -106,33 +147,78 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            isArabic
-                ? 'الحد الأقصى لإعلانات VIP في البنر'
-                : 'Maximum VIP ads in the banner',
-            style: TextStyle(
-              color: AppColors.ink,
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-            ),
+          Row(
+            children: [
+              Icon(Icons.place_outlined, size: 18, color: AppColors.primaryDark),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  scope != null
+                      ? (isArabic ? 'نطاقك: $scope' : 'Your area: $scope')
+                      : (isArabic ? 'بنر VIP في كل محافظة' : 'VIP banner in each governorate'),
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 13,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ],
           ),
           const SizedBox(height: 4),
           Text(
             isArabic
-                ? '$_vipRunning معروض + $_vipWaiting منتظر. الإعلان المنتظر تبدأ مدته عند دخول البنر.'
-                : '$_vipRunning shown + $_vipWaiting waiting. A waiting ad\'s days start when it enters the banner.',
+                ? '$_vipRunning منشور • $_vipWaiting مستني مكان • $_vipPendingRequests طلب مستني قرارك.'
+                : '$_vipRunning shown • $_vipWaiting waiting for a slot • $_vipPendingRequests requests awaiting you.',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
           ),
+          if (_vipGovernorates.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            for (final g in _vipGovernorates)
+              Container(
+                margin: const EdgeInsets.only(top: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+                decoration: BoxDecoration(
+                  color: AppColors.scaffold,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            g.name,
+                            style: TextStyle(color: AppColors.ink, fontSize: 12, fontWeight: FontWeight.w700),
+                          ),
+                        ),
+                        Text(
+                          isArabic ? 'الحد ${g.limit}' : 'Limit ${g.limit}',
+                          style: TextStyle(color: AppColors.ink, fontSize: 12, fontWeight: FontWeight.w700),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      isArabic
+                          ? 'منشور ${g.running} من ${g.limit}${g.isFull ? ' (مليان)' : ''} • مستني ${g.waiting} • طلبات ${g.pendingRequests}'
+                          : 'Shown ${g.running} of ${g.limit}${g.isFull ? ' (full)' : ''} • waiting ${g.waiting} • requests ${g.pendingRequests}',
+                      style: TextStyle(
+                        color: g.isFull ? AppColors.warningDark : AppColors.textSecondary,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
           const SizedBox(height: 8),
           Text(
             isArabic
-                ? 'الحد الحالي: $limit (للعرض فقط، يعدّله رئيس المشرفين)'
-                : 'Current limit: $limit (view only, set by the head of supervisors)',
-            style: TextStyle(
-              color: AppColors.ink,
-              fontSize: 13,
-              fontWeight: FontWeight.bold,
-            ),
+                ? 'رئيس المشرفين هو اللي بيحدد عدد الأماكن في كل محافظة.'
+                : 'The head of supervisors sets the number of places in each governorate.',
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
           ),
         ],
       ),
@@ -178,10 +264,8 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
       child: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : BrandRefreshIndicator(
-            onRefresh: () async {
-    await _loadRequests();
-    await _loadVipSettings();
-  },
+            // _loadRequests بيحمّل إعدادات الـ VIP كمان.
+            onRefresh: _loadRequests,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -259,7 +343,32 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                if (visibleRequests.isEmpty)
+                if (_loadError != null && _requests.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 30),
+                    child: Column(
+                      children: [
+                        MotionIcon(Icons.error_outline, color: AppColors.danger),
+                        const SizedBox(height: 8),
+                        Text(
+                          isArabic
+                              ? 'تعذر تحميل طلبات الترويج.\n$_loadError'
+                              : 'Could not load promotion requests.\n$_loadError',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: AppColors.textSecondary),
+                        ),
+                        const SizedBox(height: 10),
+                        FilledButton(
+                          onPressed: () {
+                            setState(() => _isLoading = true);
+                            _loadRequests();
+                          },
+                          child: Text(isArabic ? 'إعادة المحاولة' : 'Retry'),
+                        ),
+                      ],
+                    ),
+                  )
+                else if (visibleRequests.isEmpty)
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 36),
                     child: Text(
@@ -274,11 +383,7 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
                     isArabic: isArabic,
                     isSaving: _isSaving,
                     l10n: l10n,
-                    onApprove: () => _decide(
-                      request,
-                      ProductPromotionStatus.active,
-                      l10n,
-                    ),
+                    onApprove: () => _confirmApprove(request, l10n),
                     canRequestFinanceReview: true,
                     onShowPaymentStatus: () => _showPaymentStatus(
                       request,
@@ -306,6 +411,7 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
                         : null,
                     onAnswerCounter: (accept) =>
                         _answerCounter(request, accept, l10n),
+                    vipQueueNote: _vipQueueNote(request, isArabic),
                   ),
                   const SizedBox(height: 9),
                 ],
@@ -441,34 +547,94 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Container(
-                  height: 180,
-                  decoration: BoxDecoration(
-                    color: AppColors.surfaceLight,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: MotionIcon(Icons.inventory_2_outlined,
-                      color: AppColors.ink, size: 76),
+                Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: AppColors.infoLight,
+                      child: MotionIcon(Icons.campaign_outlined,
+                          color: AppColors.ink),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        isArabic ? request.productNameAr : request.productNameEn,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 17,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    _StatusBadge(status: request.status, l10n: l10n),
+                  ],
                 ),
                 const SizedBox(height: 14),
-                Text(
-                  isArabic ? request.productNameAr : request.productNameEn,
-                  style: TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
+                // كل سطر عنوان + قيمة (قبل كده: "حالة الدفع: AD-12"، وسطر الباقة
+                // كان عنوانه جملة الشرح الطويلة).
+                for (final line in <(String, String)>[
+                  (isArabic ? 'رقم الإعلان' : 'Ad', request.adReference),
+                  (
+                    l10n.productSellerLabel.replaceAll(':', '').trim(),
+                    isArabic ? request.merchantNameAr : request.merchantNameEn,
                   ),
-                ),
-                const SizedBox(height: 8),
-                CountText(
-                    '${l10n.productSellerLabel} ${isArabic ? request.merchantNameAr : request.merchantNameEn}'),
-                Text(
-                    '${l10n.productPromotionPaymentStatusTitle}: ${request.adReference}'),
-                Text(
-                    '${l10n.productPromotionPlanInfo}: ${request.packageKey == 'premium' ? l10n.productPromotionPremiumPlan : l10n.productPromotionFeaturedPlan}'),
-                Text(
-                    '${l10n.productDetailsPrice}: ${request.price} ${l10n.productWalletCurrency}'),
-                CountText('${request.durationDays} ${l10n.productPromotionDays}'),
+                  (
+                    isArabic ? 'الباقة' : 'Plan',
+                    request.packageKey == 'premium'
+                        ? l10n.productPromotionPremiumPlan
+                        : l10n.productPromotionFeaturedPlan,
+                  ),
+                  (
+                    isArabic ? 'المدة' : 'Duration',
+                    '${request.durationDays} ${l10n.productPromotionDays}',
+                  ),
+                  (
+                    isArabic ? 'المبلغ' : 'Amount',
+                    '${request.amountText} ${l10n.productWalletCurrency}',
+                  ),
+                  if ((request.paymentNote ?? '').isNotEmpty)
+                    (isArabic ? 'الدفع' : 'Payment', request.paymentNote!),
+                  (
+                    isArabic ? 'تاريخ الطلب' : 'Requested',
+                    DateFormat('yyyy/MM/dd  HH:mm').format(request.requestedAt),
+                  ),
+                  if (request.adWaiting)
+                    (
+                      isArabic ? 'البنر' : 'Banner',
+                      isArabic ? 'منتظر مكان في بنر VIP' : 'Waiting for a VIP slot',
+                    ),
+                  if ((request.decisionNote ?? '').isNotEmpty)
+                    (isArabic ? 'السبب' : 'Reason', request.decisionNote!),
+                ])
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        SizedBox(
+                          width: 92,
+                          child: Text(
+                            line.$1,
+                            style: TextStyle(
+                                color: AppColors.textSecondary, fontSize: 12),
+                          ),
+                        ),
+                        Expanded(
+                          child: Text(
+                            line.$2,
+                            style: TextStyle(
+                              color: AppColors.ink,
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 const SizedBox(height: 12),
                 if (_remote) ...[
                   FilledButton.icon(
@@ -581,7 +747,7 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
         ),
       ),
     );
-    reasonController.dispose();
+    _disposeLater([reasonController]);
     if (result == null || !mounted) return;
 
     setState(() => _isSaving = true);
@@ -618,7 +784,8 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
   ) async {
     final isArabic = l10n.localeName.startsWith('ar');
     final daysController = TextEditingController(text: '${request.durationDays}');
-    final priceController = TextEditingController(text: '${request.price}');
+    // المبلغ بالظبط (قبل كده كان متقرّب، فالفرق اللي بيتخصم/يترجع كان غلط).
+    final priceController = TextEditingController(text: request.amountText);
     final noteController = TextEditingController();
     final result = await showDialog<({int days, double price, String note})>(
       context: context,
@@ -632,7 +799,7 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
               days <= 365 &&
               price != null &&
               price >= 0;
-          final diff = price == null ? null : price - request.price;
+          final diff = price == null ? null : price - request.amount;
           return AlertDialog(
             title: Text(isArabic ? 'تعديل المدة والسعر' : 'Edit duration & price'),
             content: SingleChildScrollView(
@@ -714,9 +881,9 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
         },
       ),
     );
-    daysController.dispose();
-    priceController.dispose();
-    noteController.dispose();
+    // الديالوج لسه بيعمل أنيميشن القفل وبيبني الخانات؛ لو اتمسحت فورًا بيضرب
+    // "used after being disposed".
+    _disposeLater([daysController, priceController, noteController]);
     if (result == null || !mounted) return;
 
     setState(() => _isSaving = true);
@@ -847,10 +1014,12 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
               : l10n.productPromotionRejected),
         ),
       );
-    } catch (_) {
+    } catch (error) {
       if (!mounted) return;
+      // رسالة السيرفر (مثلًا: الطلب اتراجع من مشرف تاني أو حد VIP اكتمل).
+      final text = error is StateError ? error.message : l10n.productAuditSaveError;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(l10n.productAuditSaveError)),
+        SnackBar(content: Text(text)),
       );
       // قد يكون الطلب روجع من مشرف آخر: نحدّث القائمة.
       _loadRequests();
@@ -859,20 +1028,86 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
     }
   }
 
+  /// ملاحظة لطلب VIP معلّق لما بنر محافظته يكون مليان (الحد من AdPromotion/Settings
+  /// والعدد من الطلب نفسه: vipRunningHere / vipWaitingHere).
+  String? _vipQueueNote(ProductPromotionRequest request, bool isArabic) {
+    final limit = request.vipLimitHere ?? _vipLimit;
+    final running = request.vipRunningHere;
+    if (!_remote ||
+        limit == null ||
+        limit <= 0 ||
+        running == null ||
+        request.packageKey != 'premium' ||
+        request.status != ProductPromotionStatus.pending ||
+        running < limit) {
+      return null;
+    }
+    final ahead = request.vipWaitingHere ?? 0;
+    final place = request.governorate;
+    final whereAr = place == null ? '' : ' في $place';
+    final whereEn = place == null ? '' : ' in $place';
+    return isArabic
+        ? 'بنر VIP$whereAr مليان ($running/$limit)${ahead > 0 ? ' وقدامه $ahead منتظر' : ''}: لو اتقبل هيستنى مكان يفضى، ومدته تبدأ لما يدخل.'
+        : 'VIP banner$whereEn is full ($running/$limit)${ahead > 0 ? ', $ahead already waiting' : ''}: if approved it waits for a free slot.';
+  }
+
+  static void _disposeLater(List<TextEditingController> controllers) {
+    Future<void>.delayed(const Duration(milliseconds: 600), () {
+      for (final controller in controllers) {
+        controller.dispose();
+      }
+    });
+  }
+
+  /// القبول بيمر على شيت حالة الدفع كتأكيد (قبل كده كان بيتنفذ من أول دوسة).
+  Future<void> _confirmApprove(
+    ProductPromotionRequest request,
+    AppLocalizations l10n,
+  ) async {
+    if (_isSaving) return;
+    final confirmed =
+        await _showPaymentStatus(request, l10n, allowApproval: true);
+    if (confirmed != true || !mounted) return;
+    await _decide(request, ProductPromotionStatus.active, l10n);
+  }
+
+  /// طريقة الدفع والمرجع زي ما رجعوا من السيرفر. السيرفر مفيهوش تأكيد دفع من
+  /// المالية، فمبنقولش "المالية أكدت" (كانت قيمة ثابتة true).
   Future<bool?> _showPaymentStatus(
     ProductPromotionRequest request,
     AppLocalizations l10n, {
     required bool allowApproval,
   }) {
+    final isArabic = l10n.localeName.startsWith('ar');
+    final fromWallet = request.paidFromWallet;
+    final method = (request.paymentNote ?? '').split(' • ').first.trim();
+    final statusColor = fromWallet ? AppColors.successDark : AppColors.warningDark;
+    final statusBackground =
+        fromWallet ? AppColors.successLight : AppColors.warningLight;
+    Widget row(String label, String value) => Padding(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 96,
+                child: Text(label,
+                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+              ),
+              Expanded(
+                child: SelectableText(value,
+                    style: TextStyle(
+                        color: AppColors.ink,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600)),
+              ),
+            ],
+          ),
+        );
     return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       builder: (sheetContext) {
-        final isPaid = request.paymentConfirmedByFinance;
-        final statusColor =
-            isPaid ? AppColors.successDark : AppColors.dangerDark;
-        final statusBackground =
-            isPaid ? AppColors.successLight : AppColors.dangerLight;
         return SafeArea(
           child: Padding(
             padding: const EdgeInsets.all(20),
@@ -881,14 +1116,26 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Text(
-                  l10n.productPromotionPaymentStatusTitle,
+                  allowApproval
+                      ? (isArabic ? 'تأكيد قبول الترويج' : 'Approve promotion')
+                      : l10n.productPromotionPaymentStatusTitle,
                   style: TextStyle(
                     color: AppColors.ink,
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                row(isArabic ? 'الإعلان' : 'Ad', _title(request, isArabic)),
+                row(isArabic ? 'المبلغ' : 'Amount',
+                    '${request.amountText} ${l10n.productWalletCurrency}'),
+                row(isArabic ? 'طريقة الدفع' : 'Method',
+                    method.isEmpty ? (isArabic ? 'غير محددة' : 'Unknown') : method),
+                if (!fromWallet)
+                  row(isArabic ? 'مرجع الدفع' : 'Reference',
+                      request.paymentReference ??
+                          (isArabic ? 'العميل مكتبش مرجع' : 'No reference given')),
+                const SizedBox(height: 10),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
@@ -898,15 +1145,19 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
                   child: Row(
                     children: [
                       MotionIcon(
-                        isPaid ? Icons.verified_outlined : Icons.error_outline,
+                        fromWallet ? Icons.verified_outlined : Icons.info_outline,
                         color: statusColor,
                       ),
                       const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          isPaid
-                              ? l10n.productPromotionPaidByFinance
-                              : l10n.productPromotionUnpaid,
+                          fromWallet
+                              ? (isArabic
+                                  ? 'المبلغ اتخصم من محفظة العميل تلقائيًا.'
+                                  : 'Paid automatically from the customer wallet.')
+                              : (isArabic
+                                  ? 'التطبيق مش بيتأكد من الدفع ده. راجع المرجع قبل القبول.'
+                                  : 'This payment is not verified by the app. Check the reference before approving.'),
                           style: TextStyle(
                             color: statusColor,
                             fontWeight: FontWeight.bold,
@@ -916,21 +1167,14 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
-                Text(
-                  isPaid
-                      ? l10n.productPromotionApproveMessage(
-                          _title(request, l10n.localeName.startsWith('ar')),
-                        )
-                      : l10n.productPromotionUnpaidMessage,
-                  style: TextStyle(color: AppColors.textSecondary),
-                ),
                 const SizedBox(height: 20),
-                if (isPaid && allowApproval)
+                if (allowApproval) ...[
                   FilledButton(
                     onPressed: () => Navigator.pop(sheetContext, true),
                     child: Text(l10n.productPromotionConfirmApprove),
                   ),
+                  const SizedBox(height: 8),
+                ],
                 OutlinedButton(
                   onPressed: () => Navigator.pop(sheetContext, false),
                   child: Text(l10n.productCancelAction),
@@ -1059,6 +1303,10 @@ class _PromotionRequestCard extends StatelessWidget {
   final VoidCallback? onOffer;
   final void Function(bool accept)? onAnswerCounter;
 
+  /// طلب VIP لسه قيد المراجعة والبنر مليان: لو اتقبل هيستنى مكان يفضى.
+  /// (علامة "منتظر" من السيرفر `adWaiting` بتيجي بعد القبول بس.)
+  final String? vipQueueNote;
+
   const _PromotionRequestCard({
     required this.request,
     required this.isArabic,
@@ -1073,6 +1321,7 @@ class _PromotionRequestCard extends StatelessWidget {
     required this.onTap,
     this.onOffer,
     this.onAnswerCounter,
+    this.vipQueueNote,
   });
 
   @override
@@ -1115,6 +1364,17 @@ class _PromotionRequestCard extends StatelessWidget {
                           fontWeight: FontWeight.bold,
                         ),
                       ),
+                      if (!request.adWaiting && vipQueueNote != null) ...[
+                        const SizedBox(height: 3),
+                        Text(
+                          vipQueueNote!,
+                          style: TextStyle(
+                            color: AppColors.warningDark,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
                       if (request.adWaiting) ...[
                         const SizedBox(height: 3),
                         Text(
@@ -1122,7 +1382,8 @@ class _PromotionRequestCard extends StatelessWidget {
                               ? 'منتظر دخول بنر VIP'
                               : 'Waiting for the VIP banner',
                           style: TextStyle(
-                            color: AppColors.warningBorder,
+                            // كان warningBorder (فاتح وصعب يتقري).
+                            color: AppColors.warningDark,
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                           ),
@@ -1164,7 +1425,7 @@ class _PromotionRequestCard extends StatelessWidget {
                 ),
                 _DetailBadge(
                   icon: Icons.payments_outlined,
-                  text: '${request.price} ${l10n.productWalletCurrency}',
+                  text: '${request.amountText} ${l10n.productWalletCurrency}',
                 ),
                 if ((request.paymentNote ?? '').isNotEmpty)
                   _DetailBadge(
@@ -1252,14 +1513,9 @@ class _PromotionRequestCard extends StatelessWidget {
                 icon: const MotionIcon(Icons.pause_circle_outline, size: 17),
                 label: Text(isArabic ? 'تعليق الترويج' : 'Suspend promotion'),
               ),
-            ] else ...[
-              const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: isSaving ? null : onReactivate,
-                icon: const MotionIcon(Icons.restart_alt, size: 17),
-                label: Text(isArabic ? 'إعادة التفعيل' : 'Reactivate'),
-              ),
             ],
+            // مفيش زرار "إعادة التفعيل": السيرفر معندوش endpoint لكده، والقبول
+            // بيشتغل على الطلبات المعلّقة بس.
           ],
         ),
       ),

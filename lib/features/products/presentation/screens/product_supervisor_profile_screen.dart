@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart' show DateFormat;
+import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:dio/dio.dart' show DioException;
 import 'package:barwah_app/features/products/data/datasources/product_supervisor_audit_api_data_source.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:barwah_app/core/widgets/motion.dart';
 import 'package:barwah_app/core/auth/auth_session.dart';
@@ -15,11 +14,9 @@ import 'package:barwah_app/features/products/presentation/controllers/product_re
 import 'package:barwah_app/features/products/presentation/controllers/product_report_state.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/products/domain/entities/product_supervisor_audit_entry.dart';
-import 'package:barwah_app/features/products/domain/repositories/product_supervisor_audit_repository.dart';
 import 'package:barwah_app/features/products/presentation/screens/product_reports_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/product_supervisor_audit_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/product_supervisor_chats_screen.dart';
-import 'package:barwah_app/features/products/presentation/screens/product_supervisor_support_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_supervisor_wallet_screen.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
@@ -48,19 +45,13 @@ class ProductSupervisorProfileScreen extends StatefulWidget {
 
 class _ProductSupervisorProfileScreenState
     extends State<ProductSupervisorProfileScreen> {
-  bool _fieldAvailability = true;
-  bool _urgentNotifications = true;
-  bool _preferencesLoaded = false;
-  bool _isSavingPreference = false;
-  Object? _preferencesLoadError;
-
   // بيانات حقيقية من السيرفر (تقرير آخر 30 يوم).
   bool get _remote => AuthSession.isSignedIn;
   ProductReport? _report;
   ProductReportCubit? _reportCubit;
   bool _reportLoading = false;
 
-  // آخر إجراءات المشرف نفسه من السجل الرقابي (مشرف المنتجات فقط).
+  // آخر إجراءات المشرف نفسه من السجل الرقابي.
   List<ProductSupervisorAuditEntry> _myActivity = const [];
   bool _activityLoading = false;
   bool _activityFailed = false;
@@ -75,10 +66,16 @@ class _ProductSupervisorProfileScreenState
   String? _passwordChangedText;
   bool _reportFailed = false;
 
+  // الرصيد الحقيقي من api/Wallet/Summary (null = لسه بيحمّل أو فشل).
+  double? _walletBalance;
+
+  // صلاحياتي كما حددها رئيس المشرفين (GET SupervisorForAd/my-access).
+  Map<String, dynamic>? _access;
+  bool _accessFailed = false;
+
   @override
   void initState() {
     super.initState();
-    _loadPreferences();
     if (_remote) {
       if (_isWasalny) {
         _loadUsedOverview();
@@ -88,7 +85,30 @@ class _ProductSupervisorProfileScreenState
       }
       if (_showActivity) _loadMyActivity();
       _loadPasswordInfo();
+      _loadWalletBalance();
+      _loadAccess();
     }
+  }
+
+  Future<void> _loadWalletBalance() async {
+    try {
+      final response = await sl<ApiConsumer>(instanceName: 'berwah')
+          .get<Object>(ApiEndpoints.walletSummary);
+      final body = response.data;
+      final data = body is Map && body['data'] is Map ? body['data'] : body;
+      final balance = data is Map ? data['balance'] : null;
+      if (balance is num && mounted) {
+        setState(() => _walletBalance = balance.toDouble());
+      }
+    } on Object catch (error) {
+      debugPrint('Supervisor wallet summary unavailable: $error');
+    }
+  }
+
+  String get _walletBalanceText {
+    final value = _walletBalance;
+    if (value == null) return 'عرض المحفظة';
+    return '${NumberFormat.decimalPattern('en').format(value.round())} ج.م';
   }
 
   @override
@@ -234,60 +254,6 @@ class _ProductSupervisorProfileScreenState
     }
   }
 
-  Widget _buildSecurityCard(AppLocalizations l10n) {
-    final ar = l10n.localeName.startsWith('ar');
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: _changePassword,
-        child: Container(
-          padding: const EdgeInsets.all(15),
-          decoration: _cardDecoration(),
-          child: Row(
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: AppColors.infoLight,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: MotionIcon(Icons.lock_reset, color: AppColors.info),
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      ar ? 'تغيير كلمة المرور' : 'Change password',
-                      style: TextStyle(
-                        color: AppColors.ink,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    if (_passwordChangedText != null) ...[
-                      const SizedBox(height: 3),
-                      Text(
-                        _passwordChangedText!,
-                        style: TextStyle(
-                            color: AppColors.textSecondary, fontSize: 10),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              MotionIcon(Icons.arrow_forward_ios,
-                  size: 15, color: AppColors.textSecondary),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
 
   Future<void> _loadMyActivity() async {
     setState(() {
@@ -383,7 +349,7 @@ class _ProductSupervisorProfileScreenState
         color: AppColors.infoDark,
       ),
       _ProfileMetric(
-        title: 'متوسط وقت المراجعة',
+        title: 'متوسط وقت مراجعتك',
         value: _averageValue(avg),
         unit: _averageUnit(avg),
         detail: avg == null
@@ -443,37 +409,6 @@ class _ProductSupervisorProfileScreenState
         _ => 'مشرف مراجعة المنتجات الجديدة',
       };
 
-  String _preferenceKey(String name) =>
-      'product_supervisor_profile_preferences_v1_'
-      '${widget.auditActionKeyPrefix}$name';
-
-  Future<void> _loadPreferences() async {
-    try {
-      final preferences = await SharedPreferences.getInstance();
-      final fieldAvailability =
-          preferences.getBool(_preferenceKey('fieldAvailability')) ?? true;
-      final urgentNotifications =
-          preferences.getBool(_preferenceKey('urgentNotifications')) ?? true;
-      if (!mounted) return;
-      setState(() {
-        _fieldAvailability = fieldAvailability;
-        _urgentNotifications = urgentNotifications;
-        _preferencesLoaded = true;
-        _preferencesLoadError = null;
-      });
-    } on Object catch (error, stackTrace) {
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stackTrace,
-          library: 'product supervisor profile',
-          context: ErrorDescription('while loading local profile preferences'),
-        ),
-      );
-      if (!mounted) return;
-      setState(() => _preferencesLoadError = error);
-    }
-  }
 
   void _openPage(Widget page) {
     Navigator.of(context).push(
@@ -481,80 +416,15 @@ class _ProductSupervisorProfileScreenState
     );
   }
 
-  Future<void> _updateAuditedPreference({
-    required bool value,
-    required String actionKey,
-    required String subject,
-    required String details,
-    required String preferenceKey,
-    required ValueChanged<bool> updateValue,
-  }) async {
-    if (!_preferencesLoaded || _isSavingPreference) return;
-    setState(() => _isSavingPreference = true);
-    SharedPreferences? preferences;
-    bool? previousValue;
-    var preferenceSaved = false;
-    try {
-      preferences = await SharedPreferences.getInstance();
-      final key = _preferenceKey(preferenceKey);
-      previousValue = preferences.getBool(key);
-      preferenceSaved = await preferences.setBool(key, value);
-      if (!preferenceSaved) {
-        throw StateError('Could not save the profile preference locally.');
-      }
-      await sl<ProductSupervisorAuditRepository>().recordEntry(
-        ProductSupervisorAuditEntry(
-          id: DateTime.now().microsecondsSinceEpoch.toString(),
-          actionKey: '${widget.auditActionKeyPrefix}$actionKey',
-          subject: subject,
-          details: details,
-          occurredAt: DateTime.now(),
-        ),
-      );
-      if (!mounted) return;
-      setState(() {
-        updateValue(value);
-        _isSavingPreference = false;
-      });
-    } catch (error, stackTrace) {
-      if (preferenceSaved && preferences != null) {
-        try {
-          final key = _preferenceKey(preferenceKey);
-          final restored = previousValue == null
-              ? await preferences.remove(key)
-              : await preferences.setBool(key, previousValue);
-          if (!restored) {
-            throw StateError('Could not restore the saved profile preference.');
-          }
-        } on Object catch (rollbackError, rollbackStackTrace) {
-          FlutterError.reportError(
-            FlutterErrorDetails(
-              exception: rollbackError,
-              stack: rollbackStackTrace,
-              library: 'product supervisor profile',
-              context: ErrorDescription(
-                'while restoring a profile preference after an audit failure',
-              ),
-            ),
-          );
-        }
-      }
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stackTrace,
-          library: 'product supervisor profile',
-          context: ErrorDescription('while recording a profile setting change'),
-        ),
-      );
-      if (!mounted) return;
-      setState(() => _isSavingPreference = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context)!.productAuditSaveError),
-        ),
-      );
-    }
+
+  Future<void> _refresh() async {
+    if (!_remote) return;
+    await Future.wait([
+      if (_isWasalny) _loadUsedOverview() else _loadReport(),
+      if (_showActivity) _loadMyActivity(),
+      _loadWalletBalance(),
+      _loadAccess(),
+    ]);
   }
 
   @override
@@ -567,292 +437,131 @@ class _ProductSupervisorProfileScreenState
       child: Scaffold(
         backgroundColor: AppColors.scaffold,
         body: BrandRefreshIndicator(
-          onRefresh: () async {
-    if (!_remote) return;
-    if (_isWasalny) {
-      await _loadUsedOverview();
-    } else {
-      await _loadReport();
-    }
-    if (_showActivity) await _loadMyActivity();
-  },
+          onRefresh: _refresh,
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
-          children: [
-            ScrollFx(child: _buildProfileCard(l10n)),
-            const SizedBox(height: 18),
-            ScrollFx(child: _buildSectionHeading(
-              l10n.productProfileMetricsTitle,
-              Icons.analytics_outlined,
-              trailing:
-                  _remote ? 'آخر 30 يومًا' : l10n.productProfileLastUpdated,
-            )),
-            const SizedBox(height: 8),
-            ScrollFx(child: _buildMetrics(l10n)),
-            const SizedBox(height: 18),
-            if (_showActivity) ...[
-              ScrollFx(child: _buildSectionHeading(
-                'نشاطي الأخير',
-                Icons.history,
-              )),
-              const SizedBox(height: 8),
-              ScrollFx(child: _buildMyActivity(l10n)),
-              const SizedBox(height: 18),
-            ],
-            ScrollFx(child: _buildSectionHeading(
-              l10n.productProfileDocumentsTitle,
-              Icons.folder_open_outlined,
-            )),
-            const SizedBox(height: 8),
-            ScrollFx(child: _buildDocuments(l10n)),
-            const SizedBox(height: 18),
-            ScrollFx(child: _buildSectionHeading(
-              l10n.productProfileWalletTitle,
-              Icons.account_balance_wallet_outlined,
-              trailing: l10n.productProfileJustUpdated,
-            )),
-            const SizedBox(height: 8),
-            ScrollFx(child: _buildWalletCard(l10n)),
-            const SizedBox(height: 18),
-            ScrollFx(child: _buildSectionHeading(
-              l10n.productProfileOperationsTitle,
-              Icons.tune,
-            )),
-            const SizedBox(height: 8),
-            ScrollFx(child: _buildOperationsCard(l10n)),
-            ScrollFx(child: Padding(
-              padding: const EdgeInsetsDirectional.only(top: 7),
-              child: Text(
-                l10n.productProfilePreferenceLocalOnlyNotice,
-                style: TextStyle(
-                  color: AppColors.textSecondary,
-                  fontSize: 10,
-                ),
-              ),
-            )),
-            if (_preferencesLoadError != null)
-              TextButton.icon(
-                onPressed: _loadPreferences,
-                icon: const MotionIcon(Icons.refresh),
-                label: Text(l10n.productProfilePreferenceLoadError),
-              ),
-            if (_remote) ...[
-              const SizedBox(height: 18),
-              ScrollFx(child: _buildSectionHeading(
-                l10n.localeName.startsWith('ar') ? 'الأمان' : 'Security',
-                Icons.shield_outlined,
-              )),
-              const SizedBox(height: 8),
-              ScrollFx(child: _buildSecurityCard(l10n)),
-            ],
-            const SizedBox(height: 18),
-            SizedBox(
-              height: 50,
-              child: FilledButton.icon(
-                onPressed: _confirmLogout,
-                icon: const MotionIcon(Icons.logout, size: 19),
-                label: Text(l10n.productProfileEndSession),
-                style: FilledButton.styleFrom(
-                  foregroundColor: AppColors.danger,
-                  backgroundColor: AppColors.dangerBorder,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
+            children: [
+              ScrollFx(child: _buildProfileCard()),
+              if (_remote) ...[
+                const SizedBox(height: 14),
+                ScrollFx(child: _buildAccessCard()),
+                const SizedBox(height: 18),
+                ScrollFx(
+                  child: _buildSectionHeading(
+                    'مؤشراتي',
+                    Icons.analytics_outlined,
+                    trailing: 'آخر 30 يوم',
                   ),
                 ),
-              ),
-            ),
-            const SizedBox(height: 14),
-            Center(
-              child: Column(
-                children: [
-                  Text(
-                    l10n.productProfileFooter,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 10,
-                    ),
+                const SizedBox(height: 8),
+                ScrollFx(child: _buildMetrics()),
+                const SizedBox(height: 14),
+                ScrollFx(child: _buildWalletCard()),
+                if (_showActivity) ...[
+                  const SizedBox(height: 18),
+                  ScrollFx(
+                    child: _buildSectionHeading('نشاطي الأخير', Icons.history),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    l10n.productProfileBuild,
-                    style: TextStyle(
-                      color: AppColors.textMuted,
-                      fontSize: 9,
-                    ),
-                  ),
+                  const SizedBox(height: 8),
+                  ScrollFx(child: _buildMyActivity(l10n)),
                 ],
+              ],
+              const SizedBox(height: 18),
+              ScrollFx(child: _buildLinksCard()),
+              const SizedBox(height: 18),
+              SizedBox(
+                height: 50,
+                child: FilledButton.icon(
+                  onPressed: _confirmLogout,
+                  icon: const MotionIcon(Icons.logout, size: 19),
+                  label: Text(isArabic ? 'تسجيل الخروج' : 'Log out'),
+                  style: FilledButton.styleFrom(
+                    foregroundColor: AppColors.danger,
+                    backgroundColor: AppColors.dangerBorder,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ],
-        )),
+            ],
+          ),
+        ),
       ),
     );
   }
 
-  Widget _buildProfileCard(AppLocalizations l10n) {
+  Widget _buildProfileCard() {
+    final name = AuthSession.name.trim();
+    final words = name.split(RegExp(r'\s+'))..removeWhere((w) => w.isEmpty);
+    final initials = words.isEmpty
+        ? '؟'
+        : words.take(2).map((w) => w.characters.first).join(' ');
     return Container(
       padding: const EdgeInsets.all(15),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.cardBorder),
-      ),
-      child: Column(
+      decoration: _cardDecoration(),
+      child: Row(
         children: [
-          Row(
-            children: [
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  Container(
-                    width: 64,
-                    height: 64,
-                    decoration: BoxDecoration(
-                      color: AppColors.surfaceHighlight,
-                      borderRadius: BorderRadius.circular(15),
-                      border: Border.all(color: AppColors.cardBorder),
-                    ),
-                    child: MotionIcon(
-                      Icons.person,
-                      size: 38,
-                      color: AppColors.ink,
-                    ),
-                  ),
-                  Positioned(
-                    bottom: -4,
-                    left: -4,
-                    child: Container(
-                      padding: const EdgeInsets.all(4),
-                      decoration: BoxDecoration(
-                        gradient: AppColors.blueFill,
-                        boxShadow: AppColors.blueGlow,
-                        color: AppColors.primaryDark,
-                        shape: BoxShape.circle,
-                        border: Border.fromBorderSide(
-                          BorderSide(color: Colors.white, width: 2),
-                        ),
-                      ),
-                      child: const MotionIcon(
-                        Icons.verified,
-                        size: 13,
-                        color: Colors.white,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      _remote && AuthSession.name.isNotEmpty
-                          ? AuthSession.name
-                          : l10n.productProfileName,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AppColors.ink,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        MotionIcon(Icons.location_on_outlined,
-                            size: 14, color: AppColors.textSecondary),
-                        const SizedBox(width: 3),
-                        Expanded(
-                          child: Text(
-                            _remote ? AuthSession.email : l10n.productProfileRegion,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 10,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 13),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            alignment: WrapAlignment.spaceBetween,
-            children: [
-              _profileBadge(
-                _remote ? _roleLabel : l10n.productProfileSupervisorId,
-                Icons.shield_outlined,
-              ),
-              _profileBadge(
-                l10n.productProfileVerified,
-                Icons.verified_user_outlined,
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
+            width: 58,
+            height: 58,
+            alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: AppColors.surfaceLight,
-              borderRadius: BorderRadius.circular(12),
+              color: AppColors.primaryDark,
+              borderRadius: BorderRadius.circular(16),
             ),
-            child: Row(
+            child: Text(
+              initials,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 19,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        l10n.productProfileFieldAvailability,
-                        style: TextStyle(
-                          color: AppColors.ink,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        l10n.productProfileFieldAvailabilityHint,
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 9,
-                        ),
-                      ),
-                    ],
+                Text(
+                  name.isEmpty ? 'حسابي' : name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
-                Switch.adaptive(
-                  key: const ValueKey(
-                    'product_profile_field_availability_toggle',
+                if (AuthSession.email.isNotEmpty)
+                  Text(
+                    AuthSession.email,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(
+                      color: AppColors.textSecondary,
+                      fontSize: 13,
+                    ),
                   ),
-                  value: _fieldAvailability,
-                  onChanged: _preferencesLoaded &&
-                          _preferencesLoadError == null &&
-                          !_isSavingPreference
-                      ? (value) => _updateAuditedPreference(
-                            value: value,
-                            actionKey: 'profile_field_availability_changed',
-                            subject: l10n.productProfileFieldAvailability,
-                            details: value
-                                ? l10n.productAuditEnabled
-                                : l10n.productAuditDisabled,
-                            preferenceKey: 'fieldAvailability',
-                            updateValue: (enabled) =>
-                                _fieldAvailability = enabled,
-                          )
-                      : null,
-                  activeTrackColor: AppColors.success,
+                const SizedBox(height: 5),
+                Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceHighlight,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Text(
+                    _roleLabel,
+                    style: TextStyle(
+                      color: AppColors.primaryDark,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -862,23 +571,104 @@ class _ProductSupervisorProfileScreenState
     );
   }
 
-  Widget _profileBadge(String label, IconData icon) {
+  Future<void> _loadAccess() async {
+    try {
+      final response = await sl<ApiConsumer>(instanceName: 'berwah')
+          .get<Object>(ApiEndpoints.adMyAccess);
+      final body = response.data;
+      final raw = body is Map ? body['data'] : null;
+      if (raw is! Map) throw const FormatException('my-access');
+      if (!mounted) return;
+      setState(() {
+        _access = Map<String, dynamic>.from(raw);
+        _accessFailed = false;
+      });
+    } on Object {
+      if (!mounted) return;
+      setState(() => _accessFailed = true);
+    }
+  }
+
+  /// صلاحياتي كما حددها رئيس المشرفين، ظاهرة على طول بدل نافذة.
+  Widget _buildAccessCard() {
+    final data = _access;
+    Widget body;
+    if (data == null && _accessFailed) {
+      body = TextButton.icon(
+        onPressed: _loadAccess,
+        icon: const MotionIcon(Icons.refresh),
+        label: const Text('تعذر تحميل صلاحياتك، اضغط للمحاولة'),
+      );
+    } else if (data == null) {
+      body = const Padding(
+        padding: EdgeInsets.all(10),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    } else {
+      final scope = ['${data['governorate'] ?? ''}', '${data['city'] ?? ''}']
+          .where((p) => p.trim().isNotEmpty && p != 'null')
+          .join(' • ');
+      body = Column(
+        children: [
+          _accessRow(
+            _isWasalny
+                ? 'مراجعة إعلانات المستعمل'
+                : 'مراجعة الإعلانات (قبول / رفض / تعديل)',
+            allowed: data['canReviewAds'] == true,
+          ),
+          const SizedBox(height: 6),
+          _accessRow(
+            'إخفاء وتعليق الإعلانات',
+            allowed: data['canHideAds'] == true,
+          ),
+          if (scope.isNotEmpty) ...[
+            const SizedBox(height: 6),
+            _accessRow('نطاق الإشراف', value: scope),
+          ],
+        ],
+      );
+    }
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+      padding: const EdgeInsets.all(14),
+      decoration: _cardDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _buildSectionHeading('صلاحياتي', Icons.verified_user_outlined),
+          const SizedBox(height: 10),
+          body,
+        ],
+      ),
+    );
+  }
+
+  Widget _accessRow(String label, {bool? allowed, String? value}) {
+    final text = value ?? (allowed! ? 'مسموح' : 'موقوف من رئيس المشرفين');
+    final color = value != null
+        ? AppColors.textSecondary
+        : allowed!
+            ? AppColors.successDark
+            : AppColors.dangerDark;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
         color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(10),
       ),
       child: Row(
-        mainAxisSize: MainAxisSize.min,
         children: [
-          MotionIcon(icon, size: 13, color: AppColors.info),
-          const SizedBox(width: 4),
+          Expanded(
+            child: Text(
+              label,
+              style: TextStyle(color: AppColors.ink, fontSize: 13),
+            ),
+          ),
+          const SizedBox(width: 8),
           Text(
-            label,
+            text,
             style: TextStyle(
-              color: AppColors.ink,
-              fontSize: 9,
+              color: color,
+              fontSize: 13,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -887,112 +677,64 @@ class _ProductSupervisorProfileScreenState
     );
   }
 
-  Widget _buildMetrics(AppLocalizations l10n) {
-    if (_remote && _isWasalny) return _buildUsedMetrics();
-    if (_remote) {
-      if (_reportLoading && _report == null) {
-        return const Padding(
-          padding: EdgeInsets.all(24),
-          child: Center(child: CircularProgressIndicator()),
-        );
-      }
-      final r = _report;
-      if (r == null) {
-        return TextButton.icon(
-          onPressed: _loadReport,
-          icon: const MotionIcon(Icons.refresh),
-          label: Text(_reportFailed
-              ? 'تعذر تحميل المؤشرات، اضغط للمحاولة'
-              : 'تحميل المؤشرات'),
-        );
-      }
-      final real = [
-        _ProfileMetric(
-          title: 'إعلانات تمت مراجعتها',
-          value: '${r.reviewed}',
-          detail: 'آخر 30 يومًا',
-          icon: Icons.verified_outlined,
-          color: AppColors.info,
-        ),
-        _ProfileMetric(
-          title: 'نسبة القبول',
-          value: '${r.approvalRate.toStringAsFixed(1)}%',
-          detail: '${r.approved} معتمد من ${r.reviewed}',
-          icon: Icons.handshake_outlined,
-          color: AppColors.info,
-        ),
-        _ProfileMetric(
-          title: 'إعلانات مرفوضة',
-          value: '${r.declined}',
-          detail: 'آخر 30 يومًا',
-          icon: Icons.block_outlined,
-          color: AppColors.infoDark,
-        ),
-        _ProfileMetric(
-          title: 'متوسط وقت المراجعة',
-          value: _averageValue(r.myAverageMinutes),
-          unit: _averageUnit(r.myAverageMinutes),
-          detail: r.myAverageMinutes == null
-              ? 'بيتحسب من فتحك للإعلان لحد قرارك'
-              : 'من فتحك للإعلان لحد قرارك (${r.myMeasuredDecisions} قرار)',
-          icon: Icons.bolt,
-          color: AppColors.info,
-        ),
-        _ProfileMetric(
-          title: 'بانتظار المراجعة الآن',
-          value: '${r.pending}',
-          detail: 'إعلانات جديدة في الطابور',
-          icon: Icons.hourglass_bottom_outlined,
-          color: AppColors.infoDark,
-        ),
-      ];
-      return LayoutBuilder(
-        builder: (context, constraints) {
-          const gap = 10.0;
-          final width = (constraints.maxWidth - gap) / 2;
-          return Wrap(
-            spacing: gap,
-            runSpacing: gap,
-            children: [
-              for (final m in real)
-                SizedBox(width: width, height: 118, child: _buildMetricCard(m)),
-            ],
-          );
-        },
+  Widget _buildMetrics() {
+    if (_isWasalny) return _buildUsedMetrics();
+    if (_reportLoading && _report == null) {
+      return const Padding(
+        padding: EdgeInsets.all(24),
+        child: Center(child: CircularProgressIndicator()),
       );
     }
-    final metrics = [
+    final r = _report;
+    if (r == null) {
+      return TextButton.icon(
+        onPressed: _loadReport,
+        icon: const MotionIcon(Icons.refresh),
+        label: Text(_reportFailed
+            ? 'تعذر تحميل المؤشرات، اضغط للمحاولة'
+            : 'تحميل المؤشرات'),
+      );
+    }
+    final real = [
       _ProfileMetric(
-        title: l10n.productProfileReviewed,
-        value: '248',
-        detail: l10n.productProfileSinceLastMonth,
+        title: 'إعلانات راجعتها',
+        value: '${r.myDecided}',
+        detail: 'من ${r.reviewed} في القسم كله',
         icon: Icons.verified_outlined,
         color: AppColors.info,
       ),
       _ProfileMetric(
-        title: l10n.productProfileApprovalMetric,
-        value: '94.6%',
-        detail: l10n.productProfileApprovedOfTotal,
+        title: 'نسبة قبولك',
+        value: '${r.myApprovalRate.toStringAsFixed(1)}%',
+        detail: '${r.myApproved} معتمد من ${r.myDecided}',
         icon: Icons.handshake_outlined,
         color: AppColors.info,
       ),
       _ProfileMetric(
-        title: l10n.productProfileResponseSpeed,
-        value: '3.8',
-        unit: l10n.productReportMinuteUnit,
-        detail: l10n.productProfileFasterThanAverage,
-        icon: Icons.bolt,
+        title: 'إعلانات رفضتها',
+        value: '${r.myRejected}',
+        detail: r.mySuspended > 0 ? 'و${r.mySuspended} علّقتها' : 'آخر 30 يوم',
+        icon: Icons.block_outlined,
         color: AppColors.infoDark,
       ),
       _ProfileMetric(
-        title: l10n.productProfileQualityMetric,
-        value: '4.9',
-        detail: l10n.productProfileQualityDetail,
-        icon: Icons.star,
+        title: 'متوسط وقت مراجعتك',
+        value: _averageValue(r.myAverageMinutes),
+        unit: _averageUnit(r.myAverageMinutes),
+        detail: r.myAverageMinutes == null
+            ? 'بيتحسب من فتحك للإعلان لحد قرارك'
+            : 'من فتحك للإعلان لحد قرارك (${r.myMeasuredDecisions} قرار)',
+        icon: Icons.bolt,
+        color: AppColors.info,
+      ),
+      _ProfileMetric(
+        title: 'في طابور القسم دلوقتي',
+        value: '${r.pending}',
+        detail: 'إعلانات جديدة مستنية مراجعة',
+        icon: Icons.hourglass_bottom_outlined,
         color: AppColors.infoDark,
       ),
     ];
-
     return LayoutBuilder(
       builder: (context, constraints) {
         const gap = 10.0;
@@ -1000,15 +742,10 @@ class _ProductSupervisorProfileScreenState
         return Wrap(
           spacing: gap,
           runSpacing: gap,
-          children: metrics
-              .map(
-                (metric) => SizedBox(
-                  width: width,
-                  height: 118,
-                  child: _buildMetricCard(metric),
-                ),
-              )
-              .toList(),
+          children: [
+            for (final m in real)
+              SizedBox(width: width, height: 118, child: _buildMetricCard(m)),
+          ],
         );
       },
     );
@@ -1214,134 +951,26 @@ class _ProductSupervisorProfileScreenState
     );
   }
 
-  Widget _buildDocuments(AppLocalizations l10n) {
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: _cardDecoration(),
-      child: Column(
-        children: [
-          _documentTile(
-            l10n,
-            title: l10n.productProfileAuthorization,
-            subtitle: l10n.productProfileAuthorizationSubtitle,
-            badge: l10n.productProfileActive,
-            icon: Icons.badge_outlined,
-            onTap: () => AuthSession.isSignedIn
-                ? _showMyAccess(l10n)
-                : _showInformation(
-                    l10n.productProfileAuthorization,
-                    l10n.productProfileAuthorizationSubtitle,
-                    l10n,
-                  ),
-          ),
-          const SizedBox(height: 7),
-          _documentTile(
-            l10n,
-            title: l10n.productProfilePolicy,
-            subtitle: l10n.productProfilePolicySubtitle,
-            badge: '2025',
-            icon: Icons.menu_book_outlined,
-            onTap: () => _showInformation(
-              l10n.productProfilePolicy,
-              l10n.productProfilePolicySubtitle,
-              l10n,
-            ),
-          ),
-          const SizedBox(height: 7),
-          _documentTile(
-            l10n,
-            title: l10n.productProfileDelegation,
-            subtitle: l10n.productProfileDelegationSubtitle,
-            badge: l10n.productProfileReview,
-            icon: Icons.gavel_outlined,
-            onTap: () => _showInformation(
-              l10n.productProfileDelegation,
-              l10n.productProfileDelegationSubtitle,
-              l10n,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 
-  Widget _documentTile(
-    AppLocalizations l10n, {
-    required String title,
-    required String subtitle,
-    required String badge,
-    required IconData icon,
-    required VoidCallback onTap,
-  }) {
-    return Material(
-      color: AppColors.surfaceLight,
-      borderRadius: BorderRadius.circular(12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),
-          child: Row(
-            children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: MotionIcon(icon, color: AppColors.ink, size: 18),
-              ),
-              const SizedBox(width: 9),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AppColors.ink,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 8,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              _smallBadge(badge),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _buildWalletCard(AppLocalizations l10n) {
+  Widget _buildWalletCard() {
     return Material(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () => _openPage(
-          ServicesSupervisorWalletScreen(
-            owner: widget.auditActionKeyPrefix.startsWith('wasalny_')
-                ? SupervisorWalletOwner.wasalny
-                : SupervisorWalletOwner.product,
-          ),
-        ),
+        onTap: () async {
+          await Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => ServicesSupervisorWalletScreen(
+                owner: widget.auditActionKeyPrefix.startsWith('wasalny_')
+                    ? SupervisorWalletOwner.wasalny
+                    : SupervisorWalletOwner.product,
+              ),
+            ),
+          );
+          // بعد طلب سحب الرصيد بيتغير.
+          if (mounted) _loadWalletBalance();
+        },
         child: Container(
           padding: const EdgeInsets.all(15),
           decoration: _cardDecoration(),
@@ -1365,7 +994,7 @@ class _ProductSupervisorProfileScreenState
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      l10n.productProfileWalletBalance,
+                      'رصيد المحفظة',
                       style: TextStyle(
                         color: AppColors.textSecondary,
                         fontSize: 10,
@@ -1373,7 +1002,7 @@ class _ProductSupervisorProfileScreenState
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      _remote ? 'عرض المحفظة' : l10n.productProfileWalletAmount,
+                      _walletBalanceText,
                       style: TextStyle(
                         color: AppColors.ink,
                         fontSize: 19,
@@ -1382,7 +1011,7 @@ class _ProductSupervisorProfileScreenState
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      _remote ? '' : l10n.productProfileWalletDetail,
+                      'اضغط لفتح المحفظة والسحب',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1403,50 +1032,24 @@ class _ProductSupervisorProfileScreenState
     );
   }
 
-  Widget _buildOperationsCard(AppLocalizations l10n) {
+
+  Widget _buildLinksCard() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
       decoration: _cardDecoration(),
       child: Column(
         children: [
-          _operationToggle(
-            icon: Icons.notifications_active_outlined,
-            iconColor: AppColors.danger,
-            title: l10n.productProfileUrgentAlerts,
-            subtitle: l10n.productProfileUrgentAlertsSubtitle,
-            value: _urgentNotifications,
-            toggleKey: const ValueKey(
-              'product_profile_urgent_notifications_toggle',
-            ),
-            onChanged: _preferencesLoaded &&
-                    _preferencesLoadError == null &&
-                    !_isSavingPreference
-                ? (value) => _updateAuditedPreference(
-                      value: value,
-                      actionKey: 'profile_urgent_notifications_changed',
-                      subject: l10n.productProfileUrgentAlerts,
-                      details: value
-                          ? l10n.productAuditEnabled
-                          : l10n.productAuditDisabled,
-                      preferenceKey: 'urgentNotifications',
-                      updateValue: (enabled) => _urgentNotifications = enabled,
-                    )
-                : null,
-          ),
           _operationLink(
             icon: Icons.history,
-            title: l10n.productAuditHistoryTitle,
-            subtitle: l10n.productAuditHistorySubtitle,
+            title: 'سجل القرارات',
+            subtitle: 'كل قراراتك السابقة وأسبابها',
             onTap: () => _openPage(
               ProductSupervisorAuditScreen(
-                actionKeyPrefix: widget.auditActionKeyPrefix.isEmpty
-                    ? null
-                    : (_remote && _isWasalny ? 'used_' : widget.auditActionKeyPrefix),
+                actionKeyPrefix: _isWasalny ? 'used_' : null,
               ),
             ),
           ),
-          // مشرف المنتجات: الشكاوى والتصعيدات وبلاغات المزادات بقوا تبويب "الشكاوى"،
-          // والتقارير اتنقلت هنا مكانهم.
+          // مشرف المنتجات: التقارير هنا (مشرف وصلني بيبعت زرار تقاريره).
           if (widget.showGenericComplaintsShortcut)
             _operationLink(
               icon: Icons.bar_chart_outlined,
@@ -1462,73 +1065,22 @@ class _ProductSupervisorProfileScreenState
                 body: const ProductReportsScreen(),
               )),
             ),
+          ...widget.additionalOperations,
           _operationLink(
             icon: Icons.chat_outlined,
-            title: 'التواصل مع المشرفين والدعم',
+            title: 'المحادثات والدعم',
             subtitle: 'المشرف المالي ورئيس المشرفين وفريق الدعم التقني',
             onTap: () => _openPage(ProductSupervisorChatsScreen(
               accountId: widget.conversationsAccountId,
             )),
           ),
-          _operationLink(
-            icon: Icons.support_agent,
-            title: l10n.productSupportTitle,
-            subtitle: l10n.productSupportSubtitle,
-            onTap: () => _openPage(const ProductSupervisorSupportScreen()),
-          ),
-          ...widget.additionalOperations,
-        ],
-      ),
-    );
-  }
-
-  Widget _operationToggle({
-    required IconData icon,
-    required Color iconColor,
-    required String title,
-    required String subtitle,
-    required bool value,
-    required ValueChanged<bool>? onChanged,
-    required Key toggleKey,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        children: [
-          _operationIcon(icon, iconColor),
-          const SizedBox(width: 9),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  style: TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: AppColors.textSecondary,
-                    fontSize: 8,
-                  ),
-                ),
-              ],
+          if (_remote)
+            _operationLink(
+              icon: Icons.lock_reset,
+              title: 'تغيير كلمة المرور',
+              subtitle: _passwordChangedText ?? 'غيّر كلمة المرور بتاعتك',
+              onTap: _changePassword,
             ),
-          ),
-          const SizedBox(width: 6),
-          Switch.adaptive(
-            key: toggleKey,
-            value: value,
-            onChanged: onChanged,
-            activeTrackColor: AppColors.success,
-          ),
         ],
       ),
     );
@@ -1629,24 +1181,6 @@ class _ProductSupervisorProfileScreenState
     );
   }
 
-  Widget _smallBadge(String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 4),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(10),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: AppColors.info,
-          fontSize: 8,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-
   BoxDecoration _cardDecoration() => BoxDecoration(
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(16),
@@ -1661,85 +1195,6 @@ class _ProductSupervisorProfileScreenState
       );
 
   /// صلاحياتي الحقيقية كما حددها رئيس المشرفين (`GET my-access`).
-  Future<void> _showMyAccess(AppLocalizations l10n) async {
-    Map<String, dynamic>? data;
-    String? error;
-    try {
-      final response = await sl<ApiConsumer>(instanceName: 'berwah')
-          .get<Object>(ApiEndpoints.adMyAccess);
-      final body = response.data;
-      final raw = body is Map ? body['data'] : null;
-      if (raw is Map) data = Map<String, dynamic>.from(raw);
-    } on DioException {
-      error = 'تعذر تحميل صلاحياتك. حاول تاني.';
-    }
-    if (!mounted) return;
-    Widget line(bool allowed, String text) => Padding(
-          padding: const EdgeInsets.symmetric(vertical: 5),
-          child: Row(children: [
-            MotionIcon(allowed ? Icons.check_circle_outline : Icons.block,
-                size: 18, color: allowed ? AppColors.successDark : AppColors.dangerDark),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text('$text: ${allowed ? 'مسموح' : 'موقوف من رئيس المشرفين'}',
-                  style: TextStyle(fontSize: 13, color: AppColors.ink)),
-            ),
-          ]),
-        );
-    final scope = data == null
-        ? ''
-        : ['${data['governorate'] ?? ''}', '${data['city'] ?? ''}']
-            .where((p) => p.trim().isNotEmpty && p != 'null')
-            .join(' • ');
-    await showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(l10n.productProfileAuthorization),
-        content: error != null || data == null
-            ? Text(error ?? 'تعذر تحميل صلاحياتك.')
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  line(data['canReviewAds'] == true, 'مراجعة الإعلانات (قبول / رفض / تعديل)'),
-                  line(data['canHideAds'] == true, 'إخفاء وتعليق الإعلانات'),
-                  if (scope.isNotEmpty) ...[
-                    const SizedBox(height: 8),
-                    Text('نطاق الإشراف: $scope',
-                        style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                  ],
-                ],
-              ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: const Text('حسنًا'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _showInformation(
-    String title,
-    String message,
-    AppLocalizations l10n,
-  ) {
-    return showDialog<void>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext),
-            child: Text(l10n.productCancelAction),
-          ),
-        ],
-      ),
-    );
-  }
-
   Future<void> _confirmLogout() async {
     final l10n = AppLocalizations.of(context)!;
     final shouldLogout = await showDialog<bool>(
