@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import 'package:barwah_app/features/merchants/presentation/widgets/escalations/merchant_escalation_sheet.dart';
 
 import 'package:barwah_app/core/widgets/motion.dart';
@@ -19,6 +21,7 @@ import 'package:barwah_app/features/merchants/domain/entities/merchant_superviso
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_conversation_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_pending_operations_screen.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
+import 'package:barwah_app/features/merchants/presentation/widgets/merchant_details/merchant_registration_decision.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
@@ -26,10 +29,19 @@ class MerchantDetailsScreen extends StatefulWidget {
   final MerchantEntity merchant;
   final bool? isLocallySuspended;
 
+  /// التاجر لسه مستني مراجعة التسجيل: بيظهر شريط قبول / طلب بيانات / رفض،
+  /// والصفحة بترجع رسالة القرار للشاشة اللي فتحتها.
+  final bool pendingRegistration;
+
+  /// المطلوب من التاجر قبل كده (لو الطلب بانتظار استكمال).
+  final String? registrationNote;
+
   const MerchantDetailsScreen({
     super.key,
     required this.merchant,
     this.isLocallySuspended,
+    this.pendingRegistration = false,
+    this.registrationNote,
   });
 
   @override
@@ -46,12 +58,18 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
   Map<String, MerchantAdvertisementStatus> _advertisementStatuses = {};
   List<MerchantSupervisorAuditEvent> _merchantAuditEvents = const [];
 
+  /// فلتر منتجات التاجر في الصفحة (null = الكل).
+  MerchantAdvertisementStatus? _productFilter;
+
   /// بيانات التاجر: بتبدأ من كارت القائمة وبتتحدّث من السيرفر عند الفتح والسحب.
   late MerchantEntity _merchant = widget.merchant;
   MerchantEntity get merchant => _merchant;
 
   /// رقم التاجر على السيرفر (null = تاجر تجريبي محلي).
   int? get _serverId => int.tryParse(merchant.id);
+
+  bool get _showRegistrationDecision =>
+      widget.pendingRegistration && _serverId != null;
 
   @override
   void initState() {
@@ -229,47 +247,32 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
             ),
         ],
       ),
+      bottomNavigationBar: _showRegistrationDecision
+          ? MerchantRegistrationDecisionBar(
+              merchantId: _serverId!,
+              merchantName: merchant.getName(isArabic),
+              note: widget.registrationNote,
+            )
+          : null,
       body: BrandRefreshIndicator(
         onRefresh: _refreshAll,
         child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+        padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
         children: [
-          Align(
-            alignment: AlignmentDirectional.centerEnd,
-            child: Container(
-              margin: const EdgeInsets.only(bottom: 16),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: AppColors.cardBorder,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  MotionIcon(Icons.circle, color: AppColors.success, size: 8),
-                  const SizedBox(width: 6),
-                  Text(
-                    l10n.merchantInfoLiveMonitoring,
-                    style: TextStyle(
-                      color: AppColors.textSecondary,
-                      fontSize: 10,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
           ScrollFx(child: _buildSummaryCard(l10n, isArabic)),
-          const SizedBox(height: 18),
-          ScrollFx(child: _buildActionButtons(l10n)),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
+          // الطلبات والتعليق والمراسلة لتاجر متفعّل بس، مش لتسجيل لسه بيتراجع.
+          if (!_showRegistrationDecision) ...[
+            ScrollFx(child: _buildActionButtons(l10n)),
+            const SizedBox(height: 14),
+          ],
           ScrollFx(child: _buildSettingsCard(l10n)),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
           ScrollFx(child: _buildBusinessInfoCard(l10n, isArabic)),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
           ScrollFx(child: _buildAdvertisementsCard(l10n, isArabic)),
-          const SizedBox(height: 18),
+          const SizedBox(height: 14),
           ScrollFx(child: _buildInvestigationHistoryCard(l10n, isArabic)),
         ],
       ),
@@ -277,180 +280,333 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
     );
   }
 
+  /// لون التطبيق (بيتغير مع الثيم الفاتح والغامق) ودرجة خفيفة منه للخلفيات.
+  Color get _brand => AppColors.primaryDark;
+  Color get _brandTint => AppColors.primaryDark.withValues(alpha: 0.08);
+
   Widget _buildInvestigationHistoryCard(AppLocalizations l10n, bool isArabic) {
+    final events = _merchantAuditEvents;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: _cardDecoration(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
+          _sectionHeading(
             isArabic
                 ? 'سجل التحقيقات والإجراءات'
                 : 'Investigation & action history',
-            style: TextStyle(
-                fontWeight: FontWeight.bold, color: AppColors.ink),
+            Icons.history,
           ),
-          const SizedBox(height: 8),
-          if (_merchantAuditEvents.isEmpty)
+          const SizedBox(height: 12),
+          if (events.isEmpty)
             Text(
               isArabic
                   ? 'لا توجد إجراءات رقابية مسجلة لهذا التاجر حتى الآن.'
                   : 'No supervisory actions have been recorded for this merchant yet.',
-              style:
-                  TextStyle(color: AppColors.textSecondary, fontSize: 12),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
             )
           else
-            ..._merchantAuditEvents.map((event) => ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: MotionIcon(Icons.policy_outlined,
-                      color: AppColors.ink),
-                  title: Text(_auditActionLabel(event.action),
-                      style: const TextStyle(
-                          fontSize: 13, fontWeight: FontWeight.w600)),
-                  subtitle: Text(
-                      '${event.details}\n${MaterialLocalizations.of(context).formatMediumDate(event.occurredAt)} · ${MaterialLocalizations.of(context).formatTimeOfDay(TimeOfDay.fromDateTime(event.occurredAt))}'),
-                  isThreeLine: true,
-                )),
-          const SizedBox(height: 4),
+            for (var i = 0; i < events.length; i++)
+              _timelineItem(events[i], isLast: i == events.length - 1),
+          const SizedBox(height: 8),
           Text(
             isArabic
                 ? 'إجراءات المشرفين على التاجر ده من السيرفر.'
                 : 'Supervisor actions on this merchant, from the server.',
-            style:
-                TextStyle(color: AppColors.textSecondary, fontSize: 10),
+            style: TextStyle(color: AppColors.textMuted, fontSize: 10.5),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildSummaryCard(AppLocalizations l10n, bool isArabic) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: _cardDecoration(),
-      child: Column(
+  /// عنصر في الخط الزمني لسجل الإجراءات: نقطة ملونة حسب نوع الإجراء وخط بينها وبين اللي بعدها.
+  Widget _timelineItem(MerchantSupervisorAuditEvent event, {required bool isLast}) {
+    final dot = _auditDotColor(event.action);
+    final localizations = MaterialLocalizations.of(context);
+    final when =
+        '${localizations.formatMediumDate(event.occurredAt)} · ${localizations.formatTimeOfDay(TimeOfDay.fromDateTime(event.occurredAt))}';
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  color: AppColors.infoDark,
-                  borderRadius: BorderRadius.circular(13),
+          SizedBox(
+            width: 16,
+            child: Column(
+              children: [
+                const SizedBox(height: 4),
+                Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    color: dot,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: dot.withValues(alpha: 0.25),
+                      width: 3,
+                      strokeAlign: BorderSide.strokeAlignOutside,
+                    ),
+                  ),
                 ),
-                clipBehavior: Clip.antiAlias,
-                child: _headerLogo(),
+                if (!isLast)
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      margin: const EdgeInsets.symmetric(vertical: 4),
+                      color: AppColors.cardBorder,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: isLast ? 0 : 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    _auditActionLabel(event.action),
+                    style: TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  if (event.details.trim().isNotEmpty) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      event.details,
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 12,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 2),
+                  Text(
+                    when,
+                    style: TextStyle(color: AppColors.textMuted, fontSize: 10.5),
+                  ),
+                ],
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.end,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Color _auditDotColor(String action) {
+    final a = action.toLowerCase();
+    if (a.contains('reactivat') || a.contains('unsuspend') || a.contains('approve')) {
+      return AppColors.success;
+    }
+    if (a.contains('suspend') || a.contains('reject') || a.contains('cancel')) {
+      return AppColors.danger;
+    }
+    if (a.contains('hide') || a.contains('request') || a.contains('withdraw')) {
+      return AppColors.warning;
+    }
+    return _brand;
+  }
+
+  Widget _buildSummaryCard(AppLocalizations l10n, bool isArabic) {
+    final location = merchant.getLocation(isArabic);
+    final activeCount = (merchant.activeAdsCount ??
+            _countAds(MerchantAdvertisementStatus.approved))
+        .toString();
+    final reviewCount = (merchant.underReviewAdsCount ??
+            _countAds(MerchantAdvertisementStatus.underReview))
+        .toString();
+    return Container(
+      decoration: _cardDecoration(),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // شريط رفيع بلون التطبيق في أول الكارت.
+          Container(height: 6, color: _brand),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: _brandTint,
+                        borderRadius: BorderRadius.circular(18),
+                        border: Border.all(color: AppColors.cardBorder),
+                      ),
+                      clipBehavior: Clip.antiAlias,
+                      child: _headerLogo(),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            merchant.getName(isArabic),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AppColors.ink,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 18,
+                              height: 1.3,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            l10n.merchantInfoAccreditedCategory(
+                              merchant.getCategory(isArabic),
+                            ),
+                            maxLines: 2,
+                            style: TextStyle(
+                              color: AppColors.textSecondary,
+                              fontSize: 12,
+                            ),
+                          ),
+                          if (location.isNotEmpty) ...[
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                MotionIcon(
+                                  Icons.location_on_outlined,
+                                  size: 14,
+                                  color: AppColors.textSecondary,
+                                ),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    location,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: AppColors.textSecondary,
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
                   children: [
                     _badge(
                       _statusLabel(l10n),
                       _isSuspended
                           ? AppColors.dangerLight
-                          : AppColors.successBorder,
-                      _isSuspended ? AppColors.danger : AppColors.success,
+                          : AppColors.successLight,
+                      _isSuspended ? AppColors.dangerDark : AppColors.successDark,
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      merchant.getName(isArabic),
-                      textAlign: TextAlign.end,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: AppColors.ink,
-                        fontWeight: FontWeight.bold,
-                        fontSize: 17,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      l10n.merchantInfoAccreditedCategory(
-                        merchant.getCategory(isArabic),
-                      ),
-                      textAlign: TextAlign.end,
-                      maxLines: 2,
-                      style: TextStyle(
-                        color: AppColors.textSecondary,
-                        fontSize: 10,
-                      ),
-                    ),
-                    if (merchant.getLocation(isArabic).isNotEmpty) ...[
-                      const SizedBox(height: 4),
-                      Text(
-                        merchant.getLocation(isArabic),
-                        textAlign: TextAlign.end,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ],
-                    const SizedBox(height: 6),
                     _merchantTierBadge(l10n, merchant.isFeatured),
+                    _livePill(l10n),
                   ],
                 ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              _statItem(
-                icon: Icons.inventory_2_outlined,
-                value: merchant.adsCount.toString(),
-                label: l10n.merchantInfoTotalAds,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
+                const SizedBox(height: 14),
+                Row(
                   children: [
-                    _badge(
-                      l10n.merchantInfoActiveAds(
-                        (merchant.activeAdsCount ??
-                                _countAds(MerchantAdvertisementStatus.approved))
-                            .toString(),
-                      ),
-                      AppColors.successBorder,
-                      AppColors.success,
+                    _statTile(
+                      merchant.adsCount.toString(),
+                      l10n.merchantInfoTotalAds,
+                      _brandTint,
+                      _brand,
                     ),
-                    const SizedBox(height: 5),
-                    _badge(
-                      l10n.merchantInfoAdsUnderReview(
-                        (merchant.underReviewAdsCount ??
-                                _countAds(
-                                  MerchantAdvertisementStatus.underReview,
-                                ))
-                            .toString(),
-                      ),
-                      AppColors.warningBorder,
+                    const SizedBox(width: 8),
+                    _statTile(
+                      activeCount,
+                      l10n.merchantInfoStatusActive,
+                      AppColors.successLight,
+                      AppColors.successDark,
+                    ),
+                    const SizedBox(width: 8),
+                    _statTile(
+                      reviewCount,
+                      l10n.merchantInfoStatusUnderAudit,
+                      AppColors.warningLight,
                       AppColors.warningDark,
                     ),
                   ],
                 ),
-              ),
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: AppColors.infoLight,
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: MotionIcon(
-                  Icons.query_stats,
-                  color: AppColors.info,
-                  size: 18,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _livePill(AppLocalizations l10n) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: _brandTint,
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          MotionIcon(Icons.circle, color: AppColors.success, size: 8),
+          const SizedBox(width: 6),
+          Text(
+            l10n.merchantInfoLiveMonitoring,
+            style: TextStyle(
+              color: _brand,
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _statTile(String value, String label, Color background, Color foreground) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            CountText(
+              value,
+              style: TextStyle(
+                color: foreground,
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -465,9 +621,9 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
     return Image.network(
       url,
       fit: BoxFit.cover,
-      width: 38,
-      height: 38,
-      cacheWidth: (38 * MediaQuery.devicePixelRatioOf(context)).round(),
+      width: 52,
+      height: 52,
+      cacheWidth: (52 * MediaQuery.devicePixelRatioOf(context)).round(),
       errorBuilder: (context, error, stack) => icon,
     );
   }
@@ -477,15 +633,15 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
     final icon = MotionIcon(
       merchant.logoIcon ?? merchant.categoryIcon,
       size: 34,
-      color: Colors.white,
+      color: _brand,
     );
     final url = merchant.logoUrl;
     if (url == null || url.isEmpty) return icon;
     return Image.network(
       url,
       fit: BoxFit.cover,
-      width: 64,
-      height: 64,
+      width: 72,
+      height: 72,
       errorBuilder: (context, error, stack) => Center(child: icon),
     );
   }
@@ -498,8 +654,8 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
               ? _actionButton(
                   'طلبات التاجر',
                   Icons.receipt_long_outlined,
-                  AppColors.dangerBorder,
-                  AppColors.dangerDark,
+                  AppColors.surface,
+                  AppColors.ink,
                   () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) => MerchantOrdersScreen(
@@ -508,18 +664,20 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
                       ),
                     ),
                   ),
+                  border: AppColors.cardBorder,
                 )
               : _actionButton(
                   l10n.merchantInfoPendingOperations,
                   Icons.pause,
-                  AppColors.dangerBorder,
-                  AppColors.dangerDark,
+                  AppColors.surface,
+                  AppColors.ink,
                   () => Navigator.of(context).push(
                     MaterialPageRoute<void>(
                       builder: (_) =>
                           MerchantPendingOperationsScreen(merchant: merchant),
                     ),
                   ),
+                  border: AppColors.cardBorder,
                 ),
         ),
         const SizedBox(width: 8),
@@ -531,9 +689,10 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
             _isSuspended
                 ? Icons.play_circle_outline
                 : Icons.warning_amber_rounded,
-            _isSuspended ? AppColors.successDark : AppColors.warning,
-            _isSuspended ? Colors.white : AppColors.primaryDark,
+            _isSuspended ? AppColors.successDark : AppColors.warningLight,
+            _isSuspended ? Colors.white : AppColors.warningDark,
             _isSuspended ? _liftMerchantSuspension : _showSuspensionSheet,
+            border: _isSuspended ? null : AppColors.warningBorder,
           ),
         ),
         const SizedBox(width: 8),
@@ -541,7 +700,7 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
           child: _actionButton(
             l10n.merchantInfoMessageMerchant,
             Icons.chat_bubble_outline,
-            AppColors.primaryDark,
+            _brand,
             Colors.white,
             () => Navigator.of(context).push(
               MaterialPageRoute<void>(
@@ -654,38 +813,40 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
     }
   }
 
+  /// زرار إجراء سريع: أيقونة فوق النص، وإطار اختياري للأزرار الفاتحة.
   Widget _actionButton(
     String title,
     IconData icon,
     Color background,
     Color foreground,
-    VoidCallback onPressed,
-  ) {
+    VoidCallback onPressed, {
+    Color? border,
+  }) {
     return SizedBox(
-      height: 52,
+      height: 78,
       child: FilledButton(
         onPressed: onPressed,
         style: FilledButton.styleFrom(
           backgroundColor: background,
           foregroundColor: foreground,
-          padding: const EdgeInsets.symmetric(horizontal: 7),
+          elevation: 0,
+          padding: const EdgeInsets.symmetric(horizontal: 6),
+          side: border == null ? null : BorderSide(color: border),
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(13),
+            borderRadius: BorderRadius.circular(16),
           ),
         ),
-        child: Row(
+        child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            MotionIcon(icon, size: 16),
-            const SizedBox(width: 4),
-            Flexible(
-              child: Text(
-                title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.center,
-                style: const TextStyle(fontSize: 10),
-              ),
+            MotionIcon(icon, size: 22),
+            const SizedBox(height: 6),
+            Text(
+              title,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
             ),
           ],
         ),
@@ -695,17 +856,20 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
 
   static String _num(double v) => v.truncateToDouble() == v ? v.toStringAsFixed(0) : v.toStringAsFixed(1);
 
-  /// العمولة الحالية بالكلام: نسبة / مبلغ ثابت / النسبة العامة.
-  String get _commissionLabel => switch (_commissionType) {
-        'fixed' => 'مبلغ ثابت ${_num(_commissionPercent)} ج.م على كل طلب',
-        'percent' => 'نسبة ${_num(_commissionPercent)}% من كل طلب',
-        _ => 'النسبة العامة للمنصة ${_num(merchant.defaultCommissionPercent ?? _commissionPercent)}%',
+  /// العمولة الحالية: القيمة بخط كبير ووصف نوعها (نسبة خاصة / مبلغ ثابت / النسبة العامة).
+  (String, String) get _commissionDisplay => switch (_commissionType) {
+        'fixed' => ('${_num(_commissionPercent)} ج.م', 'مبلغ ثابت على كل طلب'),
+        'percent' => ('${_num(_commissionPercent)}%', 'نسبة خاصة بالتاجر من كل طلب'),
+        _ => (
+            '${_num(merchant.defaultCommissionPercent ?? _commissionPercent)}%',
+            'النسبة العامة للمنصة',
+          ),
       };
 
   /// العمولة بيحددها رئيس المشرفين بس (عامة + خاصة لكل تاجر)، هنا للعرض.
   Widget _buildSettingsCard(AppLocalizations l10n) {
-    final label = merchant.commissionLabel ??
-        (_commissionType == 'default' ? 'العمولة العامة: $_commissionLabel' : _commissionLabel);
+    final (value, caption) = _commissionDisplay;
+    final serverLabel = merchant.commissionLabel;
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: _cardDecoration(),
@@ -713,35 +877,65 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _sectionHeading('عمولة المنصة على التاجر', Icons.payments_outlined),
-          const SizedBox(height: 10),
+          const SizedBox(height: 12),
           Container(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
             decoration: BoxDecoration(
-              color: AppColors.surfaceLight,
-              borderRadius: BorderRadius.circular(12),
+              color: _brandTint,
+              borderRadius: BorderRadius.circular(14),
             ),
             child: Row(
               children: [
-                MotionIcon(Icons.check_circle_outline, color: AppColors.info, size: 18),
-                const SizedBox(width: 8),
+                Text(
+                  value,
+                  style: TextStyle(
+                    color: _brand,
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(width: 14),
                 Expanded(
-                  child: Text(
-                    label,
-                    style: TextStyle(color: AppColors.ink, fontSize: 12, fontWeight: FontWeight.w700),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        caption,
+                        style: TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (serverLabel != null && serverLabel.trim().isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          serverLabel,
+                          style: TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ],
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              MotionIcon(Icons.lock_outline, color: AppColors.textSecondary, size: 14),
+              Padding(
+                padding: const EdgeInsets.only(top: 2),
+                child: MotionIcon(Icons.lock_outline, color: AppColors.textSecondary, size: 14),
+              ),
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
                   'العمولة بتتخصم من كل طلب قبل ما الفلوس تنزل محفظة التاجر، ورئيس المشرفين هو اللي بيحددها.',
-                  style: TextStyle(color: AppColors.textSecondary, fontSize: 10.5, height: 1.5),
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 11, height: 1.6),
                 ),
               ),
             ],
@@ -752,18 +946,25 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
   }
 
   Widget _buildBusinessInfoCard(AppLocalizations l10n, bool isArabic) {
+    final phone = (merchant.contactPhone ?? '').trim();
+    final email = (merchant.contactEmail ?? '').trim();
+    final hasPhone = phone.isNotEmpty;
+    final hasEmail = email.isNotEmpty;
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       decoration: _cardDecoration(),
       child: Column(
         children: [
           _sectionHeading(
             l10n.merchantInfoVerification,
-            Icons.badge_outlined,
+            Icons.verified_user_outlined,
+            badge: merchant.status == MerchantStatus.activeVerified
+                ? l10n.merchantInfoVerifiedBadge
+                : null,
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 6),
           _infoRow(
-            Icons.lock_outline,
+            Icons.person_outline,
             l10n.merchantInfoOwner,
             (isArabic ? merchant.ownerName : merchant.ownerNameEn) ??
                 l10n.merchantInfoNotProvided,
@@ -771,30 +972,90 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
           _infoRow(
             Icons.phone_outlined,
             l10n.merchantInfoPhone,
-            merchant.contactPhone ?? l10n.merchantInfoNotProvided,
+            hasPhone ? phone : l10n.merchantInfoNotProvided,
+            actionIcon: hasPhone ? Icons.call_outlined : null,
+            actionTooltip: isArabic ? 'اتصال' : 'Call',
+            onAction: hasPhone ? () => _callMerchant(phone) : null,
           ),
           _infoRow(
             Icons.email_outlined,
             l10n.merchantInfoEmail,
-            merchant.contactEmail ?? l10n.merchantInfoNotProvided,
+            hasEmail ? email : l10n.merchantInfoNotProvided,
+            actionIcon: hasEmail ? Icons.copy_rounded : null,
+            actionTooltip: isArabic ? 'نسخ' : 'Copy',
+            onAction: hasEmail ? () => _copyText(email, isArabic) : null,
           ),
           _infoRow(
             Icons.calendar_today_outlined,
             l10n.merchantInfoJoinedDate,
             (isArabic ? merchant.joinedDate : merchant.joinedDateEn) ??
                 l10n.merchantInfoNotProvided,
+            isLast: true,
           ),
         ],
       ),
     );
   }
 
+  Future<void> _callMerchant(String phone) async {
+    final uri = Uri(scheme: 'tel', path: phone);
+    try {
+      final launched = await launchUrl(uri);
+      if (!launched && mounted) {
+        _showMessage(AppLocalizations.of(context)!.merchantInfoActionUnavailable);
+      }
+    } on Object catch (error) {
+      if (mounted) _showMessage(error.toString());
+    }
+  }
+
+  Future<void> _copyText(String text, bool isArabic) async {
+    await Clipboard.setData(ClipboardData(text: text));
+    if (!mounted) return;
+    AppSnackBar.showSuccess(context, isArabic ? 'تم النسخ' : 'Copied');
+  }
+
+  /// فلتر منتجات التاجر في الصفحة (null = الكل).
+  bool _matchesProductFilter(MerchantAdvertisement ad) {
+    final filter = _productFilter;
+    if (filter == null) return true;
+    final status = _advertisementStatus(ad);
+    if (filter == MerchantAdvertisementStatus.underReview) {
+      return status == MerchantAdvertisementStatus.underReview ||
+          status == MerchantAdvertisementStatus.awaitingFinance ||
+          status == MerchantAdvertisementStatus.awaitingManagement;
+    }
+    return status == filter;
+  }
+
+  Widget _productFilterChip(String label, MerchantAdvertisementStatus? value) {
+    final selected = _productFilter == value;
+    return ChoiceChip(
+      label: Text(label),
+      selected: selected,
+      showCheckmark: false,
+      onSelected: (_) => setState(() => _productFilter = value),
+      selectedColor: _brand,
+      backgroundColor: AppColors.surface,
+      side: BorderSide(color: selected ? _brand : AppColors.cardBorder),
+      shape: const StadiumBorder(),
+      visualDensity: VisualDensity.compact,
+      labelStyle: TextStyle(
+        color: selected ? Colors.white : AppColors.textPrimary,
+        fontSize: 11.5,
+        fontWeight: FontWeight.w600,
+      ),
+    );
+  }
+
   Widget _buildAdvertisementsCard(AppLocalizations l10n, bool isArabic) {
     final ads = merchant.recentAdvertisements;
+    final visible = ads.where(_matchesProductFilter).toList();
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: _cardDecoration(),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           _sectionHeading(
             isArabic ? 'منتجات التاجر' : 'Merchant products',
@@ -802,78 +1063,111 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
             trailing: l10n.merchantInfoShowAll(merchant.adsCount.toString()),
             onTrailingTap: () => _openProducts(l10n, isArabic),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 10),
           if (ads.isEmpty)
             Padding(
               padding: const EdgeInsets.all(16),
-              child: Text(l10n.merchantInfoNoAds),
+              child: Text(l10n.merchantInfoNoAds, textAlign: TextAlign.center),
             )
-          else
-            ...ads.map(
-              (ad) => GestureDetector(
-                onTap: () => _openProduct(ad),
-                child: Container(
-                margin: const EdgeInsets.only(bottom: 8),
-                padding: const EdgeInsets.all(10),
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceLight,
-                  borderRadius: BorderRadius.circular(11),
+          else ...[
+            Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                _productFilterChip(isArabic ? 'الكل' : 'All', null),
+                _productFilterChip(
+                  l10n.merchantInfoAdApproved,
+                  MerchantAdvertisementStatus.approved,
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: AppColors.cardBorder,
-                        borderRadius: BorderRadius.circular(9),
-                      ),
-                      clipBehavior: Clip.antiAlias,
-                      child: _productThumb(ad),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            ad.getTitle(isArabic),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.end,
-                            style: TextStyle(
-                              color: AppColors.ink,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                          Text(
-                            '${ad.reference} • ${ad.price} ${l10n.finRequestCurrency}',
-                            textAlign: TextAlign.end,
-                            style: TextStyle(
-                              color: AppColors.textSecondary,
-                              fontSize: 9,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    _badge(
-                      _advertisementStatusLabel(l10n, _advertisementStatus(ad)),
-                      _advertisementStatusBackground(
-                        _advertisementStatus(ad),
-                      ),
-                      _advertisementStatusForeground(
-                        _advertisementStatus(ad),
-                      ),
-                    ),
-                  ],
+                _productFilterChip(
+                  l10n.merchantInfoAdUnderReview,
+                  MerchantAdvertisementStatus.underReview,
                 ),
-              ),
-              ),
+                _productFilterChip(
+                  l10n.merchantInfoAdRejected,
+                  MerchantAdvertisementStatus.rejected,
+                ),
+              ],
             ),
+            const SizedBox(height: 10),
+            if (visible.isEmpty)
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: Text(
+                  isArabic ? 'مفيش منتجات بالحالة دي' : 'No products with this status',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                ),
+              ),
+            ...visible.map((ad) => _productRow(l10n, ad, isArabic)),
+          ],
         ],
+      ),
+    );
+  }
+
+  Widget _productRow(AppLocalizations l10n, MerchantAdvertisement ad, bool isArabic) {
+    final status = _advertisementStatus(ad);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: AppColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(14),
+        child: InkWell(
+          onTap: () => _openProduct(ad),
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              children: [
+                Container(
+                  width: 52,
+                  height: 52,
+                  decoration: BoxDecoration(
+                    color: AppColors.surfaceHighlight,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: _productThumb(ad),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        ad.getTitle(isArabic),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.ink,
+                          fontSize: 13,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        '${ad.reference} • ${ad.price} ${l10n.finRequestCurrency}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                _badge(
+                  _advertisementStatusLabel(l10n, status),
+                  _advertisementStatusBackground(status),
+                  _advertisementStatusForeground(status),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -903,32 +1197,53 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
     IconData icon, {
     String? trailing,
     VoidCallback? onTrailingTap,
+    String? badge,
   }) {
     return Row(
       children: [
-        MotionIcon(icon, color: AppColors.ink, size: 18),
-        const SizedBox(width: 7),
+        MotionIcon(icon, color: _brand, size: 18),
+        const SizedBox(width: 8),
         Expanded(
           child: Text(
             title,
-            textAlign: TextAlign.end,
             style: TextStyle(
               color: AppColors.ink,
               fontWeight: FontWeight.bold,
-              fontSize: 14,
+              fontSize: 14.5,
             ),
           ),
         ),
+        if (badge != null) ...[
+          const SizedBox(width: 8),
+          _badge(badge, AppColors.successLight, AppColors.successDark),
+        ],
         if (trailing != null) ...[
           const SizedBox(width: 8),
           Flexible(
-            child: InkWell(
-              onTap: onTrailingTap,
-              borderRadius: BorderRadius.circular(18),
-              child: _badge(
-                trailing,
-                AppColors.infoLight,
-                AppColors.info,
+            child: TextButton(
+              onPressed: onTrailingTap,
+              style: TextButton.styleFrom(
+                foregroundColor: _brand,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                minimumSize: const Size(44, 40),
+                textStyle: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Flexible(
+                    child: Text(
+                      trailing,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                  const SizedBox(width: 2),
+                  const MotionIcon(Icons.chevron_right, size: 16),
+                ],
               ),
             ),
           ),
@@ -937,32 +1252,44 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
     );
   }
 
-  Widget _infoRow(IconData icon, String title, String value) {
+  /// سطر بيانات: أيقونة ملونة، العنوان والقيمة، وزرار اختياري (اتصال / نسخ).
+  Widget _infoRow(
+    IconData icon,
+    String title,
+    String value, {
+    bool isLast = false,
+    IconData? actionIcon,
+    String? actionTooltip,
+    VoidCallback? onAction,
+  }) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        color: AppColors.surfaceLight,
-        borderRadius: BorderRadius.circular(12),
+        border: isLast
+            ? null
+            : Border(bottom: BorderSide(color: AppColors.borderLight)),
       ),
       child: Row(
         children: [
-          CircleAvatar(
-            radius: 16,
-            backgroundColor: AppColors.surfaceHighlight,
-            child: MotionIcon(icon, size: 16, color: AppColors.textSecondary),
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: _brandTint,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: MotionIcon(icon, size: 18, color: _brand),
           ),
-          const SizedBox(width: 6),
+          const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
                   title,
-                  textAlign: TextAlign.start,
                   style: TextStyle(
                     color: AppColors.textSecondary,
-                    fontSize: 9,
+                    fontSize: 11,
                   ),
                 ),
                 const SizedBox(height: 2),
@@ -973,52 +1300,28 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
                     color: AppColors.textPrimary,
-                    fontSize: 13,
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _statItem({
-    required IconData icon,
-    required String value,
-    required String label,
-  }) {
-    return Expanded(
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 34,
-            decoration: BoxDecoration(
-              color: AppColors.infoLight,
-              borderRadius: BorderRadius.circular(9),
-            ),
-            child: MotionIcon(icon, color: AppColors.info, size: 18),
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                CountText(value,
-                    style: const TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.bold)),
-                Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                      color: AppColors.textSecondary, fontSize: 8),
+          if (actionIcon != null && onAction != null) ...[
+            const SizedBox(width: 8),
+            IconButton(
+              onPressed: onAction,
+              tooltip: actionTooltip,
+              icon: MotionIcon(actionIcon, size: 18, color: _brand),
+              style: IconButton.styleFrom(
+                minimumSize: const Size(44, 44),
+                side: BorderSide(color: AppColors.cardBorder),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -1036,10 +1339,10 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
 
   Widget _badge(String text, Color background, Color foreground) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(9),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Text(
         text,
@@ -1048,7 +1351,7 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
         textAlign: TextAlign.center,
         style: TextStyle(
           color: foreground,
-          fontSize: 9,
+          fontSize: 10.5,
           fontWeight: FontWeight.w600,
         ),
       ),
@@ -1057,7 +1360,7 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
 
   BoxDecoration _cardDecoration() => BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(20),
         border: Border.all(color: AppColors.cardBorder),
       );
 

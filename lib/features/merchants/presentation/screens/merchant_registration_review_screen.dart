@@ -8,6 +8,7 @@ import 'package:barwah_app/features/merchants/data/datasources/merchant_supervis
 import 'package:barwah_app/features/merchants/data/datasources/merchants_api.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchants_api_data_source.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_details_screen.dart';
+import 'package:barwah_app/features/merchants/presentation/widgets/merchant_details/merchant_registration_decision.dart';
 
 /// Reviews new merchant registrations: approve / request more data / reject
 /// with a reason.
@@ -98,74 +99,6 @@ class _MerchantRegistrationReviewScreenState
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(text)));
 
-  Future<bool> _confirmApprove(String name) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('قبول التاجر'),
-        content: Text('«$name» هيتفعّل ويقدر يبدأ يضيف منتجات ويستقبل طلبات. متأكد؟'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('إلغاء')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.successDark),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('قبول'),
-          ),
-        ],
-      ),
-    );
-    return ok == true;
-  }
-
-  Future<String?> _askReason(String title, List<String> presets) async {
-    final controller = TextEditingController();
-    final result = await showDialog<String>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setLocal) => AlertDialog(
-          title: Text(title),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('الكلام ده هيوصل للتاجر.',
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-                const SizedBox(height: 8),
-                Wrap(spacing: 6, runSpacing: 6, children: [
-                  for (final p in presets)
-                    ActionChip(
-                      label: Text(p, style: const TextStyle(fontSize: 11)),
-                      onPressed: () => setLocal(() => controller.text = p),
-                    ),
-                ]),
-                const SizedBox(height: 8),
-                TextField(
-                  controller: controller,
-                  minLines: 2,
-                  maxLines: 4,
-                  onChanged: (_) => setLocal(() {}),
-                  decoration: const InputDecoration(hintText: 'اكتب السبب / الملاحظة'),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('إلغاء')),
-            FilledButton(
-              onPressed: controller.text.trim().isEmpty
-                  ? null
-                  : () => Navigator.pop(ctx, controller.text.trim()),
-              child: const Text('تأكيد'),
-            ),
-          ],
-        ),
-      ),
-    );
-    controller.dispose();
-    return result;
-  }
-
   Future<void> _run(int id, Future<void> Function() action, String done) async {
     setState(() => _busy.add(id));
     try {
@@ -182,10 +115,20 @@ class _MerchantRegistrationReviewScreenState
     }
   }
 
-  void _openDetails(Map<String, dynamic> m) {
-    Navigator.of(context).push(MaterialPageRoute<void>(
-      builder: (_) => MerchantDetailsScreen(merchant: MerchantsApiDataSource.fromServerJson(m)),
+  /// صفحة التاجر؛ لو لسه مستني مراجعة بيظهر فيها شريط القبول / طلب بيانات / الرفض.
+  Future<void> _openDetails(Map<String, dynamic> m) async {
+    final status = '${m['status'] ?? ''}';
+    final pending = status == 'pending' || status == 'info';
+    final done = await Navigator.of(context).push<String>(MaterialPageRoute<String>(
+      builder: (_) => MerchantDetailsScreen(
+        merchant: MerchantsApiDataSource.fromServerJson(m),
+        pendingRegistration: pending,
+        registrationNote: status == 'info' ? _t(m['reviewNote']) : null,
+      ),
     ));
+    if (done == null || !mounted) return;
+    _toast(done);
+    await _load(quiet: true);
   }
 
   @override
@@ -424,7 +367,7 @@ class _MerchantRegistrationReviewScreenState
                       child: FilledButton(
                         style: FilledButton.styleFrom(backgroundColor: AppColors.successDark),
                         onPressed: () async {
-                          if (!await _confirmApprove(name)) return;
+                          if (!await MerchantRegistrationDialogs.confirmApprove(context, name)) return;
                           await _run(id, () => MerchantsApi.approve(id), 'تم قبول التاجر');
                         },
                         child: const Text('قبول'),
@@ -434,12 +377,11 @@ class _MerchantRegistrationReviewScreenState
                     Expanded(
                       child: OutlinedButton(
                         onPressed: () async {
-                          final r = await _askReason('المطلوب من التاجر', const [
-                            'صورة السجل التجاري مش واضحة',
-                            'العنوان ناقص',
-                            'صورة المحل مش واضحة',
-                            'رقم الموبايل غير صحيح',
-                          ]);
+                          final r = await MerchantRegistrationDialogs.askReason(
+                            context,
+                            'المطلوب من التاجر',
+                            MerchantRegistrationDialogs.requestInfoPresets,
+                          );
                           if (r == null) return;
                           await _run(id, () => MerchantsApi.requestInfo(id, r), 'تم طلب استكمال البيانات');
                         },
@@ -454,11 +396,11 @@ class _MerchantRegistrationReviewScreenState
                           side: BorderSide(color: AppColors.dangerDark),
                         ),
                         onPressed: () async {
-                          final r = await _askReason('سبب الرفض', const [
-                            'بيانات غير صحيحة',
-                            'نشاط مخالف لسياسة المنصة',
-                            'المحل مكرر على المنصة',
-                          ]);
+                          final r = await MerchantRegistrationDialogs.askReason(
+                            context,
+                            'سبب الرفض',
+                            MerchantRegistrationDialogs.rejectPresets,
+                          );
                           if (r == null) return;
                           await _run(id, () => MerchantsApi.reject(id, r), 'تم رفض التسجيل');
                         },

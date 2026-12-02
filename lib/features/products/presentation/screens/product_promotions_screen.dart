@@ -1170,6 +1170,34 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
                     ],
                   ),
                 ),
+                // الإعلان لسه في المراجعة: السيرفر بينشره مع قبول الترويج.
+                if (allowApproval && request.adPendingReview) ...[
+                  const SizedBox(height: 10),
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: AppColors.infoLight,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      children: [
+                        MotionIcon(Icons.publish_outlined, color: AppColors.infoDark),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            isArabic
+                                ? 'الإعلان لسه في المراجعة: قبول الترويج هيعتمد الإعلان وينشره كمان.'
+                                : 'The ad is still under review: approving the promotion also approves and publishes it.',
+                            style: TextStyle(
+                              color: AppColors.infoDark,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
                 const SizedBox(height: 20),
                 if (allowApproval) ...[
                   FilledButton(

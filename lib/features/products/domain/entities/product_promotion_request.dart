@@ -54,6 +54,9 @@ class ProductPromotionRequest {
   /// hasn't started yet).
   final bool adWaiting;
 
+  /// الإعلان نفسه لسه مستني المراجعة: قبول الترويج بينشره كمان.
+  final bool adPendingReview;
+
   /// The latest duration/price offer on this request, if any.
   final ProductPromotionOffer? offer;
 
@@ -103,6 +106,7 @@ class ProductPromotionRequest {
     this.decisionNote,
     this.paymentNote,
     this.adWaiting = false,
+    this.adPendingReview = false,
     this.offer,
     this.exactAmount,
     this.paymentMethod,
@@ -137,6 +141,7 @@ class ProductPromotionRequest {
       decisionNote: decisionNote ?? this.decisionNote,
       paymentNote: paymentNote,
       adWaiting: adWaiting,
+      adPendingReview: adPendingReview,
       offer: offer,
       exactAmount: exactAmount,
       paymentMethod: paymentMethod,

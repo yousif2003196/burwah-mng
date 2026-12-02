@@ -218,6 +218,7 @@ class ProductPromotionApiDataSource {
       paymentConfirmedByFinance: true,
       status: _statusFrom(json),
       adWaiting: json['adWaiting'] == true,
+      adPendingReview: json['adPendingReview'] == true,
       governorate: () {
         final g = '${json['governorate'] ?? ''}'.trim();
         return g.isEmpty || g == 'null' ? null : g;
