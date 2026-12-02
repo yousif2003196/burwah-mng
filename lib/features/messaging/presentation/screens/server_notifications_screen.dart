@@ -23,6 +23,7 @@ import 'package:barwah_app/features/products/presentation/screens/ad_quick_revie
 import 'package:barwah_app/features/products/presentation/screens/auction_mismatch_reports_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/product_supervisor_complaints_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_complaints_screen.dart';
+import 'package:barwah_app/features/services_supervisor/presentation/screens/provider_withdrawals_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_requests_review_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_escalations_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/provider_applications_screen.dart';
@@ -269,6 +270,8 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     switch (n.type) {
       case 'vip_ad_deletion':
         return const VipAdDeletionRequestsScreen();
+      case 'provider_withdrawal':
+        return const ProviderWithdrawalsScreen();
       case 'provider_application':
         return const ProviderApplicationsScreen();
       case 'service_review':
