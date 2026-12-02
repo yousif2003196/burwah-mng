@@ -18,6 +18,7 @@ import 'package:barwah_app/features/merchants/presentation/screens/merchant_comp
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_server_escalations_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_registration_review_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_withdrawals_review_screen.dart';
+import 'package:barwah_app/features/products/presentation/screens/vip_ad_deletion_requests_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/ad_quick_review_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/auction_mismatch_reports_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/product_supervisor_complaints_screen.dart';
@@ -222,6 +223,8 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
           child: WasalnyComplaintsScreen(embedded: true, initialFilter: filter),
         );
     switch (n.type) {
+      case 'vip_ad_deletion':
+        return const VipAdDeletionRequestsScreen();
       case 'escalation_decision':
         return complaints('mine');
       case 'support_ticket':
@@ -264,6 +267,8 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
       return id == null ? const AdsManagementScreen() : MerchantProductDetailsScreen(id: id);
     }
     switch (n.type) {
+      case 'vip_ad_deletion':
+        return const VipAdDeletionRequestsScreen();
       case 'provider_application':
         return const ProviderApplicationsScreen();
       case 'service_review':

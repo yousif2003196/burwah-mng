@@ -7,6 +7,7 @@ import 'package:barwah_app/core/auth/review_timer.dart';
 import 'package:flutter/material.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/features/products/presentation/screens/promoted_ad_review_screen.dart';
+import 'package:barwah_app/features/products/presentation/screens/vip_ad_deletion_requests_screen.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_promoted_ad_review_screen.dart';
 import 'package:intl/intl.dart';
 
@@ -271,6 +272,8 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
                 ScrollFx(child: _buildIntro(l10n)),
+                const SizedBox(height: 12),
+                const VipAdDeletionEntry(),
                 const SizedBox(height: 12),
                 ScrollFx(child: Row(
                   children: [

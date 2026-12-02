@@ -78,6 +78,11 @@ class ApiEndpoints {
   static const merchantSupervisorMe = '$_supervisorMerchant/me';
   static String merchantChat(int id) => '$_supervisorMerchant/merchants/$id/chat';
 
+  /// Delete requests of VIP ads, decided by the products / used-goods supervisor.
+  static const vipAdDeletions = 'api/AdDeletionRequests';
+  static String vipAdDeletionApprove(int id) => 'api/AdDeletionRequests/$id/approve';
+  static String vipAdDeletionReject(int id) => 'api/AdDeletionRequests/$id/reject';
+
   static const _supervisorForSr = 'api/SupervisorForSR';
 
   static const serviceStats = '$_supervisorForSr/stats';
