@@ -64,6 +64,7 @@ class ApiEndpoints {
   static String merchantReactivate(int id) => '$_supervisorMerchant/merchants/$id/reactivate';
   static String merchantCommission(int id) => '$_supervisorMerchant/merchants/$id/commission';
   static String merchantOrders(int id) => '$_supervisorMerchant/merchants/$id/orders';
+  static String merchantOrderCancel(int orderId) => '$_supervisorMerchant/orders/$orderId/cancel';
   static String merchantProductHide(int id) => '$_supervisorMerchant/products/$id/hide';
   static String merchantProductShow(int id) => '$_supervisorMerchant/products/$id/show';
   // products?status=pending|approved|rejected|suspended|all

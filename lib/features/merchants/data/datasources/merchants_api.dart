@@ -106,6 +106,20 @@ class MerchantsApi {
     return data is List ? [for (final e in data) if (e is Map) Map<String, dynamic>.from(e)] : const [];
   }
 
+  /// The merchant's orders plus how many he cancelled after accepting, and
+  /// the latest cancellations (store's and supervisors') with their reasons.
+  static Future<Map<String, dynamic>> ordersPage(int id) async {
+    final r = await _api.get<Object>(ApiEndpoints.merchantOrders(id));
+    return Map<String, dynamic>.from(_map(r.data));
+  }
+
+  /// Cancels a running order at any stage before delivery. Returns the
+  /// server's answer (message, walletRefund, cardRefundManual).
+  static Future<Map<String, dynamic>> cancelOrder(int orderId, String reason) async {
+    final r = await _api.post<Object>(ApiEndpoints.merchantOrderCancel(orderId), data: {'reason': reason});
+    return Map<String, dynamic>.from(_map(r.data));
+  }
+
   /// [status]: 0 = under review, 1 = done, 2 = rejected, null = all.
   static Future<List<Map<String, dynamic>>> withdrawals({int? status = 0}) async {
     final r = await _api.get<Object>(

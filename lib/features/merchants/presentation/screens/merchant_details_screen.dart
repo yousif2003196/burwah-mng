@@ -103,6 +103,9 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
   /// أسماء الإجراءات اللي السيرفر بيرجعها في سجل الأحداث.
   static String _auditActionLabel(String action) {
     final a = action.toLowerCase();
+    if (a.contains('order_cancelled')) {
+      return a.contains('merchant') ? 'التاجر ألغى طلب بعد قبوله' : 'المشرف ألغى طلب';
+    }
     if (a.contains('reactivat') || a.contains('unsuspend')) return 'رفع الإيقاف';
     if (a.contains('suspend')) return 'إيقاف المتجر';
     if (a.contains('request') && a.contains('info')) return 'طلب استكمال بيانات';
