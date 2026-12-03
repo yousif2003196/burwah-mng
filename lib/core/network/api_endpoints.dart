@@ -86,6 +86,11 @@ class ApiEndpoints {
 
   static const _supervisorForSr = 'api/SupervisorForSR';
 
+  /// Providers who backed out of a job after being chosen: the log, and the supervisor's fine / waive.
+  static const providerWithdrawals = 'api/ProviderWithdrawals';
+  static String providerWithdrawalFine(int id) => '$providerWithdrawals/$id/fine';
+  static String providerWithdrawalWaive(int id) => '$providerWithdrawals/$id/waive';
+
   static const serviceStats = '$_supervisorForSr/stats';
   static const servicePending = '$_supervisorForSr/pending';
   static const serviceRequests = '$_supervisorForSr/requests';

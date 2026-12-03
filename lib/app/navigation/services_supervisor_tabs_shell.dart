@@ -15,6 +15,7 @@ import 'package:barwah_app/features/messaging/presentation/screens/local_event_i
 import 'package:barwah_app/features/messaging/presentation/screens/server_notifications_screen.dart';
 import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_complaints_screen.dart';
+import 'package:barwah_app/features/services_supervisor/presentation/screens/provider_withdrawals_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_providers_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_requests_review_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_supervisor_profile_screen.dart';
@@ -147,6 +148,13 @@ class _ServicesSupervisorTabsShellState
                     if (widget.onSwitchSection != null)
                       SwitchSectionButton(onPressed: widget.onSwitchSection!),
                     if (_currentIndex == 3) ...[
+                        IconButton(
+                          tooltip: 'اعتذارات مقدمي الخدمة',
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(builder: (_) => const ProviderWithdrawalsScreen()),
+                          ),
+                          icon: const MotionIcon(Icons.gavel_outlined),
+                        ),
                         IconButton(
                           tooltip: l10n.servicesChatsTitle,
                           onPressed: () => Navigator.of(context).push(
