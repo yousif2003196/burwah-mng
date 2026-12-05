@@ -2316,7 +2316,7 @@ abstract class AppLocalizations {
   /// No description provided for @servicesComplaintEscalate.
   ///
   /// In ar, this message translates to:
-  /// **'تصعيد لرئيس المشرفين'**
+  /// **'تصعيد لمدير الحركة'**
   String get servicesComplaintEscalate;
 
   /// No description provided for @servicesComplaintShowResolution.
@@ -2364,7 +2364,7 @@ abstract class AppLocalizations {
   /// No description provided for @servicesComplaintEscalationConfirmation.
   ///
   /// In ar, this message translates to:
-  /// **'سيتم إحالة الشكوى إلى رئيس المشرفين للمراجعة. هل تريد التصعيد؟'**
+  /// **'سيتم إحالة الشكوى إلى مدير الحركة للمراجعة. هل تريد التصعيد؟'**
   String get servicesComplaintEscalationConfirmation;
 
   /// No description provided for @servicesComplaintEscalated.
@@ -2376,7 +2376,7 @@ abstract class AppLocalizations {
   /// No description provided for @servicesComplaintEscalatedNotice.
   ///
   /// In ar, this message translates to:
-  /// **'تم تصعيد الشكوى {id} إلى رئيس المشرفين.'**
+  /// **'تم تصعيد الشكوى {id} إلى مدير الحركة.'**
   String servicesComplaintEscalatedNotice(String id);
 
   /// No description provided for @servicesComplaintContactNotice.
@@ -7242,7 +7242,7 @@ abstract class AppLocalizations {
   /// No description provided for @wasalnyComplaintEscalatedStatus.
   ///
   /// In ar, this message translates to:
-  /// **'مصعّدة لرئيس المشرفين'**
+  /// **'مصعّدة لمدير الحركة'**
   String get wasalnyComplaintEscalatedStatus;
 
   /// No description provided for @wasalnyComplaintResolveFriendly.
@@ -7254,7 +7254,7 @@ abstract class AppLocalizations {
   /// No description provided for @wasalnyComplaintEscalateHead.
   ///
   /// In ar, this message translates to:
-  /// **'تصعيد الشكوى لرئيس المشرفين'**
+  /// **'تصعيد الشكوى لمدير الحركة'**
   String get wasalnyComplaintEscalateHead;
 
   /// No description provided for @wasalnyComplaintEscalationSheetKicker.
@@ -7278,7 +7278,7 @@ abstract class AppLocalizations {
   /// No description provided for @wasalnyComplaintEscalationSheetSubtitle.
   ///
   /// In ar, this message translates to:
-  /// **'تصعيد الشكوى لرئيس المشرفين'**
+  /// **'تصعيد الشكوى لمدير الحركة'**
   String get wasalnyComplaintEscalationSheetSubtitle;
 
   /// No description provided for @wasalnyComplaintEscalationFileLabel.
@@ -7314,7 +7314,7 @@ abstract class AppLocalizations {
   /// No description provided for @wasalnyComplaintEscalationPolicyBody.
   ///
   /// In ar, this message translates to:
-  /// **'يتم رفع الشكوى لرئيس المشرفين لمراجعة الوقائع والأدلة المسجلة، واعتماد الإجراء الإداري المناسب وفق سياسات المنصة. لا يؤدي التصعيد إلى تغيير حالة المبلغ المحتجز.'**
+  /// **'يتم رفع الشكوى لمدير الحركة لمراجعة الوقائع والأدلة المسجلة، واعتماد الإجراء الإداري المناسب وفق سياسات المنصة. لا يؤدي التصعيد إلى تغيير حالة المبلغ المحتجز.'**
   String get wasalnyComplaintEscalationPolicyBody;
 
   /// No description provided for @wasalnyComplaintEscalationAuditTrail.
@@ -7374,7 +7374,7 @@ abstract class AppLocalizations {
   /// No description provided for @wasalnyComplaintEscalatedMessage.
   ///
   /// In ar, this message translates to:
-  /// **'تم تصعيد الشكوى لرئيس المشرفين'**
+  /// **'تم تصعيد الشكوى لمدير الحركة'**
   String get wasalnyComplaintEscalatedMessage;
 
   /// No description provided for @wasalnyComplaintCallFailed.
@@ -7434,7 +7434,7 @@ abstract class AppLocalizations {
   /// No description provided for @wasalnyComplaintEscalationReason.
   ///
   /// In ar, this message translates to:
-  /// **'تتطلب الشكوى مراجعة رئيس المشرفين'**
+  /// **'تتطلب الشكوى مراجعة مدير الحركة'**
   String get wasalnyComplaintEscalationReason;
 
   /// No description provided for @wasalnyComplaintEscalationFailed.
@@ -7458,7 +7458,7 @@ abstract class AppLocalizations {
   /// No description provided for @wasalnyAuditComplaintEscalated.
   ///
   /// In ar, this message translates to:
-  /// **'تصعيد شكوى لرئيس المشرفين'**
+  /// **'تصعيد شكوى لمدير الحركة'**
   String get wasalnyAuditComplaintEscalated;
 
   /// No description provided for @wasalnyAuditAdApproved.

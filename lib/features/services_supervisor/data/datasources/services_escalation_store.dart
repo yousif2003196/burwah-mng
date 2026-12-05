@@ -12,6 +12,7 @@ import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_su
 import 'package:barwah_app/features/services_supervisor/data/datasources/services_activity_log.dart';
 import 'package:barwah_app/features/messaging/data/datasources/local_event_store.dart';
 import 'package:barwah_app/features/messaging/domain/entities/local_event.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 enum ServicesEscalationKind {
   complaint('شكوى خدمة'),
@@ -23,7 +24,7 @@ enum ServicesEscalationKind {
 }
 
 enum ServicesEscalationStatus {
-  pendingHead('بانتظار قرار رئيس المشرفين'),
+  pendingHead('بانتظار القرار'),
   returned('أعادها الرئيس للمراجعة'),
   escalatedToAdmin('رفعها الرئيس للأدمن'),
   decided('حسمها الرئيس');
@@ -236,7 +237,7 @@ class ServicesEscalationStore {
       lastDecisionEventId: existing?.lastDecisionEventId,
       timeline: [
         ...?existing?.timeline,
-        ServicesEscalationNote(now, 'تم الرفع لرئيس المشرفين — $clean'),
+        ServicesEscalationNote(now, 'تم الرفع ل${SupervisorScope.targetAr} — $clean'),
       ],
     );
     await _save(all);
@@ -317,7 +318,7 @@ class ServicesEscalationStore {
           timeline: [
             ...?existing?.timeline,
             ServicesEscalationNote(
-                e.at, 'تم الرفع لرئيس المشرفين — ${e.details}'),
+                e.at, 'تم الرفع ل${SupervisorScope.targetAr} — ${e.details}'),
           ],
         );
         continue;
@@ -382,7 +383,7 @@ class ServicesEscalationStore {
       final existing = all[key];
       final timeline = <ServicesEscalationNote>[
         ...?existing?.timeline,
-        if (existing == null) ServicesEscalationNote(at, 'تم الرفع لرئيس المشرفين — ${r.reason}'),
+        if (existing == null) ServicesEscalationNote(at, 'تم الرفع ل${SupervisorScope.targetAr} — ${r.reason}'),
         if (status != ServicesEscalationStatus.pendingHead)
           ServicesEscalationNote(
             r.decidedAt ?? at,

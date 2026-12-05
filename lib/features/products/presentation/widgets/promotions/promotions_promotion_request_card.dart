@@ -6,6 +6,7 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/products/domain/entities/product_promotion_request.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 /// Callbacks of a [PromotionsPromotionRequestCard].
 class PromotionCardActions {
@@ -185,7 +186,7 @@ class PromotionsPromotionRequestCard extends StatelessWidget {
               const SizedBox(height: 8),
               Row(
                 children: [
-                  Expanded(
+                  if (context.can(Permission.reject)) Expanded(
                     child: OutlinedButton.icon(
                       onPressed: isSaving ? null : actions.onReject,
                       icon: const MotionIcon(Icons.close, size: 17),
@@ -196,8 +197,9 @@ class PromotionsPromotionRequestCard extends StatelessWidget {
                       ),
                     ),
                   ),
-                  if (request.paymentConfirmedByFinance ||
-                      canRequestFinanceReview) ...[
+                  if (context.can(Permission.accept) &&
+                      (request.paymentConfirmedByFinance ||
+                          canRequestFinanceReview)) ...[
                     const SizedBox(width: 8),
                     Expanded(
                       child: FilledButton.icon(
@@ -217,7 +219,7 @@ class PromotionsPromotionRequestCard extends StatelessWidget {
               ),
             ] else if (request.status == ProductPromotionStatus.active) ...[
               const SizedBox(height: 10),
-              OutlinedButton.icon(
+              if (context.can(Permission.suspend)) OutlinedButton.icon(
                 onPressed: isSaving ? null : actions.onSuspend,
                 icon: const MotionIcon(Icons.pause_circle_outline, size: 17),
                 label: Text(isArabic ? 'تعليق الترويج' : 'Suspend promotion'),

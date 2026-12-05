@@ -1331,6 +1331,15 @@ class _SupervisorWithdrawalsScreenState
                                 '${l10n.financeRequestApprovalConfirmation(operation, FinanceLocalizer.localizeWithdrawalText(context, req.beneficiaryName), CurrencyFormatter.format(req.netAmount))}\n\n${l10n.localeName.startsWith('ar') ? 'الإجمالي' : 'Gross'}: ${CurrencyFormatter.format(req.grossAmount)}\n${l10n.localeName.startsWith('ar') ? 'الرسوم' : 'Fees'}: ${CurrencyFormatter.format(req.platformFeeAmount)} (${req.platformFeePercentage.toStringAsFixed(1)}%)\n${l10n.localeName.startsWith('ar') ? 'الصافي' : 'Net'}: ${CurrencyFormatter.format(req.netAmount)}',
                           );
                           if (confirmed && mounted && context.mounted) {
+                            // طلبات السيرفر: لازم رقم التحويل قبل الاعتماد.
+                            final serverId =
+                                FinanceServerWithdrawalsApi.serverIdOf(req.id);
+                            if (serverId != null) {
+                              final ref = await _askTransferRef(context, req);
+                              if (ref == null || !mounted) return;
+                              FinanceServerWithdrawalsApi.transferRefs[serverId] = ref;
+                            }
+                            if (!context.mounted) return;
                             await _saveDecision(
                               request: req,
                               decisionStatus: RequestStatus.approved,
@@ -1411,6 +1420,15 @@ class _SupervisorWithdrawalsScreenState
                                     context, req.beneficiaryName),
                           );
                           if (confirmed && mounted && context.mounted) {
+                            // طلبات السيرفر: لازم رقم التحويل قبل الاعتماد.
+                            final serverId =
+                                FinanceServerWithdrawalsApi.serverIdOf(req.id);
+                            if (serverId != null) {
+                              final ref = await _askTransferRef(context, req);
+                              if (ref == null || !mounted) return;
+                              FinanceServerWithdrawalsApi.transferRefs[serverId] = ref;
+                            }
+                            if (!context.mounted) return;
                             await _saveDecision(
                               request: req,
                               decisionStatus: RequestStatus.frozen,
@@ -1439,4 +1457,60 @@ class _SupervisorWithdrawalsScreenState
       ),
     );
   }
+}
+
+/// بيطلب رقم التحويل (مرجع العملية) قبل اعتماد سحب من السيرفر. null = اتلغى.
+Future<String?> _askTransferRef(
+    BuildContext context, WithdrawalRequestEntity req) async {
+  final controller = TextEditingController();
+  String? error;
+  final result = await showDialog<String>(
+    context: context,
+    builder: (dialogContext) => StatefulBuilder(
+      builder: (dialogContext, setLocal) => AlertDialog(
+        title: const Text('رقم التحويل'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              [req.transferMethod ?? req.bankName, if (req.iban.isNotEmpty && !(req.transferMethod ?? '').contains(req.iban)) req.iban]
+                  .join('\n'),
+              style: const TextStyle(fontSize: 12),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: controller,
+              autofocus: true,
+              maxLength: 80,
+              decoration: InputDecoration(
+                labelText: 'رقم العملية / المرجع',
+                errorText: error,
+                border: const OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('إلغاء'),
+          ),
+          FilledButton(
+            onPressed: () {
+              final value = controller.text.trim();
+              if (value.length < 3) {
+                setLocal(() => error = 'اكتب رقم التحويل');
+                return;
+              }
+              Navigator.pop(dialogContext, value);
+            },
+            child: const Text('اعتماد'),
+          ),
+        ],
+      ),
+    ),
+  );
+  controller.dispose();
+  return result;
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/app_snack_bar.dart';
@@ -191,6 +192,24 @@ class _SectionTile extends StatelessWidget {
           Icons.supervisor_account_outlined,
           l10n.sectionHeadOfSupervisors,
           l10n.sectionHeadOfSupervisorsHint,
+        ),
+      AppSection.couriers => (
+          Icons.delivery_dining_outlined,
+          adminText(context, ar: 'مشرف المناديب', en: 'Couriers supervisor'),
+          adminText(
+            context,
+            ar: 'طلبات الانضمام، المتابعة اللحظية، الإسناد والعهدة',
+            en: 'Join requests, live tracking, assignment and cash custody',
+          ),
+        ),
+      AppSection.traffic => (
+          Icons.alt_route_outlined,
+          adminText(context, ar: 'مدير الحركة', en: 'Traffic manager'),
+          adminText(
+            context,
+            ar: 'مشرفين المحافظة، كل الطلبات، الشكاوى ومجرى العمل',
+            en: 'Governorate supervisors, all requests, complaints and workflow',
+          ),
         ),
     };
     final accent = AppColors.isDark ? AppColors.info : AppColors.primaryDark;

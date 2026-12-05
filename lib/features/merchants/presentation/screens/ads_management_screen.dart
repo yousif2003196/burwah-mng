@@ -11,6 +11,7 @@ import 'package:barwah_app/core/realtime/realtime_hub.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_server_escalations_screen.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 // منتجات التجار الحقيقية من السيرفر: المنتج الجديد أو المتعدّل بيفضل مخفي عن العملاء
 // لحد ما مشرف التجار يقبله. القرارات: قبول، رفض بسبب، تعليق بسبب، وإعادة مراجعة القرار.
@@ -813,17 +814,17 @@ class _Actions extends StatelessWidget {
         );
     final buttons = switch (status) {
       'pending' => [
-          filled('قبول', AppColors.successDark, 'approve'),
-          outlined('تعليق', AppColors.warningDark, 'suspend'),
-          outlined('رفض', AppColors.dangerDark, 'reject'),
+          if (context.can(Permission.accept)) filled('قبول', AppColors.successDark, 'approve'),
+          if (context.can(Permission.suspend)) outlined('تعليق', AppColors.warningDark, 'suspend'),
+          if (context.can(Permission.reject)) outlined('رفض', AppColors.dangerDark, 'reject'),
         ],
       'approved' => [
-          outlined('تعليق', AppColors.warningDark, 'suspend'),
-          outlined('رفض', AppColors.dangerDark, 'reject'),
+          if (context.can(Permission.suspend)) outlined('تعليق', AppColors.warningDark, 'suspend'),
+          if (context.can(Permission.reject)) outlined('رفض', AppColors.dangerDark, 'reject'),
           outlined('إعادة مراجعة', AppColors.infoDark, 'reopen'),
         ],
       _ => [
-          filled('قبول', AppColors.successDark, 'approve'),
+          if (context.can(Permission.accept)) filled('قبول', AppColors.successDark, 'approve'),
           outlined('إعادة مراجعة', AppColors.infoDark, 'reopen'),
         ],
     };
@@ -1306,6 +1307,7 @@ class _MerchantProductDetailsScreenState extends State<MerchantProductDetailsScr
               _Actions(status: status, busy: _busy, onDecide: _decide),
               const SizedBox(height: 6),
               // منتج ممنوع أو خطر على الناس: القرار أكبر من تعليق/رفض، فبيتصعّد.
+              if (context.can(Permission.escalate))
               TextButton.icon(
                 onPressed: () => MerchantEscalationSheet.show(
                   context,
@@ -1316,7 +1318,7 @@ class _MerchantProductDetailsScreenState extends State<MerchantProductDetailsScr
                   initialTitle: 'منتج P-${widget.id}: ${_s(d['name']) ?? ''}',
                 ),
                 icon: const Icon(Icons.campaign_outlined, size: 18),
-                label: const Text('تصعيد لرئيس المشرفين'),
+                label: Text('تصعيد ل${SupervisorScope.targetAr}'),
                 style: TextButton.styleFrom(foregroundColor: AppColors.dangerDark),
               ),
             ],

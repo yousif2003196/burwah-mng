@@ -6,6 +6,7 @@ import 'package:barwah_app/core/theme/app_palette.dart';
 import 'package:barwah_app/features/wasalny_supervisor/domain/entities/wasalny_ad.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 class WasalnyAdCard extends StatelessWidget {
   final WasalnyAd ad;
@@ -181,7 +182,7 @@ class WasalnyAdCard extends StatelessWidget {
                 children: [
                   Row(
                     children: [
-                      Expanded(
+                      if (context.can(Permission.hold)) Expanded(
                         child: _ActionButton(
                           label: l10n.wasalnyAdDetailsRequestEdit,
                           icon: Icons.edit_note_outlined,
@@ -191,7 +192,7 @@ class WasalnyAdCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Expanded(
+                      if (context.can(Permission.reject)) Expanded(
                         child: _ActionButton(
                           label: l10n.wasalnyAdsRejectAction,
                           icon: Icons.cancel_outlined,
@@ -205,7 +206,7 @@ class WasalnyAdCard extends StatelessWidget {
                   const SizedBox(height: 6),
                   Row(
                     children: [
-                      Expanded(
+                      if (context.can(Permission.suspend)) Expanded(
                         child: _ActionButton(
                           label: l10n.wasalnyAdsSuspendAction,
                           icon: Icons.pause_circle_outline,
@@ -215,7 +216,7 @@ class WasalnyAdCard extends StatelessWidget {
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Expanded(
+                      if (context.can(Permission.accept)) Expanded(
                         child: _ActionButton(
                           label: l10n.wasalnyAdsAcceptAction,
                           icon: Icons.check_circle_outline,

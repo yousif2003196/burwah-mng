@@ -6,6 +6,7 @@ import 'package:barwah_app/features/services_supervisor/data/datasources/service
 import 'package:barwah_app/features/services_supervisor/data/datasources/services_provider_state_store.dart';
 import 'package:barwah_app/features/services_supervisor/domain/entities/service_provider.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 /// Suspend / reactivate / verify + long-suspension request to the head.
 class ServiceProviderManagementPanel extends StatefulWidget {
@@ -156,10 +157,10 @@ class _ProviderManagementPanelState extends State<ServiceProviderManagementPanel
       );
       if (mounted) {
         _toast(ar
-            ? 'تم رفع طلب الإيقاف الطويل لرئيس المشرفين.'
+            ? 'تم رفع طلب الإيقاف الطويل ل${SupervisorScope.targetAr}.'
             : 'Long-suspension request sent to the head.');
       }
-    }, ar ? 'تعذر رفع الطلب لرئيس المشرفين' : 'Could not escalate');
+    }, ar ? 'تعذر رفع الطلب ل${SupervisorScope.targetAr}' : 'Could not escalate');
   }
 
   @override
@@ -206,7 +207,7 @@ class _ProviderManagementPanelState extends State<ServiceProviderManagementPanel
                   icon: const MotionIcon(Icons.play_circle_outline, size: 18),
                   label: Text(ar ? 'إعادة التفعيل' : 'Reactivate'),
                 )
-              else
+              else if (context.can(Permission.suspend))
                 OutlinedButton.icon(
                   onPressed: _suspend,
                   icon: const MotionIcon(Icons.pause_circle_outline, size: 18),
@@ -222,7 +223,7 @@ class _ProviderManagementPanelState extends State<ServiceProviderManagementPanel
                     ? (ar ? 'إلغاء التوثيق' : 'Remove verification')
                     : (ar ? 'توثيق المزود' : 'Verify')),
               ),
-              OutlinedButton.icon(
+              if (context.can(Permission.escalate)) OutlinedButton.icon(
                 onPressed: _escalate,
                 icon: const MotionIcon(Icons.north_east, size: 18),
                 label: Text(ar

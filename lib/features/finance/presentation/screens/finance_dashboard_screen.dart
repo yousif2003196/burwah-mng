@@ -24,6 +24,7 @@ import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/core/widgets/subscription_scroll_icon.dart';
 import 'package:barwah_app/core/widgets/wallet_shield_icon.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
+import 'package:barwah_app/features/finance/presentation/widgets/custody_deposits_entry.dart';
 
 class FinanceDashboardScreen extends StatefulWidget {
   final bool showBottomNavigation;
@@ -515,6 +516,11 @@ class _FinanceDashboardScreenState extends State<FinanceDashboardScreen>
 
                               // مكتب الأدمن: تعليمات الاسترداد/التعويض وحالة طلباتي
                               ScrollFx(child: const FinanceAdminDeskEntry()),
+
+                              const SizedBox(height: 10),
+
+                              // إيداعات عهدة مشرفين المناديب
+                              ScrollFx(child: const CustodyDepositsEntry()),
 
                               const SizedBox(height: 14),
 

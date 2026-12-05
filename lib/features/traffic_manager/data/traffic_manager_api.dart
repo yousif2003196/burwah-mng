@@ -1,0 +1,123 @@
+import 'package:dartz/dartz.dart';
+
+import 'package:barwah_app/core/errors/failures.dart';
+import 'package:barwah_app/core/network/ops_api.dart';
+
+typedef Json = Map<String, dynamic>;
+typedef TmResult<T> = Future<Either<Failure, T>>;
+
+/// Traffic manager (SupervisorOfGovernorate) endpoints, `api/TrafficManager/*`.
+/// Every read returns the server's `data` as JSON; screens read it with the
+/// `json_read` helpers. Actions return the server message in [OpsResult].
+class TrafficManagerApi {
+  TrafficManagerApi(this._api);
+
+  final OpsApi _api;
+  static const _base = 'api/TrafficManager';
+
+  TmResult<Json> _obj(String path, [Map<String, Object?>? query]) =>
+      OpsApi.guard(() async => asJson(await _api.get('$_base/$path', query: query)));
+
+  TmResult<List<Json>> _list(String path, [Map<String, Object?>? query]) =>
+      OpsApi.guard(() async => asJsonList(await _api.get('$_base/$path', query: query)));
+
+  TmResult<OpsResult> _post(String path, [Object? body]) =>
+      OpsApi.guard(() => _api.post('$_base/$path', body));
+
+  // Home, flow, requests and decisions.
+  TmResult<Json> home({int? cityId}) => _obj('home', {'cityId': cityId});
+  TmResult<Json> flow({int? cityId}) => _obj('flow', {'cityId': cityId});
+
+  /// tab: waiting | decided. kind: products | used | services | merchants.
+  TmResult<Json> requests({String tab = 'waiting', String? kind, String? status, int? cityId, String? search}) =>
+      _obj('requests', {'tab': tab, 'kind': kind, 'status': status, 'cityId': cityId, 'search': search});
+
+  TmResult<Json> decisions({String? status, String? kind, int? cityId, String? search}) =>
+      _obj('decisions', {'status': status, 'kind': kind, 'cityId': cityId, 'search': search});
+
+  TmResult<List<Json>> redirectCandidates({required String kind, int? excludeId}) =>
+      _list('redirect-candidates', {'kind': kind, 'excludeId': excludeId});
+
+  /// action: confirm | accept | reject | redirect.
+  TmResult<OpsResult> override(String kind, int id, {required String action, int? targetSupervisorId, String? note}) =>
+      _post('requests/$kind/$id/override', {'action': action, 'targetSupervisorId': targetSupervisorId, 'note': note});
+
+  // Supervisors.
+  /// status: all | active | suspended | undistributed.
+  TmResult<Json> supervisors({String? type, int? cityId, String? status, String? q}) =>
+      _obj('supervisors', {'type': type, 'cityId': cityId, 'status': status, 'q': q});
+  TmResult<Json> supervisor(int id) => _obj('supervisors/$id');
+  TmResult<Json> supervisorLog(int id, {int page = 1}) => _obj('supervisors/$id/log', {'page': page});
+
+  TmResult<OpsResult> createSupervisor({
+    required String firstName,
+    required String lastName,
+    required String email,
+    required String phone,
+    required String password,
+    required String type,
+    required List<int> cityIds,
+    required List<String> permissions,
+  }) =>
+      _post('supervisors', {
+        'firstName': firstName,
+        'lastName': lastName,
+        'email': email,
+        'phone': phone,
+        'password': password,
+        'type': type,
+        'cityIds': cityIds,
+        'permissions': permissions,
+      });
+
+  TmResult<OpsResult> updateScope(int id, {required List<int> cityIds, required List<String> permissions}) =>
+      OpsApi.guard(() => _api.put('$_base/supervisors/$id/scope', {'cityIds': cityIds, 'permissions': permissions}));
+  TmResult<OpsResult> setPassword(int id, String newPassword, {bool logoutAll = true}) =>
+      _post('supervisors/$id/password', {'newPassword': newPassword, 'logoutAll': logoutAll});
+  TmResult<OpsResult> logoutAll(int id) => _post('supervisors/$id/logout-all');
+  TmResult<OpsResult> suspend(int id, {String? duration, String? message}) =>
+      _post('supervisors/$id/suspend', {'duration': duration, 'message': message});
+  TmResult<OpsResult> reactivate(int id) => _post('supervisors/$id/reactivate');
+  TmResult<OpsResult> deleteRequest(int id, String reason) => _post('supervisors/$id/delete-request', {'reason': reason});
+  TmResult<OpsResult> message(int id, {required String title, required String message}) =>
+      _post('supervisors/$id/message', {'title': title, 'message': message});
+
+  /// {governorateId, governorate, governorateEn, cities[{id,name,nameEn,supervisors,byType}]}
+  TmResult<Json> cities() => _obj('cities');
+  TmResult<Json> profile() => _obj('profile');
+  TmResult<Json> audit({int page = 1, String? q}) => _obj('audit', {'page': page, 'q': q});
+
+  // Complaints and escalations.
+  /// tab: against | escalations. status: open | closed | all.
+  TmResult<Json> complaints({String tab = 'against', String status = 'open'}) =>
+      _obj('complaints', {'tab': tab, 'status': status});
+
+  /// action: reply | summon | resolve | forward.
+  TmResult<OpsResult> complaintAction(int id, String action, String message) =>
+      _post('complaints/$id/$action', {'message': message});
+
+  /// action: reply | resolve | return | forward.
+  TmResult<OpsResult> escalationAction(int id, String action, String message) =>
+      _post('escalations/$id/$action', {'message': message});
+
+  /// target: all | type | city | supervisors.
+  TmResult<OpsResult> broadcast({
+    required String target,
+    String? type,
+    int? cityId,
+    List<int>? supervisorIds,
+    required String title,
+    required String message,
+  }) =>
+      _post('broadcast', {
+        'target': target,
+        'type': type,
+        'cityId': cityId,
+        'supervisorIds': supervisorIds,
+        'title': title,
+        'message': message,
+      });
+  TmResult<List<Json>> broadcastHistory() => _list('broadcast/history');
+
+  TmResult<Json> couriersSupervisors() => _obj('couriers-supervisors');
+}

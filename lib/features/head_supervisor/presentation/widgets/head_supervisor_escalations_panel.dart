@@ -300,6 +300,22 @@ class _EscalationTile extends StatelessWidget {
         Text('${item.refKey} • ${item.supervisorName}',
             textAlign: TextAlign.right,
             style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+        if (item.governorate.isNotEmpty || item.managerName.isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(
+              [
+                if (item.governorate.isNotEmpty) item.governorate,
+                item.managerName.isNotEmpty
+                    ? headSupervisorText(context,
+                        arabic: 'صعّده مدير الحركة: ${item.managerName}',
+                        english: 'Raised by traffic manager: ${item.managerName}')
+                    : headSupervisorText(context,
+                        arabic: 'مباشرة من المشرف (مفيش مدير حركة)',
+                        english: 'Directly from the supervisor (no traffic manager)'),
+              ].join(' • '),
+              textAlign: TextAlign.right,
+              style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, color: AppColors.infoDark)),
+        ],
         const SizedBox(height: 4),
         Text(
             headSupervisorText(context,

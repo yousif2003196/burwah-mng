@@ -22,6 +22,7 @@ import 'package:barwah_app/features/products/presentation/widgets/product_head_e
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 /// صندوق الدعم بيرجع تذاكر كل الأقسام. تذاكر التجار قيمتها "merchants"
 /// (مؤكدة من قسم مشرف التجار)؛ بنستبعد تذاكر الأقسام التانية المعروفة ونسيب
@@ -910,7 +911,7 @@ class _ProductSupervisorComplaintsScreenState
                                         ],
                                         TextButton(onPressed: () => _changeStatus(complaint, _ComplaintStatus.resolved, isArabic), child: Text(_copy(isArabic, 'حل الشكوى', 'Resolve'))),
                                         TextButton(onPressed: () => _sendCustomerMessage(complaint, isArabic), child: Text(_copy(isArabic, 'رد على العميل', 'Reply'))),
-                                        if (_escalationOf(complaint) == null || _escalationOf(complaint)!.canEscalateAgain)
+                                        if ((_escalationOf(complaint) == null || _escalationOf(complaint)!.canEscalateAgain) && context.can(Permission.escalate))
                                           TextButton(onPressed: () => _escalate(complaint, isArabic), child: Text(_copy(isArabic, 'تصعيد', 'Escalate'))),
                                         if (!_remote)
                                           TextButton(onPressed: () => _changeStatus(complaint, _ComplaintStatus.archived, isArabic), child: Text(_copy(isArabic, 'أرشفة', 'Archive'))),

@@ -109,6 +109,17 @@ class AdminRequestStore {
     }
   }
 
+  static String _deletionRoleAr(String role) => switch (role) {
+        'SupervisorForAd' => 'مشرف المنتجات الجديدة',
+        'SupervisorForMerchant' => 'مشرف التجار',
+        'SupervisorUsed' => 'مشرف وصلني',
+        'SupervisorForServices' => 'مشرف الخدمات',
+        'SupervisorForDelivery' => 'مشرف المناديب',
+        'SupervisorOfGovernorate' => 'مدير الحركة',
+        'Accountant' => 'المشرف المالي',
+        _ => role,
+      };
+
   /// Adds the supervisor deletion requests pending on the server (raised by the
   /// head of supervisors from their device) to the queue. A failure doesn't
   /// stop the local requests from showing.
@@ -121,17 +132,28 @@ class AdminRequestStore {
       for (final request in requests) {
         final id = '$serverDeletionPrefix${request.supervisorId}';
         if (known.contains(id)) continue;
+        final roleAr = _deletionRoleAr(request.role);
+        final placeAr = [
+          if (request.governorate.isNotEmpty) 'المحافظة: ${request.governorate}',
+          if (request.trafficManagerName.isNotEmpty) 'مدير الحركة: ${request.trafficManagerName}',
+        ].join(' • ');
+        final placeEn = [
+          if (request.governorate.isNotEmpty) 'Governorate: ${request.governorate}',
+          if (request.trafficManagerName.isNotEmpty) 'Traffic manager: ${request.trafficManagerName}',
+        ].join(' • ');
         added.add(AdminRequest(
           id: id,
           kind: AdminRequestKind.deletion,
           titleAr: 'طلب حذف مشرف',
           titleEn: 'Supervisor deletion request',
           detailsAr:
-              'حذف ${request.supervisorName} (${request.role}). السبب: ${request.reason}. ${request.notes}',
+              'حذف ${request.supervisorName} ($roleAr). السبب: ${request.reason}. ${request.notes}${placeAr.isEmpty ? '' : '\n$placeAr'}',
           detailsEn:
-              'Delete ${request.supervisorName} (${request.role}). Reason: ${request.reason}. ${request.notes}',
-          fromAr: request.requestedBy.isEmpty ? 'رئيس المشرفين' : request.requestedBy,
-          fromEn: 'Head of supervisors',
+              'Delete ${request.supervisorName} (${request.role}). Reason: ${request.reason}. ${request.notes}${placeEn.isEmpty ? '' : '\n$placeEn'}',
+          fromAr: request.requestedByTrafficManager
+              ? 'مدير الحركة: ${request.requestedBy}${request.governorate.isEmpty ? '' : ' (${request.governorate})'}'
+              : request.requestedBy.isEmpty ? 'رئيس المشرفين' : request.requestedBy,
+          fromEn: request.requestedByTrafficManager ? 'Traffic manager' : 'Head of supervisors',
           origin: 'head',
           refId: '#SUP-${request.supervisorId}',
           createdAt: request.requestedAt,

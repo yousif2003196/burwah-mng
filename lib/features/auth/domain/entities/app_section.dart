@@ -7,7 +7,9 @@ enum AppSection {
   serviceRequests,
   usedGoods,
   finance,
-  headOfSupervisors;
+  headOfSupervisors,
+  couriers,
+  traffic;
 
   /// Sections allowed for each role: the admin chooses between the dashboard
   /// and the four sections; every other role has exactly one section.
@@ -18,6 +20,8 @@ enum AppSection {
             merchants,
             serviceRequests,
             usedGoods,
+            couriers,
+            traffic,
           ],
         UserRole.productSupervisor => const [adsReview],
         UserRole.merchantSupervisor => const [merchants],
@@ -25,6 +29,8 @@ enum AppSection {
         UserRole.wasalnySupervisor => const [usedGoods],
         UserRole.financialSupervisor => const [finance],
         UserRole.headOfSupervisors => const [headOfSupervisors],
+        UserRole.couriersSupervisor => const [couriers],
+        UserRole.trafficManager => const [traffic],
       };
 
   bool isAllowedFor(UserRole role) => allowedFor(role).contains(this);

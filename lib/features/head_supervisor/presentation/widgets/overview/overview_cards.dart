@@ -134,7 +134,7 @@ class HeadOverviewHeroCard extends StatelessWidget {
             _HeroStat(
                 value: '$activeSupervisors',
                 label: headSupervisorText(context,
-                    arabic: 'مشرف نشط', english: 'Active')),
+                    arabic: 'مدير حركة متصل', english: 'Managers online')),
             const SizedBox(width: 8),
             _HeroStat(
                 value: '$openComplaints',

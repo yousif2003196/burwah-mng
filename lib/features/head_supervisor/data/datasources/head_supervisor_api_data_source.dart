@@ -88,11 +88,69 @@ class HeadSupervisorApiDataSource {
   }
 
   Future<List<HeadSupervisorRecord>> getSupervisors() async {
-    final rows = await _getList(ApiEndpoints.bossSupervisors);
+    final results = await Future.wait([
+      _getList(ApiEndpoints.bossSupervisors),
+      getTrafficManagers().catchError((Object _) => <Map<String, dynamic>>[]),
+    ]);
+    final rows = results[0];
+    final managers = {
+      for (final tm in results[1]) _int(tm['id']): tm,
+    };
     return [
-      for (var i = 0; i < rows.length; i++) _supervisorFromRow(rows[i], i),
+      for (var i = 0; i < rows.length; i++)
+        _supervisorFromRow(rows[i], i, managers[_int(rows[i]['id'])]),
     ];
   }
+
+  // ---------------------------------------------------------------------------
+  // مديرين الحركة (api/BossOfSupervisor/traffic-managers): رئيس المشرفين بيتعامل
+  // مع المشرفين من خلالهم بس.
+  // ---------------------------------------------------------------------------
+
+  static const _tm = 'api/BossOfSupervisor/traffic-managers';
+
+  /// [{id, name, email, phone, governorateId, governorate, governorateEn,
+  /// isFrozen, isOnline, lastActivityAt, supervisorsCount, undistributedCount,
+  /// onlineSupervisors, suspendedSupervisors, decisionsLast30Days}]
+  Future<List<Map<String, dynamic>>> getTrafficManagers({int? governorateId}) =>
+      _getList(governorateId == null ? _tm : '$_tm?governorateId=$governorateId');
+
+  /// المحافظات: [{id, ar, en, managerId, managerName}] (اللي عندها مدير مقفولة).
+  Future<List<Map<String, dynamic>>> getTrafficGovernorates() =>
+      _getList('$_tm/governorates');
+
+  /// مشرفين مدير الحركة (عرض بس).
+  Future<List<Map<String, dynamic>>> getTrafficManagerSupervisors(int id) =>
+      _getList('$_tm/$id/supervisors');
+
+  /// يرجع رسالة السيرفر.
+  Future<String> addTrafficManager({
+    required String fullName,
+    required String email,
+    required String phoneNumber,
+    required String password,
+    required int governorateId,
+  }) async {
+    final response = await _send(() => apiConsumer.post<Object>(
+          _tm,
+          data: {
+            'fullName': fullName,
+            'email': email,
+            'phoneNumber': phoneNumber,
+            'password': password,
+            'governorateId': governorateId,
+          },
+        ));
+    return _text(_map(response.data)['message']);
+  }
+
+  /// قرارات المشرفين آخر 7 أيام لكل مدير حركة / محافظة:
+  /// [{managerId, managerName, governorateId, governorate, governorateEn,
+  /// supervisorsCount, trend: [{date, merchant, wasalny, products, services}]}]
+  Future<List<Map<String, dynamic>>> getWorkflowByGovernorate({int? governorateId}) =>
+      _getList(governorateId == null
+          ? 'api/BossOfSupervisor/workflow-by-governorate'
+          : 'api/BossOfSupervisor/workflow-by-governorate?governorateId=$governorateId');
 
   /// Creates the supervisor account with the right role for its department and
   /// returns its server id.
@@ -282,6 +340,9 @@ class HeadSupervisorApiDataSource {
           notes: _text(row['notes']),
           requestedBy: _text(row['requestedBy']),
           requestedAt: _utcDate(row['requestedAt']) ?? DateTime.now(),
+          governorate: _text(row['governorate']),
+          trafficManagerName: _text(row['trafficManagerName']),
+          requestedByTrafficManager: row['requestedByTrafficManager'] == true,
         ),
     ];
   }
@@ -295,8 +356,12 @@ class HeadSupervisorApiDataSource {
             data: {'note': note},
           ));
 
+  static const trafficManagerAccount = 'trafficManager';
+  static const trafficManagerDepartment = 'مدير الحركة';
+
   /// Server supervisor role → app account id.
   static String accountForRole(String role) => switch (role) {
+        'SupervisorOfGovernorate' => trafficManagerAccount,
         'SupervisorForAd' => 'products',
         'SupervisorUsed' => 'wasalny',
         'SupervisorForServices' => 'services',
@@ -306,6 +371,7 @@ class HeadSupervisorApiDataSource {
 
   /// Display department name for each role.
   static String departmentForRole(String role) => switch (role) {
+        'SupervisorOfGovernorate' => trafficManagerDepartment,
         'SupervisorForAd' => 'قسم المنتجات الجديدة',
         'SupervisorUsed' => 'قسم المستعمل وخدمة وصلي',
         'SupervisorForServices' => 'قسم طلبات الخدمات الميدانية والصيانة',
@@ -418,8 +484,9 @@ class HeadSupervisorApiDataSource {
 
   static HeadSupervisorRecord _supervisorFromRow(
     Map<String, dynamic> row,
-    int index,
-  ) {
+    int index, [
+    Map<String, dynamic>? manager,
+  ]) {
     final name = _text(row['name']);
     final frozen = row['isFrozen'] == true;
     final role = _text(row['role']);
@@ -435,8 +502,14 @@ class HeadSupervisorApiDataSource {
       name: name.isEmpty ? 'مشرف ${row['id']}' : name,
       department: departmentForRole(role),
       status: frozen ? 'معلق مؤقتاً' : 'نشط ميدانياً',
-      metric: '$decisions قرار خلال 30 يوم',
-      score: lastActivity == null
+      metric: manager == null
+          ? '$decisions قرار خلال 30 يوم'
+          : '${_int(manager['supervisorsCount'])} مشرف'
+              '${_int(manager['undistributedCount']) > 0 ? ' (${_int(manager['undistributedCount'])} غير موزّع)' : ''}'
+              ' · ${_int(manager['decisionsLast30Days'])} قرار خلال 30 يوم',
+      score: manager != null && manager['isOnline'] == true
+          ? 'متصل الآن · ${_int(manager['onlineSupervisors'])} مشرف متصل'
+          : lastActivity == null
           ? 'لا يوجد نشاط مسجل'
           : 'آخر نشاط ${_shortDate(lastActivity)}',
       avatar: name.isEmpty ? 'م' : name.characters.take(2).toString(),
@@ -458,7 +531,9 @@ class HeadSupervisorApiDataSource {
               : note,
       deletionPending: row['deletionPending'] == true,
       // من غير نطاق متسجل = فاضي (مش "القاهرة")، عشان ما يتبعتش للسيرفر بالغلط.
-      area: governorate,
+      area: governorate.isEmpty && manager != null
+          ? _text(manager['governorate'])
+          : governorate,
       city: city,
       accountId: accountForRole(role),
     );

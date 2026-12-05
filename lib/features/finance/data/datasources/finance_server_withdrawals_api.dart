@@ -17,6 +17,9 @@ class FinanceServerWithdrawalsApi {
   /// معرّفات الطلبات القادمة من السيرفر تبدأ بالبادئة دي.
   static const idPrefix = 'srv-wd-';
 
+  /// رقم التحويل اللي المالية كتبته قبل الاعتماد (بيتبعت مع approve ويتمسح).
+  static final transferRefs = <int, String>{};
+
   static bool isServerId(String id) => id.startsWith(idPrefix);
 
   static int? serverIdOf(String id) =>
@@ -33,7 +36,7 @@ class FinanceServerWithdrawalsApi {
       // رئيس المشرفين ومشرفي المنتجات والتجار ووصلني (محافظهم على السيرفر).
       queryParameters: {
         'status': 0,
-        'role': 'BossOfSupervisor,SupervisorForAd,SupervisorForMerchant,SupervisorUsed,SupervisorForServices',
+        'role': 'BossOfSupervisor,SupervisorForAd,SupervisorForMerchant,SupervisorUsed,SupervisorForServices,SupervisorForDelivery,SupervisorOfGovernorate',
       },
     );
     final body = _map(response.data);
@@ -45,8 +48,14 @@ class FinanceServerWithdrawalsApi {
     ];
   }
 
-  Future<void> approve(int id) =>
-      _send(() => apiConsumer.post<Object>(ApiEndpoints.walletAdminWithdrawalApprove(id)));
+  /// الاعتماد بيبعت رقم التحويل (لو اتكتب) عشان يوصل لصاحب الطلب في الإشعار.
+  Future<void> approve(int id, {String? transferRef}) {
+    final ref = (transferRef ?? transferRefs.remove(id) ?? '').trim();
+    return _send(() => apiConsumer.post<Object>(
+          ApiEndpoints.walletAdminWithdrawalApprove(id),
+          data: {if (ref.isNotEmpty) 'transferRef': ref},
+        ));
+  }
 
   Future<void> reject(int id, String reason) => _send(() => apiConsumer.post<Object>(
         ApiEndpoints.walletAdminWithdrawalReject(id),
@@ -63,11 +72,17 @@ class FinanceServerWithdrawalsApi {
         ?.toLocal();
     final method = '${row['method'] ?? ''}'.trim();
     final holder = '${row['holderName'] ?? ''}'.trim();
+    final bank = '${row['bankName'] ?? ''}'.trim();
+    final destination = '${row['destination'] ?? ''}'.trim();
+    final methodLine = bank.isEmpty || bank == 'null' ? method : '$method — $bank';
+    final details = [methodLine, destination, holder].where((e) => e.isNotEmpty && e != 'null').join(' — ');
     final roleName = switch ('${row['role'] ?? ''}') {
       'SupervisorForAd' => 'مشرف المنتجات الجديدة',
       'SupervisorForMerchant' => 'مشرف التجار',
       'SupervisorUsed' => 'مشرف وصلني',
       'SupervisorForServices' => 'مشرف الخدمات',
+      'SupervisorForDelivery' => 'مشرف المناديب',
+      'SupervisorOfGovernorate' => 'مدير الحركة',
       _ => 'رئيس المشرفين',
     };
     return WithdrawalRequestEntity(
@@ -82,17 +97,17 @@ class FinanceServerWithdrawalsApi {
       platformFeePercentage: amount == 0 ? 0 : fee / amount * 100,
       platformFeeAmount: fee,
       netAmount: _num(row['net']) == 0 ? amount - fee : _num(row['net']),
-      bankName: method,
-      iban: '${row['destination'] ?? ''}'.trim(),
+      bankName: methodLine,
+      iban: destination,
       dateText: created == null
           ? ''
           : '${created.year}-${_two(created.month)}-${_two(created.day)} '
               '${_two(created.hour)}:${_two(created.minute)}',
       status: RequestStatus.pending,
       sourceOfFunds: 'مستحقات محفظة $roleName (مخصومة من رصيده لحين قرارك)',
-      transferMethod: holder.isEmpty ? method : '$method — $holder',
+      transferMethod: details,
       operationType: FinancialOperationType.withdrawal,
-      sourceAccount: 'محفظة رئيس المشرفين',
+      sourceAccount: 'محفظة $roleName',
     );
   }
 

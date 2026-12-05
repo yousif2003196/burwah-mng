@@ -22,7 +22,7 @@ import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/overview/overview_cards.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/overview/overview_data.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/overview/overview_panels.dart';
-import 'package:barwah_app/features/head_supervisor/presentation/widgets/overview/overview_workflow_chart.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/widgets/overview/head_workflow_by_governorate.dart';
 
 class HeadSupervisorOverviewScreen extends StatefulWidget {
   const HeadSupervisorOverviewScreen({super.key});
@@ -132,12 +132,21 @@ class _HeadSupervisorOverviewScreenState
   /// All dashboard indicators from the server: actual supervisor decisions
   /// instead of local events.
   Future<HeadOverviewData> _loadFromServer() async {
+    final api = sl<HeadSupervisorApiDataSource>();
     final results = await Future.wait<Object>([
-      sl<HeadSupervisorApiDataSource>().getDashboard(),
+      api.getDashboard(),
       _roster.getAll(),
+      // «مشرف نشط» بقى عدد مديرين الحركة المتصلين.
+      api.getTrafficManagers().catchError((Object _) => <Map<String, dynamic>>[]),
     ]);
     final dashboard = results[0] as HeadSupervisorDashboard;
-    final supervisors = results[1] as List<HeadSupervisorRecord>;
+    // رئيس المشرفين بيشوف مديرين الحركة (والمالية) بس؛ المشرفين من ملف مدير الحركة.
+    final supervisors = (results[1] as List<HeadSupervisorRecord>)
+        .where((s) =>
+            s.accountId == HeadSupervisorApiDataSource.trafficManagerAccount ||
+            s.accountId == 'finance')
+        .toList();
+    final managers = results[2] as List<Map<String, dynamic>>;
     final today = DateTime.now();
     final trend = dashboard.trend.isNotEmpty
         ? dashboard.trend
@@ -153,7 +162,7 @@ class _HeadSupervisorOverviewScreenState
           ];
     final days = [for (final day in trend) day.date];
     return HeadOverviewData(
-      activeSupervisors: dashboard.activeSupervisors,
+      activeSupervisors: managers.where((m) => m['isOnline'] == true).length,
       supervisors: supervisors,
       todayActions: dashboard.todayActions,
       trendDays: days,
@@ -277,7 +286,8 @@ class _HeadSupervisorOverviewScreenState
                   onOpen: (item) => _openItem(context, item),
                 )),
                 const SizedBox(height: 12),
-                ScrollFx(child: HeadOverviewWorkflowChart(
+                // مقسّم حسب مدير الحركة لكل محافظة + فلتر بالمحافظة (القرار 5).
+                ScrollFx(child: HeadWorkflowByGovernorate(
                   days: data.trendDays,
                   trends: data.workflowTrends,
                 )),

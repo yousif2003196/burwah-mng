@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchant_supervisor_local_store.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchants_api.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 /// حوارات قرار تسجيل التاجر (قبول / طلب بيانات / رفض)، مشتركة بين
 /// شاشة التسجيلات وصفحة معلومات التاجر.
@@ -213,7 +214,7 @@ class _MerchantRegistrationDecisionBarState
                 )
               else
                 Row(children: [
-                  Expanded(
+                  if (context.can(Permission.accept)) Expanded(
                     child: FilledButton(
                       style: FilledButton.styleFrom(
                         backgroundColor: AppColors.successDark,
@@ -224,7 +225,7 @@ class _MerchantRegistrationDecisionBarState
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Expanded(
+                  if (context.can(Permission.hold)) Expanded(
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(minimumSize: const Size.fromHeight(46)),
                       onPressed: _requestInfo,
@@ -232,7 +233,7 @@ class _MerchantRegistrationDecisionBarState
                     ),
                   ),
                   const SizedBox(width: 6),
-                  Expanded(
+                  if (context.can(Permission.reject)) Expanded(
                     child: OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.dangerDark,

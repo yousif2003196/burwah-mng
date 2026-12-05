@@ -15,6 +15,7 @@ import 'package:barwah_app/features/products/data/datasources/product_escalation
 import 'package:barwah_app/features/products/domain/entities/product_review.dart';
 import 'package:barwah_app/features/products/presentation/widgets/product_head_escalation.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 /// صفحة مراجعة الإعلان عند مشرف المنتجات الجديدة: الصور، السعر، مكان
 /// الإعلان، صاحبه، التفاصيل، وأزرار القرار ثابتة تحت.
@@ -877,7 +878,7 @@ class _ProductReviewDetailsScreenState
               ? [
                   Row(
                     children: [
-                      Expanded(
+                      if (context.can(Permission.reject)) Expanded(
                         child: _dockButton(
                           l10n.productRejectAction,
                           Icons.cancel_outlined,
@@ -888,7 +889,7 @@ class _ProductReviewDetailsScreenState
                         ),
                       ),
                       const SizedBox(width: 6),
-                      Expanded(
+                      if (context.can(Permission.suspend)) Expanded(
                         child: _dockButton(
                           l10n.productSuspendAction,
                           Icons.pause_circle_outline,
@@ -898,7 +899,7 @@ class _ProductReviewDetailsScreenState
                               product, ProductReviewStatus.suspended),
                         ),
                       ),
-                      if (widget.onRequestEdit != null) ...[
+                      if (widget.onRequestEdit != null && context.can(Permission.hold)) ...[
                         const SizedBox(width: 6),
                         Expanded(
                           child: _dockButton(
@@ -913,6 +914,7 @@ class _ProductReviewDetailsScreenState
                     ],
                   ),
                   const SizedBox(height: 8),
+                  if (context.can(Permission.accept))
                   SizedBox(
                     width: double.infinity,
                     height: 50,

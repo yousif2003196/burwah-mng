@@ -5,6 +5,7 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchants_api.dart';
 import 'package:barwah_app/features/merchants/presentation/widgets/escalations/merchant_escalation_sheet.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 /// طلبات سحب التجار (بالجنيه المصري): المشرف يراجع ويرشّح للمالية،
 /// والمالية هي اللي بتنفّذ أو ترفض.
@@ -368,7 +369,7 @@ class _WithdrawalCard extends StatelessWidget {
           if (status == 0 || status == null) ...[
             const SizedBox(height: 10),
             Row(children: [
-              if (onEscalate != null && !busy)
+              if (onEscalate != null && !busy && context.can(Permission.escalate))
                 TextButton.icon(
                   onPressed: onEscalate,
                   icon: const Icon(Icons.campaign_outlined, size: 18),

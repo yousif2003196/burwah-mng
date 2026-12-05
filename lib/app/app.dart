@@ -2,6 +2,8 @@ import 'package:barwah_app/app/navigation/admin_section_picker.dart';
 import 'package:barwah_app/app/navigation/admin_tabs_shell.dart';
 import 'package:barwah_app/app/navigation/finance_tabs_shell.dart';
 import 'package:barwah_app/app/navigation/head_supervisor_tabs_shell.dart';
+import 'package:barwah_app/app/navigation/couriers_supervisor_tabs_shell.dart';
+import 'package:barwah_app/app/navigation/traffic_manager_tabs_shell.dart';
 import 'package:barwah_app/app/navigation/merchants_tabs_shell.dart';
 import 'package:barwah_app/app/navigation/product_supervisor_tabs_shell.dart';
 import 'package:barwah_app/app/navigation/services_supervisor_tabs_shell.dart';
@@ -76,10 +78,13 @@ class _BarwahAppState extends State<BarwahApp> {
       });
       return;
     }
+    final revoked = AuthSession.revokedMessage;
+    AuthSession.revokedMessage = null;
     ScaffoldMessenger.maybeOf(_navigatorKey.currentContext ?? context)
         ?.showSnackBar(
-      const SnackBar(
-        content: Text('انتهت الجلسة، سجّل الدخول مرة أخرى'),
+      SnackBar(
+        duration: Duration(seconds: revoked == null ? 4 : 8),
+        content: Text(revoked ?? 'انتهت الجلسة، سجّل الدخول مرة أخرى'),
       ),
     );
   }
@@ -162,6 +167,14 @@ class _BarwahAppState extends State<BarwahApp> {
       AppSection.finance => FinanceTabsShell(onLogout: _logout),
       AppSection.headOfSupervisors =>
         HeadSupervisorTabsShell(onLogout: _logout),
+      AppSection.couriers => CouriersSupervisorTabsShell(
+          onLogout: _logout,
+          onSwitchSection: onSwitchSection,
+        ),
+      AppSection.traffic => TrafficManagerTabsShell(
+          onLogout: _logout,
+          onSwitchSection: onSwitchSection,
+        ),
     };
   }
 
@@ -195,6 +208,8 @@ class _BarwahAppState extends State<BarwahApp> {
       onProductLogin: () => _openSection(AppSection.adsReview),
       onWasalnyLogin: () => _openSection(AppSection.usedGoods),
       onServicesLogin: () => _openSection(AppSection.serviceRequests),
+      onCouriersLogin: () => _openSection(AppSection.couriers),
+      onTrafficLogin: () => _openSection(AppSection.traffic),
       onHeadSupervisorLogin: () => _openSection(AppSection.headOfSupervisors),
       onAdminLogin: _openSectionPicker,
     );

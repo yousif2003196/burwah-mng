@@ -18,6 +18,8 @@ import 'package:barwah_app/features/services_supervisor/data/datasources/service
 import 'package:barwah_app/features/services_supervisor/presentation/widgets/services_profile/services_profile_identity_card.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/widgets/services_profile/services_profile_parts.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/widgets/services_profile/services_profile_wallet_card.dart';
+import 'package:barwah_app/core/widgets/supervisor_scope_card.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 class ServicesSupervisorProfileScreen extends StatefulWidget {
   final VoidCallback onLogout;
@@ -247,7 +249,7 @@ class _ServicesSupervisorProfileScreenState
                 Text('بيانات الحساب',
                     style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink)),
                 const SizedBox(height: 4),
-                Text('للعرض بس — لو فيه تعديل كلّم رئيس المشرفين.',
+                Text('للعرض بس — لو فيه تعديل كلّم ${SupervisorScope.targetAr}.',
                     style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                 const SizedBox(height: 12),
                 for (final r in rows)
@@ -293,7 +295,7 @@ class _ServicesSupervisorProfileScreenState
                 size: 18, color: allowed ? AppColors.successDark : AppColors.dangerDark),
             const SizedBox(width: 8),
             Expanded(
-              child: Text('$text: ${allowed ? 'مسموح' : 'موقوف من رئيس المشرفين'}',
+              child: Text('$text: ${allowed ? 'مسموح' : 'موقوف من ${SupervisorScope.targetAr}'}',
                   style: TextStyle(fontSize: 13, color: AppColors.ink)),
             ),
           ]),
@@ -341,6 +343,7 @@ class _ServicesSupervisorProfileScreenState
         padding: const EdgeInsets.fromLTRB(16, 12, 16, 22),
         children: [
           ScrollFx(child: ServicesProfileIdentityCard(l10n: l10n, setting: _setting, remoteName: _remoteName, savedName: _savedName, remoteRegion: _remoteRegion, savedCoverage: _savedCoverage, savedPhone: _savedPhone, available: _available, hostContext: context)),
+          const SupervisorScopeCard(margin: EdgeInsets.only(top: 14)),
           if (_profileLoadError != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),

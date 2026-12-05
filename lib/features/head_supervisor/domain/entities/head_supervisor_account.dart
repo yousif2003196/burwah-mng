@@ -101,6 +101,9 @@ class HeadSupervisorDeletionRequest {
     required this.notes,
     required this.requestedBy,
     required this.requestedAt,
+    this.governorate = '',
+    this.trafficManagerName = '',
+    this.requestedByTrafficManager = false,
   });
 
   final int supervisorId;
@@ -110,6 +113,15 @@ class HeadSupervisorDeletionRequest {
   final String notes;
   final String requestedBy;
   final DateTime requestedAt;
+
+  /// محافظة المشرف المطلوب حذفه.
+  final String governorate;
+
+  /// مدير الحركة المسؤول عن المشرف (أو اللي طلب الحذف).
+  final String trafficManagerName;
+
+  /// الطلب جاي من مدير الحركة نفسه (مش رئيس المشرفين).
+  final bool requestedByTrafficManager;
 }
 
 /// A server rejection with a user-friendly message (e.g. insufficient balance).

@@ -1,3 +1,4 @@
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 import 'package:barwah_app/core/push/push_service.dart';
 import 'package:barwah_app/core/realtime/realtime_hub.dart';
 
@@ -19,11 +20,36 @@ class AuthSession {
   /// screen shows it once, then clears it.
   static String? suspendedMessage;
 
+  /// Who suspended the account and for how long, from the last suspension
+  /// response: by (`trafficManager` | `headOfSupervisors`), byName, until,
+  /// reason. The suspension dialog reads it.
+  static Map<String, Object?>? suspensionDetails;
+
+  /// Set when the server ended this session on purpose (`session_revoked`,
+  /// e.g. the traffic manager changed the password and signed the supervisor
+  /// out); the login screen shows it instead of "session expired".
+  static String? revokedMessage;
+
+  static String? revokedFrom(Object? body) {
+    if (body is! Map) return null;
+    if ('${body['code'] ?? ''}' != 'session_revoked') return null;
+    final message = '${body['message'] ?? ''}'.trim();
+    return message.isEmpty
+        ? 'تم إنهاء جلستك، غالبًا بسبب تغيير كلمة المرور. سجّل الدخول من جديد.'
+        : message;
+  }
+
   static String? suspensionFrom(Object? body) {
     if (body is! Map) return null;
     if ('${body['code'] ?? ''}' != 'account_suspended') return null;
+    suspensionDetails = {
+      'by': body['suspendedBy'],
+      'byName': body['suspendedByName'],
+      'until': body['suspendedUntil'],
+      'reason': body['reason'],
+    };
     final message = '${body['message'] ?? ''}'.trim();
-    return message.isEmpty ? 'حسابك معلّق من قبل المدير التنفيذي.' : message;
+    return message.isEmpty ? 'حسابك معلّق.' : message;
   }
 
   /// Called when the session ends for good (token refresh failed) to return to
@@ -67,6 +93,7 @@ class AuthSession {
     name = '';
     email = '';
     backendRole = '';
+    SupervisorScope.clear();
     RealtimeHub.instance.stop();
   }
 

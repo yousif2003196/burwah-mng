@@ -1,11 +1,25 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
+
 /// Hide-on-scroll behavior shared by every role's tab shell: the bottom bar
 /// hides while scrolling down and returns on scroll up, and the top bar rolls
 /// away and only docks again at the top of the page.
 mixin TabShellBars<T extends StatefulWidget> on State<T> {
   bool barsVisible = true;
+
+  /// Every role shell loads the supervisor's scope (manager, cities,
+  /// permissions) once, then rebuilds so hidden buttons and the escalation
+  /// target follow it (HANDOFF 3.3, 3.4, 5.2).
+  @override
+  void initState() {
+    super.initState();
+    SupervisorScope.ensureLoaded().then((_) {
+      if (mounted) setState(() {});
+    });
+  }
+
 
   // The top bar has its own state: it doesn't come back on scroll up, only at
   // the top of the page.

@@ -15,6 +15,8 @@ import 'package:barwah_app/features/services_supervisor/presentation/screens/ser
 import 'package:barwah_app/features/services_supervisor/presentation/widgets/services_wallet/services_wallet_parts.dart';
 import 'package:barwah_app/features/merchants/presentation/widgets/supervisor_account/supervisor_account_identity.dart';
 import 'package:barwah_app/features/merchants/presentation/widgets/supervisor_account/supervisor_account_parts.dart';
+import 'package:barwah_app/core/widgets/supervisor_scope_card.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 /// The merchants supervisor account (real account): all data from the server.
 class MerchantSupervisorAccountScreen extends StatefulWidget {
@@ -284,6 +286,7 @@ class _MerchantSupervisorAccountScreenState extends State<MerchantSupervisorAcco
                 ),
               ] else ...[
                 ScrollFx(child: SupervisorAccountIdentity(s: _s, me: _me, hostContext: context)),
+                const SupervisorScopeCard(margin: EdgeInsets.only(top: 14)),
                 const SizedBox(height: 14),
                 ScrollFx(child: SupervisorAccountMetrics(me: _me, n: _n, hostContext: context)),
                 const SizedBox(height: 14),

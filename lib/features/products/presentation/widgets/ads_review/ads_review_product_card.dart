@@ -5,6 +5,7 @@ import 'package:barwah_app/features/products/domain/entities/product_review.dart
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/features/products/presentation/widgets/ads_review/ads_review_filters.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 class AdsReviewProductCard extends StatelessWidget {
   const AdsReviewProductCard({super.key, 
@@ -301,7 +302,7 @@ class AdsReviewProductCard extends StatelessWidget {
                   spacing: spacing,
                   runSpacing: 7,
                   children: [
-                    SizedBox(
+                    if (context.can(Permission.accept)) SizedBox(
                       width: buttonWidth,
                       child: _ActionButton(label: l10n.productAcceptAction, icon: Icons.check_circle_outline, background: AppColors.successDark, foreground: Colors.white, onPressed: () => performAction(
                           hostContext,
@@ -310,7 +311,7 @@ class AdsReviewProductCard extends StatelessWidget {
                           l10n,
                         )),
                     ),
-                    SizedBox(
+                    if (context.can(Permission.hold)) SizedBox(
                       width: buttonWidth,
                       child: _ActionButton(label: l10n.productHideAction, icon: Icons.visibility_off_outlined, background: AppColors.surfaceLight, foreground: AppColors.textSecondary, onPressed: () => performAction(
                           hostContext,
@@ -319,7 +320,7 @@ class AdsReviewProductCard extends StatelessWidget {
                           l10n,
                         )),
                     ),
-                    SizedBox(
+                    if (context.can(Permission.suspend)) SizedBox(
                       width: buttonWidth,
                       child: _ActionButton(label: l10n.productSuspendAction, icon: Icons.pause_circle_outline, background: AppColors.warningBorder, foreground: AppColors.warningDark, onPressed: () => performAction(
                           hostContext,
@@ -328,7 +329,7 @@ class AdsReviewProductCard extends StatelessWidget {
                           l10n,
                         )),
                     ),
-                    SizedBox(
+                    if (context.can(Permission.reject)) SizedBox(
                       width: buttonWidth,
                       child: _ActionButton(label: l10n.productRejectAction, icon: Icons.cancel_outlined, background: AppColors.dangerBorder, foreground: AppColors.dangerDark, onPressed: () => performAction(
                           hostContext,

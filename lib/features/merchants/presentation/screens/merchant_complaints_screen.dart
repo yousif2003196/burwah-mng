@@ -7,6 +7,7 @@ import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchants_api.dart';
 import 'package:barwah_app/features/merchants/presentation/widgets/escalations/merchant_escalation_sheet.dart';
 import 'package:barwah_app/features/support/data/datasources/support_inbox_api_data_source.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 /// شكاوى التجار: تذاكر الدعم من السيرفر (api/Supporter/Inbox) اللي تصنيفها "التجار".
 /// المشرف يراجع التذكرة ويقفلها بملاحظة الحل، أو يصعّدها لرئيس المشرفين والتصعيد بيشيل رقم التذكرة.
@@ -252,12 +253,12 @@ class _MerchantComplaintsScreenState extends State<MerchantComplaintsScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                SizedBox(
+                if (context.can(Permission.escalate)) SizedBox(
                   width: double.infinity,
                   child: OutlinedButton.icon(
                     onPressed: () => _escalate(t),
                     icon: const Icon(Icons.campaign_outlined),
-                    label: const Text('تصعيد لرئيس المشرفين'),
+                    label: Text('تصعيد ل${SupervisorScope.targetAr}'),
                   ),
                 ),
               ],

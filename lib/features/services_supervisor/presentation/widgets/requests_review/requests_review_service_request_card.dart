@@ -4,6 +4,7 @@ import 'package:barwah_app/features/services_supervisor/data/datasources/service
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/widgets/requests_review/requests_review_misc.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 class RequestsReviewServiceRequestCard extends StatelessWidget {
   final RequestsReviewServiceRequest request;
@@ -236,7 +237,7 @@ class RequestsReviewServiceRequestCard extends StatelessWidget {
           ] else ...[
           Row(
             children: [
-              Expanded(
+              if (context.can(Permission.reject)) Expanded(
                 child: RequestsReviewDecisionButton(
                   label: l10n.servicesRejectAction,
                   icon: Icons.cancel_outlined,
@@ -245,7 +246,7 @@ class RequestsReviewServiceRequestCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Expanded(
+              if (context.can(Permission.accept)) Expanded(
                 child: RequestsReviewDecisionButton(
                   label: l10n.servicesApproveAction,
                   icon: Icons.check_circle_outline,
@@ -267,15 +268,17 @@ class RequestsReviewServiceRequestCard extends StatelessWidget {
                       fontWeight: FontWeight.w700,
                     ),
                   )
+                : !context.can(Permission.escalate)
+                ? const SizedBox.shrink()
                 : OutlinedButton.icon(
                     onPressed: onEscalate,
                     icon: const MotionIcon(Icons.north_east, size: 16),
                     label: Text(isArabic
-                        ? 'رفع لرئيس المشرفين (طلب مشبوه)'
+                        ? 'رفع ل${SupervisorScope.targetAr} (طلب مشبوه)'
                         : 'Escalate to head (suspicious)'),
                   ),
           ),
-          if (onSuspend != null && !archived) ...[
+          if (onSuspend != null && !archived && context.can(Permission.suspend)) ...[
             const SizedBox(height: 8),
             SizedBox(
               width: double.infinity,

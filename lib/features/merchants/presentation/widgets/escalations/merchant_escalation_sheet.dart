@@ -3,6 +3,7 @@ import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/supervisor_escalations_api.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchants_api.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 /// An escalation to the head of supervisors: new, linked to a customer
 /// complaint, or a reply to a returned escalation.
@@ -218,8 +219,8 @@ class _MerchantEscalationSheetState extends State<MerchantEscalationSheet> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(followUp == null
-              ? 'اتصعّد لرئيس المشرفين ووصله إشعار'
-              : 'ردك وصل لرئيس المشرفين')));
+              ? 'اتصعّد ل${SupervisorScope.targetAr} ووصله إشعار'
+              : 'ردك وصل ل${SupervisorScope.targetAr}')));
       Navigator.of(context).pop(true);
     } on SupervisorEscalationRejection catch (e) {
       if (mounted) {

@@ -1218,7 +1218,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get servicesComplaintReassign => 'إعادة إسناد فوري';
 
   @override
-  String get servicesComplaintEscalate => 'تصعيد لرئيس المشرفين';
+  String get servicesComplaintEscalate => 'تصعيد لمدير الحركة';
 
   @override
   String get servicesComplaintShowResolution => 'عرض محضر الصلح';
@@ -1246,14 +1246,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get servicesComplaintEscalationConfirmation =>
-      'سيتم إحالة الشكوى إلى رئيس المشرفين للمراجعة. هل تريد التصعيد؟';
+      'سيتم إحالة الشكوى إلى مدير الحركة للمراجعة. هل تريد التصعيد؟';
 
   @override
   String get servicesComplaintEscalated => 'تم التصعيد';
 
   @override
   String servicesComplaintEscalatedNotice(String id) {
-    return 'تم تصعيد الشكوى $id إلى رئيس المشرفين.';
+    return 'تم تصعيد الشكوى $id إلى مدير الحركة.';
   }
 
   @override
@@ -3836,13 +3836,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get wasalnyComplaintResolvedStatus => 'تم الحل وديًا';
 
   @override
-  String get wasalnyComplaintEscalatedStatus => 'مصعّدة لرئيس المشرفين';
+  String get wasalnyComplaintEscalatedStatus => 'مصعّدة لمدير الحركة';
 
   @override
   String get wasalnyComplaintResolveFriendly => 'تم حل الشكوى والنزاع وديًا';
 
   @override
-  String get wasalnyComplaintEscalateHead => 'تصعيد الشكوى لرئيس المشرفين';
+  String get wasalnyComplaintEscalateHead => 'تصعيد الشكوى لمدير الحركة';
 
   @override
   String get wasalnyComplaintEscalationSheetKicker =>
@@ -3856,7 +3856,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get wasalnyComplaintEscalationSheetSubtitle =>
-      'تصعيد الشكوى لرئيس المشرفين';
+      'تصعيد الشكوى لمدير الحركة';
 
   @override
   String get wasalnyComplaintEscalationFileLabel => 'ملف الشكوى الرقابي';
@@ -3876,7 +3876,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get wasalnyComplaintEscalationPolicyBody =>
-      'يتم رفع الشكوى لرئيس المشرفين لمراجعة الوقائع والأدلة المسجلة، واعتماد الإجراء الإداري المناسب وفق سياسات المنصة. لا يؤدي التصعيد إلى تغيير حالة المبلغ المحتجز.';
+      'يتم رفع الشكوى لمدير الحركة لمراجعة الوقائع والأدلة المسجلة، واعتماد الإجراء الإداري المناسب وفق سياسات المنصة. لا يؤدي التصعيد إلى تغيير حالة المبلغ المحتجز.';
 
   @override
   String get wasalnyComplaintEscalationAuditTrail => 'سجل النافذة موثق';
@@ -3909,8 +3909,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get wasalnyComplaintResolvedMessage => 'تم تسجيل حل الشكوى وديًا';
 
   @override
-  String get wasalnyComplaintEscalatedMessage =>
-      'تم تصعيد الشكوى لرئيس المشرفين';
+  String get wasalnyComplaintEscalatedMessage => 'تم تصعيد الشكوى لمدير الحركة';
 
   @override
   String get wasalnyComplaintCallFailed => 'تعذر بدء الاتصال من هذا الجهاز';
@@ -3942,7 +3941,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get wasalnyComplaintEscalationReason =>
-      'تتطلب الشكوى مراجعة رئيس المشرفين';
+      'تتطلب الشكوى مراجعة مدير الحركة';
 
   @override
   String get wasalnyComplaintEscalationFailed => 'تعذر تصعيد الشكوى';
@@ -3954,7 +3953,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get wasalnyAuditComplaintResolved => 'حل شكوى وديًا';
 
   @override
-  String get wasalnyAuditComplaintEscalated => 'تصعيد شكوى لرئيس المشرفين';
+  String get wasalnyAuditComplaintEscalated => 'تصعيد شكوى لمدير الحركة';
 
   @override
   String get wasalnyAuditAdApproved => 'اعتماد إعلان وصلني';

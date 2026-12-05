@@ -25,6 +25,8 @@ class LoginScreen extends StatefulWidget {
   final VoidCallback? onMerchantLogin;
   final VoidCallback? onProductLogin;
   final VoidCallback? onWasalnyLogin;
+  final VoidCallback? onCouriersLogin;
+  final VoidCallback? onTrafficLogin;
   final VoidCallback? onServicesLogin;
   final VoidCallback? onHeadSupervisorLogin;
   final VoidCallback? onAdminLogin;
@@ -35,6 +37,8 @@ class LoginScreen extends StatefulWidget {
     this.onMerchantLogin,
     this.onProductLogin,
     this.onWasalnyLogin,
+    this.onCouriersLogin,
+    this.onTrafficLogin,
     this.onServicesLogin,
     this.onHeadSupervisorLogin,
     this.onAdminLogin,
@@ -149,6 +153,8 @@ class _LoginScreenState extends State<LoginScreen>
         UserRole.productSupervisor => widget.onProductLogin,
         UserRole.wasalnySupervisor => widget.onWasalnyLogin,
         UserRole.servicesSupervisor => widget.onServicesLogin,
+        UserRole.couriersSupervisor => widget.onCouriersLogin,
+        UserRole.trafficManager => widget.onTrafficLogin,
       };
 
   Future<void> _playSuccessTransition(UserEntity user) async {

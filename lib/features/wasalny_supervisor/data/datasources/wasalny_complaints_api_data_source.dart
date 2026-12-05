@@ -105,7 +105,7 @@ class WasalnyComplaintsApiDataSource implements WasalnyComplaintsDataSource {
     final headNote = _text(row['headNote']);
     final String note;
     if (headDecision.isNotEmpty && headNote.isNotEmpty) {
-      note = 'رد رئيس المشرفين: $headNote';
+      note = 'الرد على التصعيد: $headNote';
     } else if (escalated) {
       note = _text(row['escalationReason']);
     } else {

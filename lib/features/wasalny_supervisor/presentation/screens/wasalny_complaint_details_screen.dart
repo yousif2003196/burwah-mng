@@ -12,6 +12,7 @@ import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/widgets/wasalny_complaints/complaint_escalation_sheet.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/widgets/wasalny_complaints/complaint_list_items.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 class WasalnyComplaintDetailsScreen extends StatelessWidget {
   final WasalnyComplaint complaint;
@@ -234,7 +235,7 @@ class WasalnyComplaintDetailsScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 9),
-          OutlinedButton.icon(
+          if (context.can(Permission.escalate)) OutlinedButton.icon(
             onPressed: () => _escalate(context, currentComplaint, l10n),
             icon: const MotionIcon(Icons.forward_to_inbox_outlined),
             label: Text(l10n.wasalnyComplaintEscalateHead),

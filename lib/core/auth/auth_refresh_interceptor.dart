@@ -47,6 +47,19 @@ class AuthRefreshInterceptor extends Interceptor {
       onSessionExpired?.call();
       return handler.next(err);
     }
+    // The session was revoked on purpose (password changed with "sign out of
+    // every device"): no refresh can bring it back, so go to login with a
+    // clear message.
+    final revoked = AuthSession.revokedFrom(err.response?.data);
+    if (revoked != null &&
+        AuthSession.isSignedIn &&
+        !ApiEndpoints.authPaths.contains(request.path)) {
+      AuthSession.revokedMessage = revoked;
+      AuthSession.clear();
+      await _forgetSavedTokens();
+      onSessionExpired?.call();
+      return handler.next(err);
+    }
     final isAuthCall = ApiEndpoints.authPaths.contains(request.path);
     final alreadyRetried = request.extra['retried'] == true;
     if (err.response?.statusCode != 401 ||
@@ -103,6 +116,11 @@ class AuthRefreshInterceptor extends Interceptor {
     } on DioException catch (error) {
       final suspended = AuthSession.suspensionFrom(error.response?.data);
       if (suspended != null) AuthSession.suspendedMessage = suspended;
+      // A refresh token revoked by a password change.
+      if (suspended == null && error.response?.statusCode == 401) {
+        AuthSession.revokedMessage ??= AuthSession.revokedFrom(error.response?.data) ??
+            'انتهت جلستك، ربما تم تغيير كلمة المرور. سجّل الدخول من جديد.';
+      }
       return false;
     } on Object {
       return false;

@@ -204,6 +204,10 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         'support_ticket' => Icons.support_agent_outlined,
         'merchant_unassigned' => Icons.person_add_alt_outlined,
         'name_change' => Icons.badge_outlined,
+        'tm_directive' || 'tm_broadcast' => Icons.campaign_outlined,
+        'tm_decision_overridden' || 'tm_decision_confirmed' => Icons.rule_outlined,
+        'tm_redirected' => Icons.alt_route_outlined,
+        'tm_summon' => Icons.record_voice_over_outlined,
         _ => Icons.notifications_none_outlined,
       };
 
@@ -351,6 +355,20 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         ),
       );
 
+  /// Notices the traffic manager sends to a supervisor (HANDOFF 5.2.5, 5.2.6).
+  bool _fromTrafficManager(String type) => type.startsWith('tm_');
+
+  String _trafficLabel(String type) {
+    final ar = Directionality.of(context) == TextDirection.rtl;
+    return switch (type) {
+      'tm_decision_overridden' => ar ? 'مدير الحركة عدّل قرارك' : 'The traffic manager changed your decision',
+      'tm_decision_confirmed' => ar ? 'مدير الحركة أكّد قرارك' : 'The traffic manager confirmed your decision',
+      'tm_redirected' => ar ? 'اتوجّه لك من مدير الحركة' : 'Redirected to you by the traffic manager',
+      'tm_summon' => ar ? 'استدعاء من مدير الحركة' : 'Summoned by the traffic manager',
+      _ => ar ? 'توجيه من مدير الحركة' : 'Directive from the traffic manager',
+    };
+  }
+
   Widget _tile(_ServerNotice n) {
     final openable = _targetFor(n) != null || n.type == 'auction_mismatch';
     final fresh = _isNew(n);
@@ -379,6 +397,18 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  if (_fromTrafficManager(n.type))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 4),
+                      child: Text(
+                        _trafficLabel(n.type),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.warningDark,
+                        ),
+                      ),
+                    ),
                   Row(
                     children: [
                       Expanded(

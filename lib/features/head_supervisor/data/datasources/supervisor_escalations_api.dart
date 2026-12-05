@@ -22,7 +22,13 @@ class SupervisorEscalationRecord {
     required this.decisionNote,
     required this.createdAt,
     required this.decidedAt,
+    this.governorate = '',
+    this.managerName = '',
   });
+
+  /// محافظة المشرف اللي صعّد، ومدير الحركة اللي رفعه لرئيس المشرفين (لو جه عن طريقه).
+  final String governorate;
+  final String managerName;
 
   final int id;
   final String department;
@@ -109,6 +115,8 @@ class SupervisorEscalationRecord {
       decisionNote: text(j['decisionNote']),
       createdAt: date(j['createdAt']),
       decidedAt: date(j['decidedAt']),
+      governorate: text(j['governorate']),
+      managerName: text(j['managerName']),
     );
   }
 }

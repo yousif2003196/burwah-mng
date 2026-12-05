@@ -70,6 +70,8 @@ class AuthApiDataSource {
         'SupervisorForMerchant' => UserRole.merchantSupervisor,
         'SupervisorForServices' || 'SupervisorForSR' =>
           UserRole.servicesSupervisor,
+        'SupervisorForDelivery' => UserRole.couriersSupervisor,
+        'SupervisorOfGovernorate' => UserRole.trafficManager,
         'Accountant' => UserRole.financialSupervisor,
         _ => null,
       };

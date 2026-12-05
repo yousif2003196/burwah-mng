@@ -9,6 +9,7 @@ import 'package:barwah_app/features/head_supervisor/data/datasources/supervisor_
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_request_decision_sheet.dart';
 import 'package:barwah_app/features/messaging/data/datasources/local_event_store.dart';
 import 'package:barwah_app/features/messaging/domain/entities/local_event.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 enum ProductEscalationKind {
   complaint('شكوى عميل'),
@@ -20,7 +21,7 @@ enum ProductEscalationKind {
 }
 
 enum ProductEscalationStatus {
-  pendingHead('بانتظار قرار رئيس المشرفين'),
+  pendingHead('بانتظار القرار'),
   returned('أعادها الرئيس للمراجعة'),
   escalatedToAdmin('رفعها الرئيس للأدمن'),
   decided('حسمها الرئيس');
@@ -217,7 +218,7 @@ class ProductEscalationStore {
       lastDecisionEventId: existing?.lastDecisionEventId,
       timeline: [
         ...?existing?.timeline,
-        ProductEscalationNote(now, 'تم الرفع لرئيس المشرفين — $clean'),
+        ProductEscalationNote(now, 'تم الرفع ل${SupervisorScope.targetAr} — $clean'),
       ],
     );
     await _save(all);
@@ -270,7 +271,7 @@ class ProductEscalationStore {
             if (!row.pending)
               ProductEscalationNote(
                 row.decidedAt ?? row.createdAt ?? DateTime.now(),
-                'قرار رئيس المشرفين (${row.statusText}): ${row.decisionNote}',
+                'القرار على التصعيد (${row.statusText}): ${row.decisionNote}',
               ),
           ],
         );
@@ -294,7 +295,7 @@ class ProductEscalationStore {
           ...e.timeline,
           ProductEscalationNote(
             row.decidedAt ?? DateTime.now(),
-            'قرار رئيس المشرفين (${row.statusText}): ${row.decisionNote}',
+            'القرار على التصعيد (${row.statusText}): ${row.decisionNote}',
           ),
         ],
       );

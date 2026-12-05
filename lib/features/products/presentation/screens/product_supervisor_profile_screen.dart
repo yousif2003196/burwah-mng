@@ -22,6 +22,8 @@ import 'package:barwah_app/features/services_supervisor/presentation/screens/ser
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
+import 'package:barwah_app/core/widgets/supervisor_scope_card.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 class ProductSupervisorProfileScreen extends StatefulWidget {
   final VoidCallback onLogout;
@@ -444,6 +446,7 @@ class _ProductSupervisorProfileScreenState
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 20),
             children: [
               ScrollFx(child: _buildProfileCard()),
+              const SupervisorScopeCard(margin: EdgeInsets.only(top: 14)),
               if (_remote) ...[
                 const SizedBox(height: 14),
                 ScrollFx(child: _buildAccessCard()),
@@ -644,7 +647,7 @@ class _ProductSupervisorProfileScreenState
   }
 
   Widget _accessRow(String label, {bool? allowed, String? value}) {
-    final text = value ?? (allowed! ? 'مسموح' : 'موقوف من رئيس المشرفين');
+    final text = value ?? (allowed! ? 'مسموح' : 'موقوف من ${SupervisorScope.targetAr}');
     final color = value != null
         ? AppColors.textSecondary
         : allowed!

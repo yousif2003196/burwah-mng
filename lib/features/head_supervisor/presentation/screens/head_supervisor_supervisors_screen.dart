@@ -13,6 +13,8 @@ import 'package:barwah_app/features/head_supervisor/data/datasources/head_superv
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_audit_record.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_record.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_supervisor_details_screen.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/head_traffic_manager_screen.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/widgets/traffic_managers/head_add_traffic_manager_sheet.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_add_supervisor_sheet.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_broadcast_sheet.dart';
@@ -72,7 +74,11 @@ class _HeadSupervisorSupervisorsScreenState
       setState(() {
         _supervisors = records.isEmpty && !HeadSupervisorApiDataSource.canUse
             ? List.of(HeadSupervisorRosterStore.defaultRoster)
-            : List.of(records);
+            // الحساب الحقيقي: رئيس المشرفين بيشوف مديرين الحركة (والمالية) بس،
+            // ومشرفين كل محافظة بيظهروا عرض بس من ملف مدير الحركة (القرار 1).
+            : HeadSupervisorApiDataSource.canUse
+                ? records.where(_isListed).toList()
+                : List.of(records);
         _loading = false;
         _loadFailed = false;
       });
@@ -141,6 +147,12 @@ class _HeadSupervisorSupervisorsScreenState
     }
   }
 
+  static bool _isTrafficManager(HeadSupervisorRecord s) =>
+      s.accountId == HeadSupervisorApiDataSource.trafficManagerAccount;
+
+  static bool _isListed(HeadSupervisorRecord s) =>
+      _isTrafficManager(s) || s.accountId == 'finance';
+
   List<HeadSupervisorRecord> get _visibleSupervisors {
     return _supervisors.where((supervisor) {
       final matchesFilter = switch (_filter) {
@@ -148,6 +160,8 @@ class _HeadSupervisorSupervisorsScreenState
         'suspended' => supervisor.suspended,
         'deletion_pending' => supervisor.deletionPending,
         'review_ads' => supervisor.reviewAds,
+        _ when _filter.startsWith('area:') =>
+          supervisor.area.trim() == _filter.substring('area:'.length),
         _ when _filter.startsWith('department:') =>
           supervisor.department.trim() ==
               _filter.substring('department:'.length),
@@ -191,6 +205,20 @@ class _HeadSupervisorSupervisorsScreenState
         .toSet()
         .toList()
       ..sort();
+    // فلتر بالمحافظة (لكل مدير حركة محافظة).
+    final governorates = _supervisors
+        .where(_isTrafficManager)
+        .map((supervisor) => supervisor.area.trim())
+        .where((area) => area.isNotEmpty)
+        .toSet()
+        .toList()
+      ..sort();
+    filters.addAll(governorates.map((area) => HeadSupervisorsFilter(
+          'area:$area',
+          area,
+          _supervisors.where((s) => _isTrafficManager(s) && s.area.trim() == area).length,
+          Icons.location_city_outlined,
+        )));
     filters.addAll(departments.map((department) => HeadSupervisorsFilter(
           'department:$department',
           _departmentLabel(context, department),
@@ -281,6 +309,20 @@ class _HeadSupervisorSupervisorsScreenState
       HeadSupervisorApiDataSource.numberFrom(supervisor.id);
 
   void _openDetails(HeadSupervisorRecord supervisor) {
+    if (_isTrafficManager(supervisor)) {
+      Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => HeadTrafficManagerScreen(
+          manager: supervisor,
+          onOpenRecord: () => _openRecord(supervisor),
+        ),
+      ));
+      return;
+    }
+    _openRecord(supervisor);
+  }
+
+  /// السجل الرقابي + الإجراءات (للمدير الحركة أو المالية).
+  void _openRecord(HeadSupervisorRecord supervisor) {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => HeadSupervisorSupervisorDetailsScreen(
@@ -312,6 +354,14 @@ class _HeadSupervisorSupervisorsScreenState
 
   Future<void> _addSupervisor() async {
     if (!await ensureHeadPermission(context, HeadPermission.manageSupervisors)) {
+      return;
+    }
+    // HS_AddTM: على الحساب الحقيقي الإضافة بقت «إضافة مدير حركة» (مدير الحركة بيضيف مشرفينه).
+    if (_api != null) {
+      final message = await showAddTrafficManagerSheet(context);
+      if (!mounted || message == null) return;
+      await _loadSupervisors();
+      _showNotice(message);
       return;
     }
     final draft = await showModalBottomSheet<HeadSupervisorDraft>(
@@ -468,6 +518,12 @@ class _HeadSupervisorSupervisorsScreenState
     if (!await ensureHeadPermission(context, HeadPermission.manageSupervisors)) {
       return;
     }
+    // مدير الحركة صلاحياته كاملة على محافظته، وتغيير القسم هنا كان هيغيّر دوره؛
+    // فالزرار عنده = كلمة المرور والجلسات.
+    if (_isTrafficManager(supervisor)) {
+      await _managerAccess(supervisor);
+      return;
+    }
     final permissions = await showModalBottomSheet<HeadSupervisorPermissionsDraft>(
       context: context,
       isScrollControlled: true,
@@ -520,6 +576,63 @@ class _HeadSupervisorSupervisorsScreenState
     if (_api != null) await _loadSupervisors();
     if (audited) {
       _showNotice('تم تحديث صلاحيات ${supervisor.name} ونطاقه المكاني.');
+    }
+  }
+
+  /// كلمة مرور جديدة لمدير الحركة (وبتنهي جلساته)، أو إنهاء جلساته بس.
+  Future<void> _managerAccess(HeadSupervisorRecord supervisor) async {
+    final id = _serverId(supervisor);
+    if (id == null) return;
+    final controller = TextEditingController();
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        String t(String ar, String en) => headSupervisorText(dialogContext, arabic: ar, english: en);
+        return AlertDialog(
+          title: Text(t('كلمة المرور والجلسات', 'Password and sessions')),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(t('مدير الحركة ليه كل الصلاحيات على محافظته.', 'The traffic manager has full permissions on their governorate.'),
+                style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+            const SizedBox(height: 10),
+            TextField(
+              controller: controller,
+              obscureText: true,
+              decoration: InputDecoration(
+                labelText: t('كلمة مرور جديدة (8 حروف على الأقل)', 'New password (8+ characters)'),
+                border: const OutlineInputBorder(),
+                isDense: true,
+              ),
+            ),
+          ]),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext), child: Text(t('إلغاء', 'Cancel'))),
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, 'logout'),
+              child: Text(t('خروج من كل الأجهزة', 'Log out everywhere')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, 'password'),
+              child: Text(t('تغيير كلمة المرور', 'Change password')),
+            ),
+          ],
+        );
+      },
+    );
+    final password = controller.text;
+    controller.dispose();
+    if (!mounted || choice == null) return;
+    if (choice == 'password') {
+      if (password.length < 8) {
+        _showNotice('كلمة المرور لازم تكون 8 حروف على الأقل.');
+        return;
+      }
+      final ok = await _callServer((api) => api.resetSupervisorPassword(id, password),
+          'تعذر تغيير كلمة المرور على السيرفر.');
+      if (ok) _showNotice('اتغيرت كلمة مرور ${supervisor.name} واتقفلت كل جلساته.');
+    } else {
+      final ok = await _callServer((api) => api.endSupervisorSessions(id),
+          'تعذر إنهاء الجلسات على السيرفر.');
+      if (ok) _showNotice('اتسجل خروج ${supervisor.name} من كل الأجهزة.');
     }
   }
 
@@ -669,7 +782,8 @@ class _HeadSupervisorSupervisorsScreenState
             icon: const MotionIcon(Icons.person_add_alt_1, size: 20, color: Colors.white),
             label: Text(
                 headSupervisorText(context,
-                    arabic: 'إضافة مشرف جديد', english: 'Add a new supervisor'),
+                    arabic: _api != null ? 'إضافة مدير حركة' : 'إضافة مشرف جديد',
+                    english: _api != null ? 'Add a traffic manager' : 'Add a new supervisor'),
                 style: const TextStyle(fontSize: 14, fontWeight: FontWeight.w800)),
             style: FilledButton.styleFrom(
               backgroundColor: AppColors.primaryDark,

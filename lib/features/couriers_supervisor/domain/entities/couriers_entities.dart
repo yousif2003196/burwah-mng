@@ -1,0 +1,623 @@
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
+
+/// Couriers supervisor domain objects. Everything here comes from
+/// `api/CouriersSupervisor/*`; nothing is filled in on the client.
+
+/// Application status keys from the server.
+abstract final class CourierStatus {
+  static const pending = 'pending';
+  static const onHold = 'onHold';
+  static const approved = 'approved';
+  static const rejected = 'rejected';
+}
+
+class ApplicationStats {
+  final int pending;
+  final int onHold;
+  final int approvedToday;
+  final int rejected;
+  final int approved;
+  final int expiringDocs;
+
+  const ApplicationStats({
+    required this.pending,
+    required this.onHold,
+    required this.approvedToday,
+    required this.rejected,
+    required this.approved,
+    required this.expiringDocs,
+  });
+}
+
+class CourierApplication {
+  final int id;
+  final String name;
+  final String phone;
+  final String? image;
+  final int? age;
+  final String vehicleType;
+  final String plateNumber;
+  final String governorate;
+  final String city;
+  final String status;
+  final int docsPresent;
+  final int docsTotal;
+  final bool docsComplete;
+  final List<String> missingDocs;
+  final List<String> docsToReupload;
+  final bool docReviewPending;
+  final String reason;
+  final DateTime? decidedAt;
+  final DateTime? createdAt;
+  final bool isSuspended;
+
+  const CourierApplication({
+    required this.id,
+    required this.name,
+    required this.phone,
+    this.image,
+    this.age,
+    required this.vehicleType,
+    required this.plateNumber,
+    required this.governorate,
+    required this.city,
+    required this.status,
+    required this.docsPresent,
+    required this.docsTotal,
+    required this.docsComplete,
+    required this.missingDocs,
+    required this.docsToReupload,
+    required this.docReviewPending,
+    required this.reason,
+    this.decidedAt,
+    this.createdAt,
+    required this.isSuspended,
+  });
+
+  String get code => 'MN-$id';
+}
+
+class ApplicationsPage {
+  final int total;
+  final bool hasMore;
+  final List<CourierApplication> items;
+  const ApplicationsPage({required this.total, required this.hasMore, required this.items});
+}
+
+/// One uploaded document. state: ok / missing / expired / expiring / reupload.
+class CourierDocument {
+  final String key;
+  final String label;
+  final String labelEn;
+  final String? url;
+  final String state;
+  final DateTime? expiresAt;
+
+  const CourierDocument({
+    required this.key,
+    required this.label,
+    required this.labelEn,
+    this.url,
+    required this.state,
+    this.expiresAt,
+  });
+
+  bool get isPdf => (url ?? '').toLowerCase().endsWith('.pdf');
+}
+
+class ApplicationDetails {
+  final CourierApplication summary;
+  final String email;
+  final DateTime? birthDate;
+  final String address;
+  final String requestedArea;
+  final String previousExperience;
+  final List<CourierDocument> documents;
+
+  const ApplicationDetails({
+    required this.summary,
+    required this.email,
+    this.birthDate,
+    required this.address,
+    required this.requestedArea,
+    required this.previousExperience,
+    required this.documents,
+  });
+}
+
+class ExpiringDocument {
+  final int courierId;
+  final String name;
+  final String phone;
+  final String docKey;
+  final String docLabel;
+  final String docLabelEn;
+  final DateTime? expiresAt;
+  final int daysLeft;
+  final bool expired;
+  final DateTime? alertSentAt;
+  final bool suspendedForDoc;
+
+  const ExpiringDocument({
+    required this.courierId,
+    required this.name,
+    required this.phone,
+    required this.docKey,
+    required this.docLabel,
+    required this.docLabelEn,
+    this.expiresAt,
+    required this.daysLeft,
+    required this.expired,
+    this.alertSentAt,
+    required this.suspendedForDoc,
+  });
+}
+
+typedef GeoPoint = ({double lat, double lng});
+
+/// state: free / busy / cash / offline / suspended.
+class LiveCourier {
+  final int id;
+  final String name;
+  final String phone;
+  final String? image;
+  final String vehicleType;
+  final GeoPoint? position;
+  final DateTime? lastSeenAt;
+  final bool online;
+  final String state;
+  final int? activeOrderId;
+  final double cashInHand;
+  final double cashLimit;
+  final String city;
+  final int? cityId;
+
+  const LiveCourier({
+    required this.id,
+    required this.name,
+    required this.phone,
+    this.image,
+    required this.vehicleType,
+    this.position,
+    this.lastSeenAt,
+    required this.online,
+    required this.state,
+    this.activeOrderId,
+    required this.cashInHand,
+    required this.cashLimit,
+    required this.city,
+    this.cityId,
+  });
+}
+
+class UncoveredArea {
+  final int orderId;
+  final GeoPoint center;
+  final double radiusKm;
+  final int waitingMinutes;
+  const UncoveredArea({required this.orderId, required this.center, required this.radiusKm, required this.waitingMinutes});
+}
+
+class LiveSnapshot {
+  final int free;
+  final int busy;
+  final int withCash;
+  final int offline;
+  final int uncoveredAreas;
+  final List<LiveCourier> couriers;
+  final List<UncoveredArea> uncovered;
+  final List<ScopeCity> cities;
+  final DateTime? updatedAt;
+
+  const LiveSnapshot({
+    required this.free,
+    required this.busy,
+    required this.withCash,
+    required this.offline,
+    required this.uncoveredAreas,
+    required this.couriers,
+    required this.uncovered,
+    required this.cities,
+    this.updatedAt,
+  });
+}
+
+/// Courier work zone: a polygon (points) or a circle (center + radius).
+class CourierZone {
+  final String type;
+  final List<GeoPoint> points;
+  final GeoPoint? center;
+  final double? radiusKm;
+  final List<String> areas;
+  final double? areaKm2;
+
+  const CourierZone({
+    required this.type,
+    this.points = const [],
+    this.center,
+    this.radiusKm,
+    this.areas = const [],
+    this.areaKm2,
+  });
+
+  bool get isCircle => type == 'circle';
+
+  Map<String, Object?> toJson() => {
+        'type': type,
+        'points': isCircle ? null : points.map((p) => [p.lat, p.lng]).toList(),
+        'center': center == null || !isCircle ? null : [center!.lat, center!.lng],
+        'radiusKm': isCircle ? radiusKm : null,
+        'areas': areas,
+      };
+}
+
+class CourierSuspension {
+  final DateTime? until;
+  final String reason;
+  final String message;
+  final bool afterTrip;
+  final String? forDoc;
+  const CourierSuspension({this.until, required this.reason, required this.message, required this.afterTrip, this.forDoc});
+}
+
+/// stage: to_merchant / picked_up / on_the_way / delivered.
+class CurrentTrip {
+  final int id;
+  final String stage;
+  final String customerName;
+  final String customerPhone;
+  final List<({String name, bool pickedUp})> merchants;
+  final GeoPoint? pickup;
+  final GeoPoint? dropoff;
+  final String dropoffAddress;
+  final DateTime? acceptedAt;
+  final double total;
+  final double cash;
+
+  const CurrentTrip({
+    required this.id,
+    required this.stage,
+    required this.customerName,
+    required this.customerPhone,
+    required this.merchants,
+    this.pickup,
+    this.dropoff,
+    required this.dropoffAddress,
+    this.acceptedAt,
+    required this.total,
+    required this.cash,
+  });
+}
+
+class CourierCash {
+  final double total;
+  final double merchants;
+  final double app;
+  final List<({String name, double amount})> byMerchant;
+  final double limit;
+  final int alertPercent;
+  final bool stopAtLimit;
+  final double percent;
+
+  const CourierCash({
+    required this.total,
+    required this.merchants,
+    required this.app,
+    required this.byMerchant,
+    required this.limit,
+    required this.alertPercent,
+    required this.stopAtLimit,
+    required this.percent,
+  });
+}
+
+class CourierProfile {
+  final int id;
+  final String name;
+  final String phone;
+  final String? image;
+  final String vehicleType;
+  final String plateNumber;
+  final double? rating;
+  final String city;
+  final GeoPoint? position;
+  final DateTime? lastSeenAt;
+  final bool online;
+  final int tripsToday;
+  final CourierSuspension? suspension;
+  final CourierZone? zone;
+  final CurrentTrip? currentOrder;
+  final CourierCash cash;
+
+  const CourierProfile({
+    required this.id,
+    required this.name,
+    required this.phone,
+    this.image,
+    required this.vehicleType,
+    required this.plateNumber,
+    this.rating,
+    required this.city,
+    this.position,
+    this.lastSeenAt,
+    required this.online,
+    required this.tripsToday,
+    this.suspension,
+    this.zone,
+    this.currentOrder,
+    required this.cash,
+  });
+}
+
+class CourierTrip {
+  final int id;
+  final String status;
+  final double total;
+  final bool cash;
+  final DateTime? createdAt;
+  final DateTime? deliveredAt;
+  final String dropoffAddress;
+  const CourierTrip({
+    required this.id,
+    required this.status,
+    required this.total,
+    required this.cash,
+    this.createdAt,
+    this.deliveredAt,
+    required this.dropoffAddress,
+  });
+}
+
+class PendingAssignment {
+  final int id;
+  final int courierId;
+  final String courierName;
+  final DateTime? assignedAt;
+  final DateTime? expiresAt;
+  final bool outOfZone;
+  const PendingAssignment({
+    required this.id,
+    required this.courierId,
+    required this.courierName,
+    this.assignedAt,
+    this.expiresAt,
+    required this.outOfZone,
+  });
+}
+
+class AssignOrder {
+  final int id;
+  final String pickupName;
+  final String pickupAddress;
+  final String dropoffAddress;
+  final double? distanceKm;
+  final double cash;
+  final double total;
+  final int waitingMinutes;
+  final bool late;
+  final String city;
+  final PendingAssignment? assignment;
+
+  const AssignOrder({
+    required this.id,
+    required this.pickupName,
+    required this.pickupAddress,
+    required this.dropoffAddress,
+    this.distanceKm,
+    required this.cash,
+    required this.total,
+    required this.waitingMinutes,
+    required this.late,
+    required this.city,
+    this.assignment,
+  });
+}
+
+class AssignCandidate {
+  final int id;
+  final String name;
+  final String? image;
+  final String vehicleType;
+  final String state;
+  final bool online;
+  final double cashInHand;
+  final double cashLimit;
+  final bool atCashLimit;
+  final double? distanceKm;
+  final bool inZone;
+
+  const AssignCandidate({
+    required this.id,
+    required this.name,
+    this.image,
+    required this.vehicleType,
+    required this.state,
+    required this.online,
+    required this.cashInHand,
+    required this.cashLimit,
+    required this.atCashLimit,
+    this.distanceKm,
+    required this.inZone,
+  });
+}
+
+/// priority: normal / high / urgent. state: new / following / escalated / resolved.
+class CourierTicket {
+  final int id;
+  final String code;
+  final String title;
+  final String description;
+  final String priority;
+  final String state;
+  final int? orderId;
+  final int? courierId;
+  final String courierName;
+  final String courierPhone;
+  final String resolution;
+  final DateTime? createdAt;
+
+  const CourierTicket({
+    required this.id,
+    required this.code,
+    required this.title,
+    required this.description,
+    required this.priority,
+    required this.state,
+    this.orderId,
+    this.courierId,
+    required this.courierName,
+    required this.courierPhone,
+    required this.resolution,
+    this.createdAt,
+  });
+}
+
+class TicketsPage {
+  final Map<String, int> counts;
+  final List<CourierTicket> items;
+  const TicketsPage({required this.counts, required this.items});
+}
+
+class CouriersSupervisorProfile {
+  final int id;
+  final String name;
+  final String email;
+  final String phone;
+  final String? image;
+  final String governorate;
+  final List<ScopeCity> cities;
+  final bool allCities;
+  final String managerName;
+  final double custodyOnHand;
+  final double pendingDeposits;
+
+  const CouriersSupervisorProfile({
+    required this.id,
+    required this.name,
+    required this.email,
+    required this.phone,
+    this.image,
+    required this.governorate,
+    required this.cities,
+    required this.allCities,
+    required this.managerName,
+    required this.custodyOnHand,
+    required this.pendingDeposits,
+  });
+}
+
+/// status: pending / confirmed / rejected.
+class CustodyDepositEntry {
+  final int id;
+  final double amount;
+  final DateTime? depositDate;
+  final String referenceNumber;
+  final String? receiptUrl;
+  final String receiptKind;
+  final String status;
+  final String rejectReason;
+  final DateTime? createdAt;
+
+  const CustodyDepositEntry({
+    required this.id,
+    required this.amount,
+    this.depositDate,
+    required this.referenceNumber,
+    this.receiptUrl,
+    required this.receiptKind,
+    required this.status,
+    required this.rejectReason,
+    this.createdAt,
+  });
+}
+
+class CashHandoverEntry {
+  final int courierId;
+  final String courierName;
+  final double amount;
+  final DateTime? createdAt;
+  const CashHandoverEntry({required this.courierId, required this.courierName, required this.amount, this.createdAt});
+}
+
+class CompanyAccount {
+  final String bankName;
+  final String accountName;
+  final String accountNumber;
+  const CompanyAccount({required this.bankName, required this.accountName, required this.accountNumber});
+}
+
+class CustodyOverview {
+  final double onHand;
+  final double pendingDeposits;
+  final double confirmedDeposits;
+  final CompanyAccount? companyAccount;
+  final List<CashHandoverEntry> handovers;
+  final List<CustodyDepositEntry> deposits;
+
+  const CustodyOverview({
+    required this.onHand,
+    required this.pendingDeposits,
+    required this.confirmedDeposits,
+    this.companyAccount,
+    required this.handovers,
+    required this.deposits,
+  });
+
+  /// Couriers whose cash is still with the supervisor (not deposited yet).
+  int get couriersCount => handovers.map((h) => h.courierId).toSet().length;
+}
+
+class CourierLimit {
+  final int courierId;
+  final String name;
+  final String? image;
+  final double? limit;
+  final double cashInHand;
+  const CourierLimit({required this.courierId, required this.name, this.image, this.limit, required this.cashInHand});
+}
+
+class CashLimits {
+  final double generalLimit;
+  final int alertPercent;
+  final bool stopCashAtLimit;
+  final List<CourierLimit> overrides;
+  final List<CourierLimit> couriers;
+
+  const CashLimits({
+    required this.generalLimit,
+    required this.alertPercent,
+    required this.stopCashAtLimit,
+    required this.overrides,
+    required this.couriers,
+  });
+}
+
+/// type: join / trips / zones / assign / support / cash / other.
+class DecisionEntry {
+  final int id;
+  final String type;
+  final String action;
+  final String subject;
+  final String details;
+  final int? refId;
+  final int? reviewSeconds;
+  final DateTime? createdAt;
+
+  const DecisionEntry({
+    required this.id,
+    required this.type,
+    required this.action,
+    required this.subject,
+    required this.details,
+    this.refId,
+    this.reviewSeconds,
+    this.createdAt,
+  });
+}
+
+class DecisionsPage {
+  final int total;
+  final bool hasMore;
+  final List<DecisionEntry> items;
+  const DecisionsPage({required this.total, required this.hasMore, required this.items});
+}

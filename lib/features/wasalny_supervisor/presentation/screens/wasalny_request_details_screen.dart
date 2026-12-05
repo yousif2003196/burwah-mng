@@ -10,6 +10,7 @@ import 'package:barwah_app/core/widgets/full_data_view.dart';
 import 'package:barwah_app/features/messaging/presentation/screens/ad_owner_chat_screen.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/supervisor_escalations_api.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/widgets/wasalny_requests/wasalny_request_widgets.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 String _serverMessage(Object error, String fallback) {
   try {
@@ -130,7 +131,7 @@ class _WasalnyRequestDetailsScreenState extends State<WasalnyRequestDetailsScree
   /// notification and it appears under "supervisor escalations").
   Future<void> _escalate() async {
     final ar = isArabicLocale(context);
-    final reason = await _askReason(ar ? 'سبب التصعيد لرئيس المشرفين' : 'Reason for escalating to the head supervisor');
+    final reason = await _askReason(ar ? 'سبب التصعيد ل${SupervisorScope.targetAr}' : 'Reason for escalating to the ${SupervisorScope.targetEn}');
     if (reason == null || !mounted) return;
     setState(() => _busy = true);
     final ad = _data?['ad'];
@@ -144,7 +145,7 @@ class _WasalnyRequestDetailsScreenState extends State<WasalnyRequestDetailsScree
       );
       if (!mounted) return;
       setState(() => _busy = false);
-      AppSnackBar.showSuccess(context, ar ? 'اتصعّد الطلب لرئيس المشرفين' : 'Escalated to the head supervisor');
+      AppSnackBar.showSuccess(context, ar ? 'اتصعّد الطلب ل${SupervisorScope.targetAr}' : 'Escalated to the ${SupervisorScope.targetEn}');
     } on SupervisorEscalationRejection catch (rejection) {
       if (!mounted) return;
       setState(() => _busy = false);
@@ -338,11 +339,11 @@ class _WasalnyRequestDetailsScreenState extends State<WasalnyRequestDetailsScree
             ? Column(mainAxisSize: MainAxisSize.min, children: [
               Row(
                 children: [
-                  Expanded(child: FilledButton(onPressed: _approve, child: Text(ar ? 'اعتماد' : 'Approve'))),
+                  if (context.can(Permission.accept)) Expanded(child: FilledButton(onPressed: _approve, child: Text(ar ? 'اعتماد' : 'Approve'))),
                   const SizedBox(width: 8),
-                  Expanded(child: OutlinedButton(onPressed: _freeze, child: Text(ar ? 'تجميد' : 'Freeze'))),
+                  if (context.can(Permission.hold)) Expanded(child: OutlinedButton(onPressed: _freeze, child: Text(ar ? 'تجميد' : 'Freeze'))),
                   const SizedBox(width: 8),
-                  Expanded(
+                  if (context.can(Permission.reject)) Expanded(
                     child: OutlinedButton(
                       onPressed: _reject,
                       style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
@@ -352,12 +353,12 @@ class _WasalnyRequestDetailsScreenState extends State<WasalnyRequestDetailsScree
                 ],
               ),
               const SizedBox(height: 6),
-              SizedBox(
+              if (context.can(Permission.escalate)) SizedBox(
                 width: double.infinity,
                 child: TextButton.icon(
                   onPressed: _busy ? null : _escalate,
                   icon: const Icon(Icons.trending_up, size: 18),
-                  label: Text(ar ? 'تصعيد لرئيس المشرفين' : 'Escalate to the head supervisor'),
+                  label: Text(ar ? 'تصعيد ل${SupervisorScope.targetAr}' : 'Escalate to the ${SupervisorScope.targetEn}'),
                   style: TextButton.styleFrom(foregroundColor: AppColors.warningDark),
                 ),
               ),

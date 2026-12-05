@@ -7,6 +7,7 @@ import 'package:barwah_app/features/products/data/datasources/product_escalation
 import 'package:barwah_app/features/products/domain/entities/product_supervisor_audit_entry.dart';
 import 'package:barwah_app/features/products/domain/repositories/product_supervisor_audit_repository.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 /// Asks for the mandatory escalation reason. Returns null when cancelled.
 Future<String?> askProductEscalationReason(
@@ -19,14 +20,14 @@ Future<String?> askProductEscalationReason(
     builder: (dialogContext) => Directionality(
       textDirection: isArabic ? TextDirection.rtl : TextDirection.ltr,
       child: AlertDialog(
-        title: Text(isArabic ? 'رفع لرئيس المشرفين' : 'Send to the head'),
+        title: Text(isArabic ? 'رفع ل${SupervisorScope.targetAr}' : 'Send to the head'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
               isArabic
-                  ? 'يمر دائماً على رئيس المشرفين، وهو من يقرر رفعه للأدمن.'
-                  : 'Always goes through the head, who decides on admin escalation.',
+                  ? '${SupervisorScope.escalatesToManager ? 'بيروح لمدير الحركة الأول، وهو اللي يقرر يرفعه لرئيس المشرفين.' : 'يمر دائماً على رئيس المشرفين، وهو من يقرر رفعه للأدمن.'}'
+                  : '${SupervisorScope.escalatesToManager ? 'Goes to the traffic manager first, who decides on sending it to the head.' : 'Always goes through the head, who decides on admin escalation.'}',
               style: TextStyle(
                 fontSize: 11,
                 color: AppColors.textSecondary,
@@ -107,7 +108,7 @@ Future<bool> escalateProductItemToHead(
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          isArabic ? 'تم الرفع لرئيس المشرفين' : 'Sent to the head supervisor',
+          isArabic ? 'تم الرفع ل${SupervisorScope.targetAr}' : 'Sent to the ${SupervisorScope.targetEn}',
         ),
       ),
     );
@@ -200,7 +201,7 @@ class _ProductHeadEscalationCardState extends State<ProductHeadEscalationCard> {
               const SizedBox(width: 8),
               Expanded(
                 child: Text(
-                  isArabic ? 'التصعيد لرئيس المشرفين' : 'Escalation to the head',
+                  isArabic ? 'التصعيد ل${SupervisorScope.targetAr}' : 'Escalation to the head',
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
               ),
@@ -241,7 +242,7 @@ class _ProductHeadEscalationCardState extends State<ProductHeadEscalationCard> {
               },
               icon: const MotionIcon(Icons.forward_to_inbox_outlined, size: 18),
               label: Text(
-                isArabic ? 'رفع لرئيس المشرفين' : 'Send to the head supervisor',
+                isArabic ? 'رفع ل${SupervisorScope.targetAr}' : 'Send to the ${SupervisorScope.targetEn}',
               ),
             ),
           ],

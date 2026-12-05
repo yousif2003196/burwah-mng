@@ -25,6 +25,7 @@ import 'package:barwah_app/features/services_supervisor/presentation/screens/ser
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 
 
@@ -287,7 +288,7 @@ class _ServicesRequestsReviewScreenState
             .escalateRequest(_remoteId(request), reason);
       } on Object catch (error) {
         debugPrint('Services escalate failed: $error');
-        if (mounted) AppSnackBar.showError(context, 'تعذر رفع الطلب لرئيس المشرفين');
+        if (mounted) AppSnackBar.showError(context, 'تعذر رفع الطلب ل${SupervisorScope.targetAr}');
         return;
       }
     }
@@ -309,7 +310,7 @@ class _ServicesRequestsReviewScreenState
       if (mounted) {
         AppSnackBar.showError(
           context,
-          isArabic ? 'تعذر رفع الطلب لرئيس المشرفين' : 'Could not escalate',
+          isArabic ? 'تعذر رفع الطلب ل${SupervisorScope.targetAr}' : 'Could not escalate',
         );
       }
       return;
@@ -324,8 +325,8 @@ class _ServicesRequestsReviewScreenState
     AppSnackBar.showSuccess(
       context,
       isArabic
-          ? 'تم رفع الطلب ${request.id} إلى رئيس المشرفين.'
-          : 'Request ${request.id} sent to the head supervisor.',
+          ? 'تم رفع الطلب ${request.id} إلى ${SupervisorScope.targetAr}.'
+          : 'Request ${request.id} sent to the ${SupervisorScope.targetEn}.',
     );
   }
 
@@ -604,8 +605,8 @@ class _ServicesRequestsReviewScreenState
               archived: _showArchive,
               decisionLabel: _withHeadIds.contains(request.id)
                   ? (isArabic
-                      ? 'مرفوع لرئيس المشرفين ومستني قراره'
-                      : 'With the head supervisor')
+                      ? 'مرفوع ل${SupervisorScope.targetAr} ومستني قراره'
+                      : 'With the ${SupervisorScope.targetEn}')
                   : _decisions[request.id]?.approved == true
                   ? l10n.servicesRequestApproved
                   : _decisions[request.id]?.reason == null
@@ -1488,7 +1489,7 @@ class _ServiceRequestCard extends StatelessWidget {
           ] else ...[
           Row(
             children: [
-              Expanded(
+              if (context.can(Permission.reject)) Expanded(
                 child: _DecisionButton(
                   label: l10n.servicesRejectAction,
                   icon: Icons.cancel_outlined,
@@ -1497,7 +1498,7 @@ class _ServiceRequestCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(width: 8),
-              Expanded(
+              if (context.can(Permission.accept)) Expanded(
                 child: _DecisionButton(
                   label: l10n.servicesApproveAction,
                   icon: Icons.check_circle_outline,
@@ -1543,7 +1544,7 @@ class _ServiceRequestCard extends StatelessWidget {
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.north_east, size: 18),
                         title: Text(isArabic
-                            ? 'رفع لرئيس المشرفين (طلب مشبوه)'
+                            ? 'رفع ل${SupervisorScope.targetAr} (طلب مشبوه)'
                             : 'Escalate to head (suspicious)'),
                       ),
                     ),

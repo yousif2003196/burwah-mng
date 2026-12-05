@@ -84,10 +84,18 @@ class SupportInboxApiDataSource {
     if (data is! List) {
       throw const FormatException('Inbox: data must be a list.');
     }
+    // تذاكر المناديب (TicketCategory.Couriers = 6) بتروح لمشرف المناديب بس،
+    // فمتتكررش هنا حتى لو السيرفر رجّعها.
     return [
       for (final item in data)
-        if (item is Map<String, dynamic>) SupportInboxTicket.fromJson(item),
+        if (item is Map<String, dynamic> && !_isCouriers(item['category']))
+          SupportInboxTicket.fromJson(item),
     ];
+  }
+
+  static bool _isCouriers(Object? category) {
+    final c = '${category ?? ''}'.trim().toLowerCase();
+    return c == 'couriers' || c == '6';
   }
 
   /// الباك إند مستني body من نوع CloseTicketDto {resolution}، فبنبعته دايمًا حتى لو فاضي.

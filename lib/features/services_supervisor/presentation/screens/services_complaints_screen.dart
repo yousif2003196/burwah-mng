@@ -23,6 +23,7 @@ import 'package:barwah_app/features/services_supervisor/data/datasources/service
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 enum _ComplaintStatus { investigating, waiting, closed }
 
@@ -790,8 +791,8 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
         context: ErrorDescription('while escalating to the head supervisor'),
       ));
       _showMessage(l10n.localeName.startsWith('ar')
-          ? 'تعذر رفع الشكوى لرئيس المشرفين'
-          : 'Could not escalate to the head supervisor');
+          ? 'تعذر رفع الشكوى ل${SupervisorScope.targetAr}'
+          : 'Could not escalate to the ${SupervisorScope.targetEn}');
       return;
     }
     final previousEscalated = complaint.escalated;
@@ -1630,7 +1631,7 @@ class _ComplaintCard extends StatelessWidget {
                     onPressed: onAction,
                   ),
                 ),
-                if (escalation == null || escalation!.canEscalateAgain) ...[
+                if ((escalation == null || escalation!.canEscalateAgain) && context.can(Permission.escalate)) ...[
                   const SizedBox(width: 7),
                   Expanded(
                     child: _ActionButton(

@@ -1247,7 +1247,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get servicesComplaintReassign => 'Reassign immediately';
 
   @override
-  String get servicesComplaintEscalate => 'Escalate to chief supervisor';
+  String get servicesComplaintEscalate => 'Escalate to traffic manager';
 
   @override
   String get servicesComplaintShowResolution => 'View settlement record';
@@ -1276,14 +1276,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get servicesComplaintEscalationConfirmation =>
-      'The complaint will be referred to the chief supervisor for review. Escalate now?';
+      'The complaint will be referred to the traffic manager for review. Escalate now?';
 
   @override
   String get servicesComplaintEscalated => 'Escalated';
 
   @override
   String servicesComplaintEscalatedNotice(String id) {
-    return 'Complaint $id was escalated to the chief supervisor.';
+    return 'Complaint $id was escalated to the traffic manager.';
   }
 
   @override
@@ -3946,7 +3946,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get wasalnyComplaintResolvedStatus => 'Resolved amicably';
 
   @override
-  String get wasalnyComplaintEscalatedStatus => 'Escalated to head supervisor';
+  String get wasalnyComplaintEscalatedStatus => 'Escalated to traffic manager';
 
   @override
   String get wasalnyComplaintResolveFriendly =>
@@ -3954,7 +3954,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wasalnyComplaintEscalateHead =>
-      'Escalate complaint to head supervisor';
+      'Escalate complaint to traffic manager';
 
   @override
   String get wasalnyComplaintEscalationSheetKicker =>
@@ -3969,7 +3969,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wasalnyComplaintEscalationSheetSubtitle =>
-      'Escalate this complaint to the head supervisor';
+      'Escalate this complaint to the traffic manager';
 
   @override
   String get wasalnyComplaintEscalationFileLabel =>
@@ -3991,7 +3991,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wasalnyComplaintEscalationPolicyBody =>
-      'The complaint will be sent to the head supervisor to review the recorded facts and evidence and determine the appropriate administrative action under platform policy. Escalation does not change the held amount.';
+      'The complaint will be sent to the traffic manager to review the recorded facts and evidence and determine the appropriate administrative action under platform policy. Escalation does not change the held amount.';
 
   @override
   String get wasalnyComplaintEscalationAuditTrail => 'Auditable activity log';
@@ -4026,7 +4026,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wasalnyComplaintEscalatedMessage =>
-      'Complaint escalated to the head supervisor';
+      'Complaint escalated to the traffic manager';
 
   @override
   String get wasalnyComplaintCallFailed =>
@@ -4060,7 +4060,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wasalnyComplaintEscalationReason =>
-      'Complaint requires head supervisor review';
+      'Complaint requires traffic manager review';
 
   @override
   String get wasalnyComplaintEscalationFailed =>
@@ -4074,7 +4074,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get wasalnyAuditComplaintEscalated =>
-      'Complaint escalated to head supervisor';
+      'Complaint escalated to traffic manager';
 
   @override
   String get wasalnyAuditAdApproved => 'Wasalny advertisement approved';

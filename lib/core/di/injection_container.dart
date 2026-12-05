@@ -122,6 +122,12 @@ import 'package:barwah_app/features/wasalny_supervisor/domain/usecases/escalate_
 import 'package:barwah_app/features/wasalny_supervisor/domain/usecases/get_wasalny_complaints_usecase.dart';
 import 'package:barwah_app/features/wasalny_supervisor/domain/usecases/resolve_wasalny_complaint_usecase.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/controllers/wasalny_complaints_cubit.dart';
+import 'package:barwah_app/core/network/ops_api.dart';
+import 'package:barwah_app/features/couriers_supervisor/data/datasources/couriers_supervisor_api_data_source.dart';
+import 'package:barwah_app/features/couriers_supervisor/data/repositories/couriers_supervisor_repository_impl.dart';
+import 'package:barwah_app/features/couriers_supervisor/domain/repositories/couriers_supervisor_repository.dart';
+import 'package:barwah_app/features/supervisor_wallet/data/supervisor_wallet_api.dart';
+import 'package:barwah_app/features/traffic_manager/data/traffic_manager_api.dart';
 
 final sl = GetIt.instance;
 
@@ -454,4 +460,12 @@ void _registerBossOfSupervisor() {
       resolveComplaint: sl(),
     ),
   );
+
+  // Couriers supervisor + supervisor wallet (shared with the traffic manager).
+  sl.registerLazySingleton<OpsApi>(() => OpsApi(sl<ApiConsumer>(instanceName: 'berwah')));
+  sl.registerLazySingleton<CouriersSupervisorRepository>(
+    () => CouriersSupervisorRepositoryImpl(CouriersSupervisorApiDataSource(sl<OpsApi>())),
+  );
+  sl.registerLazySingleton<SupervisorWalletApi>(() => SupervisorWalletApi(sl<OpsApi>()));
+  sl.registerLazySingleton<TrafficManagerApi>(() => TrafficManagerApi(sl<OpsApi>()));
 }
