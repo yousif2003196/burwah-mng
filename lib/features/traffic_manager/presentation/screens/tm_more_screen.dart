@@ -14,7 +14,7 @@ import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_cour
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_decisions_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_flow_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_merchants_screen.dart';
-import 'package:barwah_app/features/couriers_supervisor/presentation/screens/delivery_disputes_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/delivery_disputes_screen.dart' show DeliveryDisputesScreen;
 import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart';
 
 /// More (TM_More.png): the manager's details and who they follow, the wallet

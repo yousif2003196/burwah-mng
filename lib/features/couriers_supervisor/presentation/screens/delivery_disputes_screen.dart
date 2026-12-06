@@ -31,7 +31,7 @@ class _DeliveryDisputesScreenState extends State<DeliveryDisputesScreen> {
   bool _loading = true;
   String? _error;
   int _mine = 0;
-  List<Json> _items = const [];
+  List<_Json> _items = const [];
   final Set<int> _busy = {};
 
   @override
@@ -60,7 +60,7 @@ class _DeliveryDisputesScreenState extends State<DeliveryDisputesScreen> {
     );
   }
 
-  Future<void> _decide(Json d, bool delivered) async {
+  Future<void> _decide(_Json d, bool delivered) async {
     final id = d.integer('orderId');
     final ruling = TextEditingController();
     final ok = await showOpsSheet<bool>(
@@ -160,7 +160,7 @@ class _DeliveryDisputesScreenState extends State<DeliveryDisputesScreen> {
     );
   }
 
-  Widget _card(Json d) {
+  Widget _card(_Json d) {
     final id = d.integer('orderId');
     final deadline = d.date('deadline');
     final left = deadline?.difference(DateTime.now());
@@ -257,4 +257,5 @@ class _DeliveryDisputesScreenState extends State<DeliveryDisputesScreen> {
   }
 }
 
-typedef Json = Map<String, dynamic>;
+/// Private: a public name clashed with traffic_manager_api.dart's Json where both are imported.
+typedef _Json = Map<String, dynamic>;
