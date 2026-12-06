@@ -7,7 +7,9 @@ import 'package:barwah_app/core/state/remote_cubit.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/traffic_manager/data/traffic_manager_api.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_activity_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_add_supervisor_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_flow_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_password_sheet.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_sup_common.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_supervisor_log_screen.dart';
@@ -222,6 +224,21 @@ class _TmSupervisorDetailScreenState extends State<TmSupervisorDetailScreen> {
       ]),
       const SizedBox(height: 8),
       OpsButton(label: tr(context, 'تسجيل خروج من كل الأجهزة', 'Log out everywhere'), icon: Icons.logout, kind: OpsButtonKind.outline, onPressed: () => _logoutAll(s)),
+      const SizedBox(height: 8),
+      OpsButtonRow(children: [
+        OpsButton(
+          label: tr(context, 'كل قراراته', 'All decisions'),
+          icon: Icons.timeline_outlined,
+          kind: OpsButtonKind.tonal,
+          onPressed: () => pushPage<void>(context, TmActivityScreen(supervisorId: _id, supervisorName: s.str('name'))),
+        ),
+        OpsButton(
+          label: tr(context, 'مجرى سير عمله', 'His workflow'),
+          icon: Icons.account_tree_outlined,
+          kind: OpsButtonKind.tonal,
+          onPressed: () => pushPage<void>(context, TmFlowScreen(supervisorId: _id, supervisorName: s.str('name'))),
+        ),
+      ]),
       const SizedBox(height: 14),
       OpsCard(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),

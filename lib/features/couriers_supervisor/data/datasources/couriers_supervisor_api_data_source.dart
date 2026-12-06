@@ -25,6 +25,13 @@ class CouriersSupervisorApiDataSource {
   Future<OpsResult> suspendUntilRenewal(int id, String docKey) =>
       api.post('$_base/couriers/$id/suspend-until-renewal', {'docKey': docKey});
 
+  /// The supervisor sets or corrects a document's date from its picture.
+  Future<OpsResult> setDocumentDate(int id, String docKey, DateTime date) =>
+      api.put('$_base/couriers/$id/documents/$docKey/date', {'date': _day(date)});
+
+  static String _day(DateTime d) =>
+      '${d.year.toString().padLeft(4, '0')}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
+
   Future<Object?> live(int? cityId) => api.get('$_base/live', query: {'cityId': cityId});
   Future<Object?> courier(int id) => api.get('$_base/couriers/$id');
   Future<Object?> trips(int id, int page) => api.get('$_base/couriers/$id/trips', query: {'page': page});

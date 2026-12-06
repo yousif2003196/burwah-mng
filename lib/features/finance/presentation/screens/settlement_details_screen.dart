@@ -130,8 +130,8 @@ class _SettlementDetailsScreenState extends State<SettlementDetailsScreen> {
         _currentStatus = isArabic ? 'مرفوض' : 'Rejected';
       });
       _showFeedback(isArabic
-          ? 'تم رفض الطلب بنجاح وإرسال السبب ("$reason") إلى رئيس المشرفين.'
-          : 'Settlement rejected and reason forwarded to Head of Supervisors.');
+          ? 'تم رفض الطلب بنجاح وإرسال السبب ("$reason") إلى المدير التنفيذي.'
+          : 'Settlement rejected and reason forwarded to Executive Manager.');
     }
   }
 

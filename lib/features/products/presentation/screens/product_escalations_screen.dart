@@ -110,7 +110,7 @@ class _ProductEscalationsScreenState extends State<ProductEscalationsScreen> {
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: const Text(
-                          'مسار التصعيد: مشرف المنتجات ← رئيس المشرفين ← الأدمن (بقرار الرئيس فقط)',
+                          'مسار التصعيد: مشرف المنتجات ← المدير التنفيذي ← الأدمن (بقرار الرئيس فقط)',
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,

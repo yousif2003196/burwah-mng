@@ -103,7 +103,7 @@ class SupervisorProfileOperationsCard extends StatelessWidget {
           supervisorProfileOperationLink(
             icon: Icons.chat_outlined,
             title: 'التواصل مع المشرفين والدعم',
-            subtitle: 'المشرف المالي ورئيس المشرفين وفريق الدعم التقني',
+            subtitle: 'المشرف المالي والمدير التنفيذي وفريق الدعم التقني',
             onTap: () => openPage(ProductSupervisorChatsScreen(
               accountId: conversationsAccountId,
             )),

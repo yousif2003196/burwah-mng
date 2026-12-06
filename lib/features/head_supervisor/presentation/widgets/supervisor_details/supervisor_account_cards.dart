@@ -127,7 +127,7 @@ String supervisorShortDateTime(DateTime? value) {
   return '${two(local.day)}/${two(local.month)}/${local.year} ${two(local.hour)}:${two(local.minute)}';
 }
 
-/// The head of supervisors' actions on the account from inside the supervisor's
+/// The executive manager' actions on the account from inside the supervisor's
 /// page.
 class SupervisorActionsCard extends StatelessWidget {
   final bool suspended;

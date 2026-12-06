@@ -51,7 +51,7 @@ class ServicesProfileAdministrationCard extends StatelessWidget {
             ServicesProfileAdministrationRow(
               icon: Icons.admin_panel_settings_outlined,
               title: 'صلاحياتي',
-              subtitle: 'الصلاحيات اللي حددها لك رئيس المشرفين',
+              subtitle: 'الصلاحيات اللي حددها لك المدير التنفيذي',
               onTap: showMyAccess,
             ),
           ],

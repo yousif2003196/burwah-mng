@@ -6,7 +6,7 @@ import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-/// Add/edit form for a head of supervisors. Returns the record after validating
+/// Add/edit form for a executive manager. Returns the record after validating
 /// the fields.
 class AdminHeadFormSheet extends StatefulWidget {
   final HeadAccountRecord? initial;
@@ -234,8 +234,8 @@ class _AdminHeadFormSheetState extends State<AdminHeadFormSheet> {
                   Expanded(
                     child: Text(
                       editing
-                          ? adminText(context, ar: 'تعديل رئيس مشرفين', en: 'Edit head supervisor')
-                          : adminText(context, ar: 'إضافة رئيس مشرفين', en: 'Add head supervisor'),
+                          ? adminText(context, ar: 'تعديل مدير تنفيذي', en: 'Edit head supervisor')
+                          : adminText(context, ar: 'إضافة مدير تنفيذي', en: 'Add head supervisor'),
                       style: TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,

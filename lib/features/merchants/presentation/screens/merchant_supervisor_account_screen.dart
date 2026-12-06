@@ -134,7 +134,7 @@ class _MerchantSupervisorAccountScreenState extends State<MerchantSupervisorAcco
                 size: 18, color: allowed ? AppColors.successDark : AppColors.dangerDark),
             const SizedBox(width: 8),
             Expanded(
-              child: Text('$text: ${allowed ? 'مسموح' : 'موقوف من رئيس المشرفين'}',
+              child: Text('$text: ${allowed ? 'مسموح' : 'موقوف من المدير التنفيذي'}',
                   style: TextStyle(fontSize: 13, color: AppColors.ink)),
             ),
           ]),
@@ -191,7 +191,7 @@ class _MerchantSupervisorAccountScreenState extends State<MerchantSupervisorAcco
               children: [
                 Text('بيانات الحساب', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink)),
                 const SizedBox(height: 4),
-                Text('للعرض بس — لو فيه تعديل كلّم رئيس المشرفين.',
+                Text('للعرض بس — لو فيه تعديل كلّم المدير التنفيذي.',
                     style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                 const SizedBox(height: 12),
                 for (final r in rows)
@@ -395,7 +395,7 @@ class _MerchantSupervisorAccountScreenState extends State<MerchantSupervisorAcco
         children: [
           supervisorAccountRow(Icons.manage_accounts_outlined, 'بيانات الحساب', 'بياناتك كما على السيرفر (عرض فقط)', _showAccountInfo),
           divider,
-          supervisorAccountRow(Icons.admin_panel_settings_outlined, 'صلاحياتي', 'الصلاحيات اللي حددها لك رئيس المشرفين', _showMyAccess),
+          supervisorAccountRow(Icons.admin_panel_settings_outlined, 'صلاحياتي', 'الصلاحيات اللي حددها لك المدير التنفيذي', _showMyAccess),
           divider,
           supervisorAccountRow(
             push ? Icons.notifications_active_outlined : Icons.notifications_off_outlined,
@@ -407,7 +407,7 @@ class _MerchantSupervisorAccountScreenState extends State<MerchantSupervisorAcco
                 : Switch.adaptive(value: push, onChanged: _togglePush),
           ),
           divider,
-          supervisorAccountRow(Icons.campaign_outlined, 'تصعيداتي لرئيس المشرفين', 'المشاكل اللي صعّدتها وقرار الرئيس عليها',
+          supervisorAccountRow(Icons.campaign_outlined, 'تصعيداتي للمدير التنفيذي', 'المشاكل اللي صعّدتها وقرار الرئيس عليها',
               () => Navigator.of(context).push(
                     MaterialPageRoute<void>(builder: (_) => const MerchantServerEscalationsScreen()),
                   )),

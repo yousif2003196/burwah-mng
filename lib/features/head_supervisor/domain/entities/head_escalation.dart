@@ -1,4 +1,4 @@
-/// A suspicious service request referred to the head of supervisors by the
+/// A suspicious service request referred to the executive manager by the
 /// services supervisor.
 class HeadServiceEscalation {
   final int id;
@@ -20,7 +20,7 @@ class HeadServiceEscalation {
   });
 }
 
-/// A service provider raised to the head of supervisors by the services
+/// A service provider raised to the executive manager by the services
 /// supervisor.
 class HeadProviderEscalation {
   final int providerId;
@@ -40,7 +40,7 @@ class HeadProviderEscalation {
   });
 }
 
-/// A used-product complaint raised to the head of supervisors by the Wasalny
+/// A used-product complaint raised to the executive manager by the Wasalny
 /// supervisor.
 class HeadUsedComplaintEscalation {
   final int complaintId;
@@ -60,5 +60,5 @@ class HeadUsedComplaintEscalation {
   });
 }
 
-/// The head of supervisors' decision on a suspicious service request.
+/// The executive manager' decision on a suspicious service request.
 enum ServiceEscalationDecision { approve, reject, returnToSupervisor }

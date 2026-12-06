@@ -4061,7 +4061,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get wasalnyNotificationSourceFinance => 'المشرف المالي';
 
   @override
-  String get wasalnyNotificationSourceChief => 'رئيس المشرفين';
+  String get wasalnyNotificationSourceChief => 'المدير التنفيذي';
 
   @override
   String get wasalnyNotificationSourceWasalny => 'حساب وصلني';
@@ -5116,7 +5116,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get productSupportSubtitle =>
-      'الدعم الإداري والتقني والتواصل مع رئيس المشرفين';
+      'الدعم الإداري والتقني والتواصل مع المدير التنفيذي';
 
   @override
   String get productAdminSupportTitle => 'الدعم الإداري';
@@ -5136,7 +5136,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get productSupportContactTitle => 'التواصل مع فريق الدعم';
 
   @override
-  String get productHeadSupervisorName => 'رئيس المشرفين';
+  String get productHeadSupervisorName => 'المدير التنفيذي';
 
   @override
   String get productHeadSupervisorRole => 'التصعيد والمتابعة الإدارية';
@@ -7103,7 +7103,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sectionFinanceHint => 'السحوبات والاشتراكات والتسويات';
 
   @override
-  String get sectionHeadOfSupervisors => 'رئيس المشرفين';
+  String get sectionHeadOfSupervisors => 'المدير التنفيذي';
 
   @override
   String get sectionHeadOfSupervisorsHint => 'المشرفون والشكاوى والتصعيدات';

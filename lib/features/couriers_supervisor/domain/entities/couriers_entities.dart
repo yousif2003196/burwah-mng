@@ -93,6 +93,11 @@ class CourierDocument {
   final String state;
   final DateTime? expiresAt;
 
+  /// `expiry` (the date printed on the ID / licences), `issued` (the criminal
+  /// record's issue date; it is valid 6 months), or null (no date).
+  final String? dateKind;
+  final DateTime? issuedAt;
+
   const CourierDocument({
     required this.key,
     required this.label,
@@ -100,7 +105,14 @@ class CourierDocument {
     this.url,
     required this.state,
     this.expiresAt,
+    this.dateKind,
+    this.issuedAt,
   });
+
+  bool get hasDate => dateKind != null;
+
+  /// The date the supervisor checks against the picture.
+  DateTime? get shownDate => dateKind == 'issued' ? issuedAt : expiresAt;
 
   bool get isPdf => (url ?? '').toLowerCase().endsWith('.pdf');
 }
@@ -138,7 +150,15 @@ class ExpiringDocument {
   final DateTime? alertSentAt;
   final bool suspendedForDoc;
 
+  /// Uploaded with no date (old couriers mostly): the supervisor sets it from the picture.
+  final bool missingDate;
+  final String? dateKind;
+  final String? docUrl;
+
   const ExpiringDocument({
+    this.missingDate = false,
+    this.dateKind,
+    this.docUrl,
     required this.courierId,
     required this.name,
     required this.phone,

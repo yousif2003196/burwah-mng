@@ -5,7 +5,7 @@ import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/features/finance/domain/entities/withdrawal_request_entity.dart';
 
-/// طلبات سحب رئيس المشرفين من السيرفر (`api/Wallet/Admin/Withdrawals`).
+/// طلبات سحب المدير التنفيذي من السيرفر (`api/Wallet/Admin/Withdrawals`).
 ///
 /// المبلغ اتخصم من محفظته وقت الطلب؛ الاعتماد معناه إن المالية حوّلته،
 /// والرفض بيرجّع المبلغ لمحفظته.
@@ -33,7 +33,7 @@ class FinanceServerWithdrawalsApi {
   Future<List<WithdrawalRequestEntity>> pendingHeadSupervisorWithdrawals() async {
     final response = await apiConsumer.get<Object>(
       ApiEndpoints.walletAdminWithdrawals,
-      // رئيس المشرفين ومشرفي المنتجات والتجار ووصلني (محافظهم على السيرفر).
+      // المدير التنفيذي ومشرفي المنتجات والتجار ووصلني (محافظهم على السيرفر).
       queryParameters: {
         'status': 0,
         'role': 'BossOfSupervisor,SupervisorForAd,SupervisorForMerchant,SupervisorUsed,SupervisorForServices,SupervisorForDelivery,SupervisorOfGovernorate',
@@ -83,7 +83,7 @@ class FinanceServerWithdrawalsApi {
       'SupervisorForServices' => 'مشرف الخدمات',
       'SupervisorForDelivery' => 'مشرف المناديب',
       'SupervisorOfGovernorate' => 'مدير الحركة',
-      _ => 'رئيس المشرفين',
+      _ => 'المدير التنفيذي',
     };
     return WithdrawalRequestEntity(
       id: '$idPrefix$id',

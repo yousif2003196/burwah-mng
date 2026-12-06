@@ -6,8 +6,8 @@ import 'package:barwah_app/features/head_supervisor/data/datasources/head_superv
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_record.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 
-/// ملف مدير الحركة عند رئيس المشرفين: بياناته، والإجراءات عليه (من [onOpenRecord])،
-/// ومشرفينه **عرض بس** (القرار 1: مفيش إجراء مباشر من رئيس المشرفين على مشرف).
+/// ملف مدير الحركة عند المدير التنفيذي: بياناته، والإجراءات عليه (من [onOpenRecord])،
+/// ومشرفينه **عرض بس** (القرار 1: مفيش إجراء مباشر من المدير التنفيذي على مشرف).
 class HeadTrafficManagerScreen extends StatefulWidget {
   const HeadTrafficManagerScreen({
     super.key,
@@ -137,7 +137,8 @@ class _HeadTrafficManagerScreenState extends State<HeadTrafficManagerScreen> {
               ),
             ]),
             const SizedBox(height: 4),
-            Text(_t('أي إجراء على مشرف بيتم عن طريق مدير الحركة.', 'Any action on a supervisor goes through the traffic manager.'),
+            Text(_t('تقدر تتحكم في أي مشرف منهم مباشرة من تبويب «مشرفين الأقسام» أو «مشرفين المناديب»، ومدير الحركة بيتبلّغ بإجراءك.',
+                'You can act on any of them directly from the «Department supervisors» or «Couriers supervisors» tab; the manager is notified.'),
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             const SizedBox(height: 10),
             FutureBuilder<List<Map<String, dynamic>>>(

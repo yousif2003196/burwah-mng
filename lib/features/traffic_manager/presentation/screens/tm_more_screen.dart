@@ -6,11 +6,15 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/supervisor_wallet/presentation/withdraw_requests_screen.dart';
 import 'package:barwah_app/features/traffic_manager/data/traffic_manager_api.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_activity_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_audit_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_broadcast_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_cod_fee_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_couriers_supervisors_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_decisions_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_flow_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_merchants_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/delivery_disputes_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart';
 
 /// More (TM_More.png): the manager's details and who they follow, the wallet
@@ -56,7 +60,7 @@ class _TmMoreScreenState extends State<TmMoreScreen> {
                 ),
               ]),
               const SizedBox(height: 10),
-              OpsNote(tr(context, 'بيتبع: رئيس المشرفين', 'Follows: head of supervisors'), margin: EdgeInsets.zero),
+              OpsNote(tr(context, 'بيتبع: المدير التنفيذي', 'Follows: executive manager'), margin: EdgeInsets.zero),
               const SizedBox(height: 10),
               OpsStatsRow(tiles: [
                 OpsStatTile(value: '${p.integer('supervisorsCount')}', label: tr(context, 'مشرف', 'Supervisors')),
@@ -78,11 +82,19 @@ class _TmMoreScreenState extends State<TmMoreScreen> {
           OpsCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(children: [
+              OpsMenuTile(icon: Icons.report_problem_outlined, title: tr(context, 'نزاعات التوصيل', 'Delivery disputes'),
+                  onTap: () => pushPage<void>(context, const DeliveryDisputesScreen(asManager: true))),
+              OpsMenuTile(icon: Icons.storefront_outlined, title: tr(context, 'تجار بدون إشراف (التوزيع على المشرفين)', 'Unassigned merchants'),
+                  onTap: () => pushPage<void>(context, const TmMerchantsScreen())),
+              OpsMenuTile(icon: Icons.payments_outlined, title: tr(context, 'رسوم الدفع عند الاستلام', 'Cash on delivery fee'),
+                  onTap: () => pushPage<void>(context, const TmCodFeeScreen())),
               OpsMenuTile(icon: Icons.campaign_outlined, title: tr(context, 'إشعارات ورسائل المشرفين', 'Notify supervisors'),
                   onTap: () => pushPage<void>(context, const TmBroadcastScreen())),
               OpsMenuTile(icon: Icons.delivery_dining_outlined, title: tr(context, 'مشرف المناديب', 'Couriers supervisor'),
                   onTap: () => pushPage<void>(context, const TmCouriersSupervisorsScreen())),
-              OpsMenuTile(icon: Icons.fact_check_outlined, title: tr(context, 'قرارات المشرفين', "Supervisors' decisions"),
+              OpsMenuTile(icon: Icons.timeline_outlined, title: tr(context, 'نشاط المشرفين (كل القرارات)', "Supervisors' activity"),
+                  onTap: () => pushPage<void>(context, const TmActivityScreen())),
+              OpsMenuTile(icon: Icons.fact_check_outlined, title: tr(context, 'المعلّق والمرفوض بانتظارك', 'Held & rejected for you'),
                   onTap: () => pushPage<void>(context, const TmDecisionsScreen())),
               OpsMenuTile(icon: Icons.account_tree_outlined, title: tr(context, 'مجرى سير العمل', 'Workflow'),
                   onTap: () => pushPage<void>(context, const TmFlowScreen())),

@@ -5,7 +5,7 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/head_merchant_actions_api.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/supervisor_escalations_api.dart';
 
-/// The merchant file for the head of supervisors: its data, status and the
+/// The merchant file for the executive manager: its data, status and the
 /// supervisor's decision, with suspend or reactivate. When opened from a
 /// pending escalation, the action can also resolve the escalation.
 /// Returns true when an action ran (so the caller reloads).
@@ -75,7 +75,7 @@ class _HeadMerchantCaseSheetState extends State<_HeadMerchantCaseSheet> {
     if (note == null) return;
     await _run(
       () => _api.reactivate(merchant.id, note: note),
-      escalationNote: 'رئيس المشرفين أعاد تفعيل التاجر: $note',
+      escalationNote: 'المدير التنفيذي أعاد تفعيل التاجر: $note',
     );
   }
 
@@ -92,7 +92,7 @@ class _HeadMerchantCaseSheetState extends State<_HeadMerchantCaseSheet> {
         description: input.description,
         days: input.days,
       ),
-      escalationNote: 'رئيس المشرفين أوقف التاجر'
+      escalationNote: 'المدير التنفيذي أوقف التاجر'
           '${input.days == null ? '' : ' ${input.days} يوم'}: ${input.violationType}'
           '${input.description == null ? '' : ' — ${input.description}'}',
     );

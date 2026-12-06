@@ -45,7 +45,7 @@ class WasalnyMyEscalationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (Color color, String label) = switch (record.status) {
-      0 => (AppColors.warningDark, isArabic ? 'عند رئيس المشرفين' : 'With the head'),
+      0 => (AppColors.warningDark, isArabic ? 'عند المدير التنفيذي' : 'With the head'),
       1 => (AppColors.successDark, isArabic ? 'اتحسم' : 'Resolved'),
       2 => (AppColors.info, isArabic ? 'رجع لك' : 'Returned to you'),
       3 => (AppColors.danger, isArabic ? 'اترفع للأدمن' : 'Raised to admin'),
@@ -115,7 +115,7 @@ class WasalnyMyEscalationCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    '${isArabic ? 'رد رئيس المشرفين' : 'Head\'s note'}: ${record.decisionNote}',
+                    '${isArabic ? 'رد المدير التنفيذي' : 'Head\'s note'}: ${record.decisionNote}',
                     style: TextStyle(color: AppColors.textPrimary, fontSize: 12),
                   ),
                 ),

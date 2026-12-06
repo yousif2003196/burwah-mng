@@ -5,15 +5,24 @@ import 'package:barwah_app/core/state/remote_cubit.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/traffic_manager/data/traffic_manager_api.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_activity_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_supervisor_detail_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart';
 
 /// Workflow flowchart (TM_Flow.png), last 7 days: supervisors → their
 /// decisions (approved / held / rejected with shares) → approved is
 /// published, held and rejected land in "All requests" → your decisions.
-/// Filters: city (server) and department (client side).
+/// Filters: city and supervisor (server), department (client side).
+/// Under the chart, each department lists its supervisors with their numbers;
+/// tapping one redraws the whole chart for that supervisor, and every
+/// decision box opens the matching list in the supervisors' activity.
 class TmFlowScreen extends StatefulWidget {
-  const TmFlowScreen({super.key, this.initialCityId});
+  const TmFlowScreen({super.key, this.initialCityId, this.supervisorId, this.supervisorName});
   final int? initialCityId;
+
+  /// Opens the chart already narrowed to one supervisor (from his profile).
+  final int? supervisorId;
+  final String? supervisorName;
 
   @override
   State<TmFlowScreen> createState() => _TmFlowScreenState();
@@ -22,13 +31,34 @@ class TmFlowScreen extends StatefulWidget {
 class _TmFlowScreenState extends State<TmFlowScreen> {
   late int? _cityId = widget.initialCityId;
   String? _type; // null = all departments
-  late final _cubit = RemoteCubit<Json>(() => tmApi.flow(cityId: _cityId))..load();
+  late int? _supervisorId = widget.supervisorId;
+  late String? _supervisorName = widget.supervisorName;
+  late final _cubit = RemoteCubit<Json>(() => tmApi.flow(cityId: _cityId, supervisorId: _supervisorId))..load();
 
   @override
   void dispose() {
     _cubit.close();
     super.dispose();
   }
+
+  void _focusSupervisor(int? id, String? name) {
+    setState(() {
+      _supervisorId = id;
+      _supervisorName = name;
+    });
+    _cubit.load();
+  }
+
+  void _openActivity(String outcome) => pushPage<void>(
+        context,
+        TmActivityScreen(
+          initialOutcome: outcome,
+          initialType: _supervisorId == null ? _type : null,
+          supervisorId: _supervisorId,
+          supervisorName: _supervisorName,
+          cityId: _cityId,
+        ),
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -45,6 +75,19 @@ class _TmFlowScreenState extends State<TmFlowScreen> {
               _cubit.load();
             },
           ),
+          if (_supervisorId != null)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: OpsPill(
+                  icon: Icons.close,
+                  selected: true,
+                  label: tr(context, 'مجرى سير عمل: ${_supervisorName ?? ''}', 'Workflow of: ${_supervisorName ?? ''}'),
+                  onTap: () => _focusSupervisor(null, null),
+                ),
+              ),
+            ),
           OpsChips(chips: [
             OpsChipData(tr(context, 'كل الأقسام', 'All departments'), selected: _type == null, onTap: () => setState(() => _type = null)),
             for (final t in tmTypes.where((t) => t != 'couriers'))
@@ -59,6 +102,7 @@ class _TmFlowScreenState extends State<TmFlowScreen> {
           final approved = sum((n) => n.obj('decisions').integer('approved'));
           final held = sum((n) => n.obj('decisions').integer('held'));
           final rejected = sum((n) => n.obj('decisions').integer('rejected'));
+          final deleted = sum((n) => n.obj('decisions').integer('deleted'));
           final waiting = sum((n) => n.integer('waitingForMe'));
           final confirm = sum((n) => n.obj('myDecisions').integer('confirm'));
           final accept = sum((n) => n.obj('myDecisions').integer('accept'));
@@ -106,11 +150,32 @@ class _TmFlowScreenState extends State<TmFlowScreen> {
               diamondLabel: tr(context, 'قرار\nالمشرف', 'Supervisor\ndecision'),
             ),
             Row(children: [
-              Expanded(child: _FlowNode(icon: Icons.check, title: tr(context, 'مقبول', 'Approved'), value: '$approved', color: AppColors.success)),
+              Expanded(
+                child: _FlowNode(
+                    icon: Icons.check,
+                    title: tr(context, 'مقبول', 'Approved'),
+                    value: '$approved',
+                    color: AppColors.success,
+                    onTap: () => _openActivity('approved')),
+              ),
               const SizedBox(width: 8),
-              Expanded(child: _FlowNode(icon: Icons.pause, title: tr(context, 'معلّق', 'On hold'), value: '$held', color: AppColors.warningDark)),
+              Expanded(
+                child: _FlowNode(
+                    icon: Icons.pause,
+                    title: tr(context, 'معلّق', 'On hold'),
+                    value: '$held',
+                    color: AppColors.warningDark,
+                    onTap: () => _openActivity('held')),
+              ),
               const SizedBox(width: 8),
-              Expanded(child: _FlowNode(icon: Icons.close, title: tr(context, 'مرفوض', 'Rejected'), value: '$rejected', color: AppColors.danger)),
+              Expanded(
+                child: _FlowNode(
+                    icon: Icons.close,
+                    title: tr(context, 'مرفوض', 'Rejected'),
+                    value: '$rejected',
+                    color: AppColors.danger,
+                    onTap: () => _openActivity('rejected')),
+              ),
             ]),
             const _Merge(),
             Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -143,12 +208,36 @@ class _TmFlowScreenState extends State<TmFlowScreen> {
               ),
             ]),
             const SizedBox(height: 12),
+            if (deleted > 0)
+              GestureDetector(
+                onTap: () => _openActivity('deleted'),
+                child: OpsNote(
+                  tr(context, 'المشرفين حذفوا $deleted عنصر في نفس الفترة. اضغط للقائمة.',
+                      'Supervisors deleted $deleted items in the same period. Tap for the list.'),
+                  tone: OpsTone.neutral,
+                ),
+              ),
             if (waiting > 0)
               OpsNote(
                 tr(context, '$waiting طلب معلّق أو مرفوض مستني قرارك في كل الطلبات.',
                     '$waiting held or rejected requests are waiting for you in All requests.'),
                 tone: OpsTone.warning,
               ),
+            for (final n in nodes)
+              if (n.objs('supervisorsList').isNotEmpty) ...[
+                const SizedBox(height: 8),
+                OpsSectionTitle(_supervisorId == null
+                    ? tr(context, 'مشرفين ${n.str('typeAr')} (${n.integer('supervisors')})',
+                        '${tmTypeLabel(context, n.str('type'))} supervisors (${n.integer('supervisors')})')
+                    : tr(context, 'أرقام المشرف', "Supervisor's numbers")),
+                for (final sup in n.objs('supervisorsList'))
+                  _SupervisorFlowRow(
+                    sup: sup,
+                    focused: sup.integer('id') == _supervisorId,
+                    onFocus: () => _focusSupervisor(sup.integer('id'), sup.str('name')),
+                    onOpen: () => pushPage<void>(context, TmSupervisorDetailScreen(supervisorId: sup.integer('id'))),
+                  ),
+              ],
           ];
         },
       ),
@@ -166,6 +255,7 @@ class _FlowNode extends StatelessWidget {
     this.rounded = false,
     this.strong = false,
     this.dark = false,
+    this.onTap,
   });
 
   final IconData icon;
@@ -176,11 +266,12 @@ class _FlowNode extends StatelessWidget {
   final bool rounded;
   final bool strong;
   final bool dark;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final ink = dark ? onDark : AppColors.ink;
-    return Container(
+    final node = Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: dark ? AppColors.primaryDark : AppColors.surface,
@@ -208,6 +299,8 @@ class _FlowNode extends StatelessWidget {
         ),
       ]),
     );
+    if (onTap == null) return node;
+    return GestureDetector(behavior: HitTestBehavior.opaque, onTap: onTap, child: node);
   }
 }
 
@@ -343,4 +436,77 @@ class _LinesPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _LinesPainter old) => old.lines != lines;
+}
+
+/// One supervisor under the flowchart: status, decisions in the last 7 days,
+/// review time and what waits for the manager. Tap = draw the chart for him;
+/// the arrow opens his profile.
+class _SupervisorFlowRow extends StatelessWidget {
+  const _SupervisorFlowRow({required this.sup, required this.focused, required this.onFocus, required this.onOpen});
+
+  final Json sup;
+  final bool focused;
+  final VoidCallback onFocus;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = sup.obj('decisions');
+    final avg = sup.dblOrNull('avgReviewMinutes');
+    final suspended = sup.flag('suspended');
+    final online = sup.flag('online');
+    Widget stat(IconData icon, int value, Color color) => Padding(
+          padding: const EdgeInsetsDirectional.only(end: 10),
+          child: Row(mainAxisSize: MainAxisSize.min, children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 2),
+            Text('$value', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: color)),
+          ]),
+        );
+    return OpsCard(
+      onTap: onFocus,
+      borderColor: focused ? AppColors.primaryDark : null,
+      padding: const EdgeInsets.fromLTRB(12, 10, 4, 10),
+      child: Row(children: [
+        Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: suspended ? AppColors.warningDark : (online ? AppColors.success : AppColors.textMuted),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(sup.str('name'), maxLines: 1, overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
+            const SizedBox(height: 4),
+            Wrap(runSpacing: 4, children: [
+              stat(Icons.check, d.integer('approved'), AppColors.success),
+              stat(Icons.pause, d.integer('held'), AppColors.warningDark),
+              stat(Icons.close, d.integer('rejected'), AppColors.danger),
+              if (d.integer('deleted') > 0) stat(Icons.delete_outline, d.integer('deleted'), AppColors.ink),
+            ]),
+            const SizedBox(height: 2),
+            Text(
+              [
+                if (avg != null) tr(context, 'متوسط المراجعة ${avg.toStringAsFixed(1)} د', 'Avg review ${avg.toStringAsFixed(1)} min'),
+                tr(context, 'رفض ${sup.dbl('rejectRate').toStringAsFixed(0)}%', 'Reject ${sup.dbl('rejectRate').toStringAsFixed(0)}%'),
+                if (sup.integer('waitingForMe') > 0)
+                  tr(context, '${sup.integer('waitingForMe')} مستني قرارك', '${sup.integer('waitingForMe')} waiting for you'),
+                if (!sup.flag('distributed', true)) tr(context, 'غير موزّع', 'Not distributed'),
+              ].join(' · '),
+              style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+            ),
+          ]),
+        ),
+        IconButton(
+          tooltip: tr(context, 'ملف المشرف', 'Profile'),
+          onPressed: onOpen,
+          icon: Icon(Icons.chevron_left, color: AppColors.textMuted),
+        ),
+      ]),
+    );
+  }
 }

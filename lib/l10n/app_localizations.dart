@@ -7651,7 +7651,7 @@ abstract class AppLocalizations {
   /// No description provided for @wasalnyNotificationSourceChief.
   ///
   /// In ar, this message translates to:
-  /// **'رئيس المشرفين'**
+  /// **'المدير التنفيذي'**
   String get wasalnyNotificationSourceChief;
 
   /// No description provided for @wasalnyNotificationSourceWasalny.
@@ -9613,7 +9613,7 @@ abstract class AppLocalizations {
   /// No description provided for @productSupportSubtitle.
   ///
   /// In ar, this message translates to:
-  /// **'الدعم الإداري والتقني والتواصل مع رئيس المشرفين'**
+  /// **'الدعم الإداري والتقني والتواصل مع المدير التنفيذي'**
   String get productSupportSubtitle;
 
   /// No description provided for @productAdminSupportTitle.
@@ -9649,7 +9649,7 @@ abstract class AppLocalizations {
   /// No description provided for @productHeadSupervisorName.
   ///
   /// In ar, this message translates to:
-  /// **'رئيس المشرفين'**
+  /// **'المدير التنفيذي'**
   String get productHeadSupervisorName;
 
   /// No description provided for @productHeadSupervisorRole.
@@ -13261,7 +13261,7 @@ abstract class AppLocalizations {
   /// No description provided for @sectionHeadOfSupervisors.
   ///
   /// In ar, this message translates to:
-  /// **'رئيس المشرفين'**
+  /// **'المدير التنفيذي'**
   String get sectionHeadOfSupervisors;
 
   /// No description provided for @sectionHeadOfSupervisorsHint.

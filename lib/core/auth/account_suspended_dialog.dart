@@ -4,7 +4,7 @@ import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 
 /// Shows "your account is suspended": who suspended it (traffic manager or
-/// head of supervisors) and their name, the message they wrote and how long
+/// executive manager) and their name, the message they wrote and how long
 /// it lasts. Details come from the server's `account_suspended` response
 /// (kept in [AuthSession.suspensionDetails]).
 Future<void> showAccountSuspendedDialog(BuildContext context, String message) {
@@ -19,7 +19,7 @@ Future<void> showAccountSuspendedDialog(BuildContext context, String message) {
   final until = DateTime.tryParse('${details?['until'] ?? ''}')?.toLocal();
   final byRole = switch (by) {
     'trafficManager' => t('مدير الحركة', 'Traffic manager'),
-    'headOfSupervisors' => t('رئيس المشرفين', 'Head of supervisors'),
+    'headOfSupervisors' => t('المدير التنفيذي', 'Executive manager'),
     _ => '',
   };
   final duration = until == null

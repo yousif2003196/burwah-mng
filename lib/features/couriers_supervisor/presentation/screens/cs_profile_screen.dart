@@ -9,6 +9,7 @@ import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cas
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_messages_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/custody_deposit_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/decision_log_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/delivery_disputes_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/cs_common.dart';
 import 'package:barwah_app/features/supervisor_wallet/presentation/withdraw_requests_screen.dart';
 
@@ -93,6 +94,9 @@ class _CouriersSupervisorProfileScreenState extends State<CouriersSupervisorProf
           OpsCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(children: [
+              OpsMenuTile(icon: Icons.report_problem_outlined, title: tr(context, 'نزاعات التوصيل', 'Delivery disputes'),
+                  hint: tr(context, 'العميل بيقول ما وصلش', 'Not received'),
+                  onTap: () => pushPage<void>(context, const DeliveryDisputesScreen())),
               OpsMenuTile(icon: Icons.history, title: tr(context, 'سجل قراراتي', 'My decisions'),
                   onTap: () => pushPage<void>(context, const DecisionLogScreen())),
               OpsMenuTile(icon: Icons.forum_outlined, title: tr(context, 'المحادثات والبث', 'Messages & broadcast'),

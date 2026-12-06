@@ -275,7 +275,7 @@ class _ServicesSupervisorProfileScreenState
     );
   }
 
-  /// My permissions as set by the head of supervisors (from the server).
+  /// My permissions as set by the executive manager (from the server).
   Future<void> _showMyAccess() async {
     Map<String, dynamic>? data;
     String? error;

@@ -86,8 +86,8 @@ class AdminRequestStore {
               'حذف ${request.name} (${request.place}) - المسئول: ${request.managerName}.$reason عند الموافقة يختفي الفرع ويتقفل حسابه.',
           detailsEn:
               'Delete ${request.name} (${request.place}).$reason If approved the branch is hidden and its account closed.',
-          fromAr: 'رئيس المشرفين',
-          fromEn: 'Head of supervisors',
+          fromAr: 'المدير التنفيذي',
+          fromEn: 'Executive manager',
           origin: 'head',
           refId: 'branch-${request.id}',
           createdAt: request.requestedAt,
@@ -121,7 +121,7 @@ class AdminRequestStore {
       };
 
   /// Adds the supervisor deletion requests pending on the server (raised by the
-  /// head of supervisors from their device) to the queue. A failure doesn't
+  /// executive manager from their device) to the queue. A failure doesn't
   /// stop the local requests from showing.
   Future<void> _mergeServerDeletions(List<AdminRequest> items) async {
     try {
@@ -152,8 +152,8 @@ class AdminRequestStore {
               'Delete ${request.supervisorName} (${request.role}). Reason: ${request.reason}. ${request.notes}${placeEn.isEmpty ? '' : '\n$placeEn'}',
           fromAr: request.requestedByTrafficManager
               ? 'مدير الحركة: ${request.requestedBy}${request.governorate.isEmpty ? '' : ' (${request.governorate})'}'
-              : request.requestedBy.isEmpty ? 'رئيس المشرفين' : request.requestedBy,
-          fromEn: request.requestedByTrafficManager ? 'Traffic manager' : 'Head of supervisors',
+              : request.requestedBy.isEmpty ? 'المدير التنفيذي' : request.requestedBy,
+          fromEn: request.requestedByTrafficManager ? 'Traffic manager' : 'Executive manager',
           origin: 'head',
           refId: '#SUP-${request.supervisorId}',
           createdAt: request.requestedAt,
@@ -356,7 +356,7 @@ class AdminRequestStore {
       AdminRequestStatus.approved => (
           'الأدمن قبل التصعيد',
           'Admin accepted the escalation',
-          'قبل الأدمن التصعيد ونُفّذ طلب رئيس المشرفين',
+          'قبل الأدمن التصعيد ونُفّذ طلب المدير التنفيذي',
           'The admin accepted the escalation and the head supervisor request is carried out',
         ),
       AdminRequestStatus.rejected => (
@@ -399,7 +399,7 @@ class AdminRequestStore {
       ));
     }
     if (request.status == AdminRequestStatus.frozen) {
-      // The case returns to the head of supervisors' queue as a new request
+      // The case returns to the executive manager' queue as a new request
       // with the admin's note.
       await _events.publish(LocalEvent(
         id: 'admin-return-${request.id}-$stamp',

@@ -35,7 +35,7 @@ class AuthRefreshInterceptor extends Interceptor {
     ErrorInterceptorHandler handler,
   ) async {
     final request = err.requestOptions;
-    // The account was suspended by the head of supervisors: end the session and
+    // The account was suspended by the executive manager: end the session and
     // show the suspension message.
     final suspended = AuthSession.suspensionFrom(err.response?.data);
     if (suspended != null &&

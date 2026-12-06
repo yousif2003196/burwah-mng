@@ -25,7 +25,7 @@ class HeadSupervisorAuditRecord {
     this.refId,
   });
 
-  /// A decision on an ad the head of supervisors can open and review.
+  /// A decision on an ad the executive manager can open and review.
   bool get opensAd =>
       refId != null &&
       (actionKey.startsWith('ad_') || actionKey.startsWith('used_ad_'));

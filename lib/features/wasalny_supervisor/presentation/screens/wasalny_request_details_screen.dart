@@ -127,7 +127,7 @@ class _WasalnyRequestDetailsScreenState extends State<WasalnyRequestDetailsScree
     );
   }
 
-  /// Escalates the request to the head of supervisors with a reason (they get a
+  /// Escalates the request to the executive manager with a reason (they get a
   /// notification and it appears under "supervisor escalations").
   Future<void> _escalate() async {
     final ar = isArabicLocale(context);

@@ -172,7 +172,7 @@ class _HeadSupervisorBroadcastSheetState
             id: '$eventBaseId-$accountId',
             recipient: accountId,
             source: 'head',
-            titleAr: 'توجيه من رئيس المشرفين',
+            titleAr: 'توجيه من المدير التنفيذي',
             titleEn: 'Direction from the head supervisor',
             messageAr:
                 'إلى: ${recipients.where((item) => item.accountId == accountId).map((item) => '${item.name} (${item.id})').join('، ')}\n$message',
@@ -238,7 +238,7 @@ class _HeadSupervisorBroadcastSheetState
                 const Spacer(),
                 Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
                   Text(headSupervisorText(context, arabic: 'إشعار المشرفين', english: 'Notify supervisors'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.ink)),
-                  Text(headSupervisorText(context, arabic: 'توجيه إداري مباشر من رئيس المشرفين', english: 'Direct instruction from the Head Supervisor'), style: TextStyle(fontSize: 9, color: AppColors.textSecondary)),
+                  Text(headSupervisorText(context, arabic: 'توجيه إداري مباشر من المدير التنفيذي', english: 'Direct instruction from the Head Supervisor'), style: TextStyle(fontSize: 9, color: AppColors.textSecondary)),
                 ]),
                 const SizedBox(width: 8),
                 CircleAvatar(radius: 18, backgroundColor: AppColors.infoLight, child: MotionIcon(Icons.campaign_outlined, size: 18, color: AppColors.ink)),

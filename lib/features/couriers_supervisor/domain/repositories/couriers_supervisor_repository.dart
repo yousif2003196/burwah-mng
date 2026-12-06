@@ -18,6 +18,7 @@ abstract class CouriersSupervisorRepository {
   Future<Either<Failure, List<ExpiringDocument>>> expiringDocuments(String filter);
   Future<Either<Failure, String>> sendDocAlert({List<int> courierIds = const [], bool all = false});
   Future<Either<Failure, String>> suspendUntilRenewal(int courierId, String docKey);
+  Future<Either<Failure, String>> setDocumentDate(int courierId, String docKey, DateTime date);
 
   // Live tracking and courier profile
   Future<Either<Failure, LiveSnapshot>> live({int? cityId});

@@ -40,7 +40,7 @@ class _FinanceAdminDeskEntryState extends State<FinanceAdminDeskEntry> {
     try {
       final instructions = await FinanceInstructionStore().getAll();
       final requests = await AdminRequestStore().getAll();
-      // طلبات الصرف من رئيس المشرفين على السيرفر.
+      // طلبات الصرف من المدير التنفيذي على السيرفر.
       var serverPending = 0;
       try {
         serverPending = await FinanceServerRequestsApi().pendingCount();

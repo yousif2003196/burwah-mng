@@ -34,7 +34,7 @@ class MarketBranch {
   /// Shown to customers in the Berwah market.
   final bool isActive;
 
-  /// The head of supervisors requested its deletion and the admin hasn't
+  /// The executive manager requested its deletion and the admin hasn't
   /// decided yet.
   final bool deletionPending;
   final String deletionReason;
@@ -45,7 +45,7 @@ class MarketBranch {
   final int productsCount;
 }
 
-/// Branch data entered by the head of supervisors.
+/// Branch data entered by the executive manager.
 class MarketBranchDraft {
   const MarketBranchDraft({
     required this.name,

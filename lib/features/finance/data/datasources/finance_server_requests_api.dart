@@ -6,7 +6,7 @@ import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/features/finance/domain/entities/finance_instruction.dart';
 
-/// طلبات الصرف اللي رئيس المشرفين قررها (تعويض شكوى، استرداد أوردر، صرف كابتن)
+/// طلبات الصرف اللي المدير التنفيذي قررها (تعويض شكوى، استرداد أوردر، صرف كابتن)
 /// من `api/FinanceRequests`. بتظهر في مكتب الأدمن كتعليمات بمعرّف `srv-fr-{id}`.
 class FinanceServerRequestsApi {
   static const prefix = 'srv-fr-';

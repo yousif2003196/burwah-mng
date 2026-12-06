@@ -5,6 +5,7 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/traffic_manager/data/traffic_manager_api.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_sup_common.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart' show tmOutcomeOf;
 
 /// A supervisor's action log (TM_SupLog.png): filters, grouped by day,
 /// 50 per page from the server, never deleted.
@@ -18,13 +19,13 @@ class TmSupervisorLogScreen extends StatefulWidget {
 }
 
 /// Filter of a log action key (accept / hold / reject), from the key's wording.
-String? tmLogKind(String key) {
-  final k = key.toLowerCase();
-  if (k.contains('reject')) return 'reject';
-  if (k.contains('hold') || k.contains('held') || k.contains('suspend')) return 'hold';
-  if (k.contains('approv') || k.contains('accept') || k.contains('activat')) return 'accept';
-  return null;
-}
+String? tmLogKind(String key) => switch (tmOutcomeOf({'action': key})) {
+      'rejected' => 'reject',
+      'held' => 'hold',
+      'approved' => 'accept',
+      'deleted' => 'delete',
+      _ => null,
+    };
 
 class _TmSupervisorLogScreenState extends State<TmSupervisorLogScreen> {
   String _filter = 'all';
@@ -34,6 +35,7 @@ class _TmSupervisorLogScreenState extends State<TmSupervisorLogScreen> {
   bool _hasMore = true;
   bool _loading = false;
   String? _error;
+  int _request = 0;
 
   @override
   void initState() {
@@ -42,7 +44,8 @@ class _TmSupervisorLogScreenState extends State<TmSupervisorLogScreen> {
   }
 
   Future<void> _load({bool reset = false}) async {
-    if (_loading || (!reset && !_hasMore)) return;
+    if (!reset && (_loading || !_hasMore)) return;
+    final request = ++_request;
     if (reset) {
       _page = 1;
       _hasMore = true;
@@ -50,8 +53,10 @@ class _TmSupervisorLogScreenState extends State<TmSupervisorLogScreen> {
       _error = null;
     }
     setState(() => _loading = true);
-    final result = await tmApi.supervisorLog(widget.supervisorId, page: _page);
-    if (!mounted) return;
+    final outcome = _filter == 'all' || _filter == 'edited' ? null : _filter;
+    final result = await tmApi.supervisorLog(widget.supervisorId, page: _page, outcome: outcome);
+    // A newer filter started while this page was loading.
+    if (!mounted || request != _request) return;
     setState(() {
       _loading = false;
       result.fold((f) => _error = f.message, (d) {
@@ -67,11 +72,14 @@ class _TmSupervisorLogScreenState extends State<TmSupervisorLogScreen> {
   Widget build(BuildContext context) {
     final filters = {
       'all': tr(context, 'الكل', 'All'),
-      'accept': tr(context, 'قبول', 'Accepted'),
-      'hold': tr(context, 'تعليق', 'Held'),
-      'reject': tr(context, 'رفض', 'Rejected'),
+      'approved': tr(context, 'قبول', 'Accepted'),
+      'held': tr(context, 'تعليق', 'Held'),
+      'rejected': tr(context, 'رفض', 'Rejected'),
+      'deleted': tr(context, 'حذف', 'Deleted'),
+      'edited': tr(context, 'اتعدّل', 'Overridden'),
     };
-    final shown = _filter == 'all' ? _items : _items.where((e) => tmLogKind(e.str('action')) == _filter).toList();
+    // The outcome filters run on the server (paged); "overridden" is read from the loaded lines.
+    final shown = _filter == 'edited' ? _items.where((e) => e.obj('overridden').isNotEmpty).toList() : _items;
     final groups = <String, List<Json>>{};
     for (final e in shown) {
       groups.putIfAbsent(dateOf(e.date('createdAt')), () => []).add(e);
@@ -92,7 +100,10 @@ class _TmSupervisorLogScreenState extends State<TmSupervisorLogScreen> {
             children: [
               OpsChips(chips: [
                 for (final e in filters.entries)
-                  OpsChipData(e.value, selected: _filter == e.key, onTap: () => setState(() => _filter = e.key)),
+                  OpsChipData(e.value, selected: _filter == e.key, onTap: () {
+                    setState(() => _filter = e.key);
+                    _load(reset: true);
+                  }),
               ]),
               if (_error != null && _items.isEmpty)
                 OpsErrorView(message: _error!, onRetry: () => _load(reset: true))
@@ -122,12 +133,14 @@ class TmLogLine extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (tmLogKind(item.str('action'))) {
-      'reject' => AppColors.danger,
-      'hold' => AppColors.warningDark,
-      'accept' => AppColors.success,
+    final color = switch (tmOutcomeOf(item)) {
+      'rejected' => AppColors.danger,
+      'held' => AppColors.warningDark,
+      'approved' => AppColors.success,
+      'deleted' => AppColors.ink,
       _ => AppColors.textMuted,
     };
+    final overridden = item.obj('overridden');
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 9),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -141,6 +154,15 @@ class TmLogLine extends StatelessWidget {
             Text(item.str('subject'), style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
             if (item.str('details').isNotEmpty)
               Text(item.str('details'), style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            if (overridden.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: OpsBadge(
+                  tr(context, 'اتعدّل بواسطتك: ${_overrideAr(overridden.str('action'))}',
+                      'Overridden by you: ${overridden.str('action')}'),
+                  tone: OpsTone.info,
+                ),
+              ),
           ]),
         ),
         const SizedBox(width: 8),
@@ -149,3 +171,11 @@ class TmLogLine extends StatelessWidget {
     );
   }
 }
+
+String _overrideAr(String action) => switch (action) {
+      'confirm' => 'تأكيد القرار',
+      'accept' => 'قبول',
+      'reject' => 'رفض نهائي',
+      'redirect' => 'إعادة توجيه',
+      _ => action,
+    };

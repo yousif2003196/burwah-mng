@@ -10,7 +10,7 @@ import 'package:barwah_app/features/head_supervisor/domain/usecases/get_service_
 import 'package:barwah_app/features/head_supervisor/domain/usecases/get_used_complaint_escalations_usecase.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/controllers/boss_load_state.dart';
 
-/// Source of an item awaiting the head of supervisors' decision.
+/// Source of an item awaiting the executive manager' decision.
 enum BossDecisionKind {
   serviceRequest,
   provider,
@@ -46,7 +46,7 @@ class BossDecisionItem {
   });
 }
 
-/// "Overview" indicators that need the head of supervisors' decision.
+/// "Overview" indicators that need the executive manager' decision.
 class BossOverviewSnapshot {
   /// Everything awaiting their decision: escalations + open complaints.
   final int pendingDecisions;
@@ -66,7 +66,7 @@ class BossOverviewSnapshot {
 
 typedef BossOverviewState = BossLoadState<BossOverviewSnapshot>;
 
-/// Collects everything awaiting the head of supervisors' decision across
+/// Collects everything awaiting the executive manager' decision across
 /// departments: suspicious service requests, raised service providers,
 /// escalated used-goods complaints, and open complaints.
 class BossOverviewCubit extends Cubit<BossOverviewState> {

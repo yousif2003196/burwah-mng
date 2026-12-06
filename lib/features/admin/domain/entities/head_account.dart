@@ -21,7 +21,7 @@ extension HeadPermissionLabels on HeadPermission {
       };
 }
 
-/// Sections that can be assigned to a head of supervisors as their sector.
+/// Sections that can be assigned to a executive manager as their sector.
 class HeadSectors {
   const HeadSectors._();
 

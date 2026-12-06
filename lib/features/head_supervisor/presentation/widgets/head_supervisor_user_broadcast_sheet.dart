@@ -22,9 +22,9 @@ enum UserBroadcastAudience {
   final IconData icon;
 }
 
-/// A notification from the head of supervisors to user-app users (all or a
+/// A notification from the admin (app owner) to user-app users (all or a
 /// category), showing the recipient count before sending. Returns the server
-/// message when sent.
+/// message when sent. Only the admin may send it (the server refuses others).
 class HeadSupervisorUserBroadcastSheet extends StatefulWidget {
   const HeadSupervisorUserBroadcastSheet({super.key});
 

@@ -14,7 +14,7 @@ import 'package:barwah_app/features/head_supervisor/presentation/widgets/common/
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/wallet/wallet_cards.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/wallet/wallet_form_widgets.dart';
 
-/// Head of supervisors wallet:
+/// Executive manager wallet:
 /// - `GET api/BossOfSupervisor/wallet` for the balance and history
 /// - `POST api/BossOfSupervisor/wallet/payout` a withdrawal request approved by
 /// the finance supervisor
@@ -47,7 +47,7 @@ class _WalletView extends StatelessWidget {
         ),
         title: Text(
             headSupervisorText(context,
-                arabic: 'محفظة رئيس المشرفين', english: 'Supervisor Wallet'),
+                arabic: 'محفظة المدير التنفيذي', english: 'Supervisor Wallet'),
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600)),
         centerTitle: true,
         actions: [

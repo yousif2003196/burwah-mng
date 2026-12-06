@@ -70,3 +70,39 @@ class TmCityFilter extends StatelessWidget {
     );
   }
 }
+
+/// Outcomes of a supervisor action as the server classifies them.
+const tmOutcomes = ['approved', 'held', 'rejected', 'deleted', 'other'];
+
+/// The outcome of a log / activity line: the server's `outcome`, or read from
+/// the action key for older payloads.
+String tmOutcomeOf(Json item) {
+  final outcome = item.str('outcome');
+  if (outcome.isNotEmpty) return outcome;
+  final k = item.str('action').toLowerCase();
+  if (k.contains('unsuspend') || k.contains('reactivat') || k.contains('reopen')) return 'other';
+  if (k.contains('delet') || k.contains('remov')) return 'deleted';
+  if (k.contains('reject')) return 'rejected';
+  if (k.contains('hold') || k.contains('held') || k.contains('suspend') || k.contains('hide') || k.contains('info')) {
+    return 'held';
+  }
+  if (k.contains('approv') || k.contains('accept')) return 'approved';
+  return 'other';
+}
+
+String tmOutcomeLabel(BuildContext context, String outcome) => switch (outcome) {
+      'approved' => tr(context, 'اتقبلت', 'Approved'),
+      'held' => tr(context, 'اتعلّقت', 'On hold'),
+      'rejected' => tr(context, 'اترفضت', 'Rejected'),
+      'deleted' => tr(context, 'اتحذفت', 'Deleted'),
+      'other' => tr(context, 'إجراءات تانية', 'Other'),
+      _ => tr(context, 'الكل', 'All'),
+    };
+
+OpsTone tmOutcomeTone(String outcome) => switch (outcome) {
+      'approved' => OpsTone.success,
+      'held' => OpsTone.warning,
+      'rejected' => OpsTone.danger,
+      'deleted' => OpsTone.dark,
+      _ => OpsTone.neutral,
+    };

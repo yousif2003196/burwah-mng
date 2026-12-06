@@ -4,7 +4,7 @@ import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/network/api_endpoints.dart';
 
-/// A supervisor's escalation to the head of supervisors, as the server returns
+/// A supervisor's escalation to the executive manager, as the server returns
 /// it.
 class SupervisorEscalationRecord {
   const SupervisorEscalationRecord({
@@ -26,7 +26,7 @@ class SupervisorEscalationRecord {
     this.managerName = '',
   });
 
-  /// محافظة المشرف اللي صعّد، ومدير الحركة اللي رفعه لرئيس المشرفين (لو جه عن طريقه).
+  /// محافظة المشرف اللي صعّد، ومدير الحركة اللي رفعه للمدير التنفيذي (لو جه عن طريقه).
   final String governorate;
   final String managerName;
 
@@ -39,7 +39,7 @@ class SupervisorEscalationRecord {
   final String reason;
   final String supervisorName;
 
-  /// 0 awaiting the head of supervisors, 1 resolved, 2 returned to the
+  /// 0 awaiting the executive manager, 1 resolved, 2 returned to the
   /// supervisor, 3 raised to the admin.
   final int status;
   final String statusText;
@@ -168,7 +168,7 @@ class SupervisorEscalationsApi {
   Future<List<SupervisorEscalationRecord>> mine() =>
       _list(ApiEndpoints.mySupervisorEscalations);
 
-  /// Head of supervisors: pending items only by default.
+  /// Executive manager: pending items only by default.
   Future<List<SupervisorEscalationRecord>> pending() =>
       _list(ApiEndpoints.supervisorEscalations);
 

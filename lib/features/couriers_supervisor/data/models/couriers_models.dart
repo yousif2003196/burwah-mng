@@ -64,6 +64,8 @@ abstract final class CouriersModels {
         url: j.strOrNull('url'),
         state: j.str('state', 'missing'),
         expiresAt: j.date('expiresAt'),
+        dateKind: j.strOrNull('dateKind'),
+        issuedAt: j.date('issuedAt'),
       );
 
   static ApplicationDetails details(Map<String, dynamic> j) => ApplicationDetails(
@@ -88,6 +90,9 @@ abstract final class CouriersModels {
         expired: j.flag('expired'),
         alertSentAt: j.date('alertSentAt'),
         suspendedForDoc: j.flag('suspendedForDoc'),
+        missingDate: j.flag('missingDate'),
+        dateKind: j.strOrNull('dateKind'),
+        docUrl: j.strOrNull('docUrl'),
       );
 
   static ScopeCity city(Map<String, dynamic> j) =>

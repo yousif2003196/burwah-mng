@@ -131,7 +131,7 @@ class _MerchantsDashboardScreenState extends State<MerchantsDashboardScreen> {
 
                     if (AuthSession.isSignedIn) ...[
                       const SizedBox(height: 12),
-                      // 1.1 Escalations to the head of supervisors (from the
+                      // 1.1 Escalations to the executive manager (from the
                       // server).
                       const ScrollFx(child: MerchantServerEscalationsButton()),
                     ],

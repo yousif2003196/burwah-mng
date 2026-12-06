@@ -108,7 +108,7 @@ class SupervisorScope {
   static void clear() => current.value = null;
 
   /// true when the supervisor's escalations go to a traffic manager (the new
-  /// structure); false = straight to the head of supervisors, as before.
+  /// structure); false = straight to the executive manager, as before.
   static bool get escalatesToManager {
     final scope = current.value;
     return scope != null &&
@@ -117,13 +117,13 @@ class SupervisorScope {
   }
 
   /// Who an escalation goes to, for button and message texts.
-  static String get targetAr => escalatesToManager ? 'مدير الحركة' : 'رئيس المشرفين';
+  static String get targetAr => escalatesToManager ? 'مدير الحركة' : 'المدير التنفيذي';
   static String get targetEn => escalatesToManager ? 'traffic manager' : 'head supervisor';
 
   /// "Follows: traffic manager · governorate" line for profiles.
   String followsLine(bool arabic) {
     final role = switch (managerRole) {
-      'headOfSupervisors' => arabic ? 'رئيس المشرفين' : 'Head of supervisors',
+      'headOfSupervisors' => arabic ? 'المدير التنفيذي' : 'Executive manager',
       _ => arabic ? 'مدير الحركة' : 'Traffic manager',
     };
     final who = managerName.isEmpty ? role : '$role $managerName';

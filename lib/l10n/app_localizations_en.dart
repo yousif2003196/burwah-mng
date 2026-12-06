@@ -7311,7 +7311,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get sectionFinanceHint => 'Withdrawals, subscriptions and settlements';
 
   @override
-  String get sectionHeadOfSupervisors => 'Head of supervisors';
+  String get sectionHeadOfSupervisors => 'Executive manager';
 
   @override
   String get sectionHeadOfSupervisorsHint =>

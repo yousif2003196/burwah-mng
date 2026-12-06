@@ -45,7 +45,7 @@ class _ProfileView extends StatelessWidget {
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.ink,
         elevation: 0,
-        title: Text(profileText(context, 'رئيس المشرفين', 'Head Supervisor'),
+        title: Text(profileText(context, 'المدير التنفيذي', 'Head Supervisor'),
             style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
         // الإشعارات من الجرس اللي في الشريط الرئيسي (إشعارات السيرفر).
       ),
@@ -270,7 +270,7 @@ class _ProfileBodyState extends State<_ProfileBody> {
     await cubit.load();
   }
 
-  /// All the head of supervisors' actions from the server (`me/activity`).
+  /// All the executive manager' actions from the server (`me/activity`).
   Future<List<BossAuditLog>> _loadAllActivity() async {
     if (!HeadSupervisorApiDataSource.canUse) return profile.recentAuditLogs;
     final rows = await sl<HeadSupervisorApiDataSource>().myActivity(take: 150);
@@ -335,7 +335,7 @@ class _ProfileBodyState extends State<_ProfileBody> {
       builder: (context) => AlertDialog(
         title: Text(profileText(context, 'إنهاء الجلسة؟', 'End session?')),
         content: Text(profileText(context,
-            'سيتم تسجيل الخروج من حساب رئيس المشرفين.',
+            'سيتم تسجيل الخروج من حساب المدير التنفيذي.',
             'You will be signed out of the Head Supervisor account.')),
         actions: [
           TextButton(

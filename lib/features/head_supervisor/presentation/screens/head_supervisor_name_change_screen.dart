@@ -9,7 +9,7 @@ import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
 /// Name-change requests from the user app (customers, captains and store
-/// owners): the head of supervisors approves the new name as sent, corrects it
+/// owners): the executive manager approves the new name as sent, corrects it
 /// and approves, or rejects it with a reason the person reads.
 class HeadSupervisorNameChangeScreen extends StatefulWidget {
   const HeadSupervisorNameChangeScreen({super.key, this.focusId});

@@ -4,7 +4,7 @@ const chatAccounts = <String, (String, String)>{
   'products': ('مشرف المنتجات', 'Product supervisor'),
   'wasalny': ('مشرف وصلني', 'Wasalny supervisor'),
   'services': ('مشرف الخدمات', 'Services supervisor'),
-  'head': ('رئيس المشرفين', 'Head supervisor'),
+  'head': ('المدير التنفيذي', 'Head supervisor'),
   'couriers': ('مشرف المناديب', 'Couriers supervisor'),
   'traffic': ('مدير الحركة', 'Traffic manager'),
   'admin': ('الأدمن', 'Admin'),

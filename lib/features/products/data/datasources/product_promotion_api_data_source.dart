@@ -85,7 +85,7 @@ class ProductPromotionApiDataSource {
   }
 
   /// حد بنر VIP لمحافظة واحدة (0 = الإعلانات اللي ملهاش محافظة). [limit] = null يرجّعها للحد الافتراضي.
-  /// PUT api/AdPromotion/Settings/Governorates/{id} — رئيس المشرفين بس. بيرجّع عدد الإعلانات اللي دخلت البنر.
+  /// PUT api/AdPromotion/Settings/Governorates/{id} — المدير التنفيذي بس. بيرجّع عدد الإعلانات اللي دخلت البنر.
   Future<int> saveGovernorateVipLimit(int governorateId, int? limit) async {
     try {
       final response = await apiConsumer.put<Object>(

@@ -13,7 +13,7 @@ import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supe
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_merchant_case_sheet.dart';
 
 /// Escalations from the new products, merchants and services complaints
-/// supervisors (`api/SupervisorEscalations`). The head of supervisors resolves
+/// supervisors (`api/SupervisorEscalations`). The executive manager resolves
 /// / returns to the supervisor / raises to the admin, and the decision reaches
 /// the escalating supervisor.
 class HeadSupervisorEscalationsPanel extends StatefulWidget {
@@ -227,7 +227,7 @@ void _openReference(BuildContext context, SupervisorEscalationRecord item) {
           title: item.title,
           description: item.reason,
           complainant: '',
-          status: const BossStatus(raw: 'مصعد لرئيس المشرفين', kind: BossStatusKind.escalated),
+          status: const BossStatus(raw: 'مصعد للمدير التنفيذي', kind: BossStatusKind.escalated),
           createdAt: item.createdAt,
         ),
       ),

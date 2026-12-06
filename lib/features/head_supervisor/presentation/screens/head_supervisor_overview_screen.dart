@@ -140,7 +140,7 @@ class _HeadSupervisorOverviewScreenState
       api.getTrafficManagers().catchError((Object _) => <Map<String, dynamic>>[]),
     ]);
     final dashboard = results[0] as HeadSupervisorDashboard;
-    // رئيس المشرفين بيشوف مديرين الحركة (والمالية) بس؛ المشرفين من ملف مدير الحركة.
+    // المدير التنفيذي بيشوف مديرين الحركة (والمالية) بس؛ المشرفين من ملف مدير الحركة.
     final supervisors = (results[1] as List<HeadSupervisorRecord>)
         .where((s) =>
             s.accountId == HeadSupervisorApiDataSource.trafficManagerAccount ||

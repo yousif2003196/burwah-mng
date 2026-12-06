@@ -25,7 +25,7 @@ String _num(Object? v) {
   return d == d.truncateToDouble() ? d.toStringAsFixed(0) : d.toStringAsFixed(2);
 }
 
-/// Platform commission on merchants: the head of supervisors sets the general
+/// Platform commission on merchants: the executive manager sets the general
 /// one (a percentage or a fixed amount per order) and can set a special
 /// commission for any merchant. The commission is deducted before the order
 /// money reaches the merchant's wallet.

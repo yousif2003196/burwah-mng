@@ -72,7 +72,7 @@ class _ProductSupervisorProfileScreenState
   // الرصيد الحقيقي من api/Wallet/Summary (null = لسه بيحمّل أو فشل).
   double? _walletBalance;
 
-  // صلاحياتي كما حددها رئيس المشرفين (GET SupervisorForAd/my-access).
+  // صلاحياتي كما حددها المدير التنفيذي (GET SupervisorForAd/my-access).
   Map<String, dynamic>? _access;
   bool _accessFailed = false;
 
@@ -408,7 +408,7 @@ class _ProductSupervisorProfileScreenState
   String get _roleLabel => switch (AuthSession.backendRole) {
         'SupervisorUsed' => 'مشرف وصلني (المستعمل)',
         'Admin' => 'مدير النظام',
-        'BossOfSupervisor' => 'رئيس المشرفين',
+        'BossOfSupervisor' => 'المدير التنفيذي',
         _ => 'مشرف مراجعة المنتجات الجديدة',
       };
 
@@ -593,7 +593,7 @@ class _ProductSupervisorProfileScreenState
     }
   }
 
-  /// صلاحياتي كما حددها رئيس المشرفين، ظاهرة على طول بدل نافذة.
+  /// صلاحياتي كما حددها المدير التنفيذي، ظاهرة على طول بدل نافذة.
   Widget _buildAccessCard() {
     final data = _access;
     Widget body;
@@ -1073,7 +1073,7 @@ class _ProductSupervisorProfileScreenState
           _operationLink(
             icon: Icons.chat_outlined,
             title: 'المحادثات والدعم',
-            subtitle: 'المشرف المالي ورئيس المشرفين وفريق الدعم التقني',
+            subtitle: 'المشرف المالي والمدير التنفيذي وفريق الدعم التقني',
             onTap: () => _openPage(ProductSupervisorChatsScreen(
               accountId: widget.conversationsAccountId,
             )),
@@ -1198,7 +1198,7 @@ class _ProductSupervisorProfileScreenState
         ],
       );
 
-  /// صلاحياتي الحقيقية كما حددها رئيس المشرفين (`GET my-access`).
+  /// صلاحياتي الحقيقية كما حددها المدير التنفيذي (`GET my-access`).
   Future<void> _confirmLogout() async {
     final l10n = AppLocalizations.of(context)!;
     final shouldLogout = await showDialog<bool>(

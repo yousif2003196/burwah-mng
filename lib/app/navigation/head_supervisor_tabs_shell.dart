@@ -137,7 +137,7 @@ class _HeadSupervisorTabsShellState extends State<HeadSupervisorTabsShell>
       backgroundColor: AppColors.scaffold,
       extendBody: true,
       appBar: RollingAppBar(
-        // Always docked for the head of supervisors: rolling the bar hid it and
+        // Always docked for the executive manager: rolling the bar hid it and
         // changed the content height abruptly while scrolling (a jump), and it
         // only came back at the top of the page.
         docked: true,

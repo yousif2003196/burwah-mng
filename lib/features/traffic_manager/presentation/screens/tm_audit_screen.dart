@@ -106,7 +106,7 @@ class _TmAuditScreenState extends State<TmAuditScreen> {
                 for (final e in _filters.entries)
                   OpsChipData(tr(context, e.value.$1, e.value.$2), selected: _filter == e.key, onTap: () => setState(() => _filter = e.key)),
               ]),
-              OpsNote(tr(context, 'السجل ده للقراءة بس، ورئيس المشرفين بيشوفه.', 'Read only. The head of supervisors sees this log.')),
+              OpsNote(tr(context, 'السجل ده للقراءة بس، والمدير التنفيذي بيشوفه.', 'Read only. The executive manager sees this log.')),
               if (_error != null && _items.isEmpty)
                 OpsErrorView(message: _error!, onRetry: () => _load(reset: true))
               else if (shown.isEmpty && !_loading)

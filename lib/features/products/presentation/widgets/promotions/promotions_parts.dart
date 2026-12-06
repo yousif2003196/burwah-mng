@@ -56,8 +56,8 @@ class PromotionsVipLimitCard extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             isArabic
-                ? 'الحد الحالي: $limit (للعرض فقط، يعدّله رئيس المشرفين)'
-                : 'Current limit: $limit (view only, set by the head of supervisors)',
+                ? 'الحد الحالي: $limit (للعرض فقط، يعدّله المدير التنفيذي)'
+                : 'Current limit: $limit (view only, set by the executive manager)',
             style: TextStyle(
               color: AppColors.ink,
               fontSize: 13,

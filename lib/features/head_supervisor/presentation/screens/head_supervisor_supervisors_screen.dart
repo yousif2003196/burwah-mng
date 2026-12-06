@@ -14,6 +14,7 @@ import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervi
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_record.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_supervisor_details_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_traffic_manager_screen.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/head_unassigned_supervisors_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/traffic_managers/head_add_traffic_manager_sheet.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_add_supervisor_sheet.dart';
@@ -45,6 +46,9 @@ class _HeadSupervisorSupervisorsScreenState
   final _searchController = TextEditingController();
   String _searchQuery = '';
   late String _filter;
+  /// القسم المعروض: managers (مديرين الحركة) / couriers (مشرفين المناديب) /
+  /// departments (مشرفين الأقسام والمالية) / support (فريق الدعم).
+  String _section = 'managers';
   // الحساب الحقيقي يبدأ فاضي لحد ما السيرفر يرد (مفيش أسماء تجريبية تظهر كأنها حقيقية).
   List<HeadSupervisorRecord> _supervisors = HeadSupervisorApiDataSource.canUse
       ? <HeadSupervisorRecord>[]
@@ -74,11 +78,9 @@ class _HeadSupervisorSupervisorsScreenState
       setState(() {
         _supervisors = records.isEmpty && !HeadSupervisorApiDataSource.canUse
             ? List.of(HeadSupervisorRosterStore.defaultRoster)
-            // الحساب الحقيقي: رئيس المشرفين بيشوف مديرين الحركة (والمالية) بس،
-            // ومشرفين كل محافظة بيظهروا عرض بس من ملف مدير الحركة (القرار 1).
-            : HeadSupervisorApiDataSource.canUse
-                ? records.where(_isListed).toList()
-                : List.of(records);
+            // المدير التنفيذي متحكم في كل طاقم الإشراف: مديرين الحركة، ومشرفين
+            // المناديب، ومشرفين الأقسام والمالية، وفريق الدعم (كل قسم في تبويب).
+            : List.of(records);
         _loading = false;
         _loadFailed = false;
       });
@@ -128,7 +130,7 @@ class _HeadSupervisorSupervisorsScreenState
           subjectId: supervisor.id,
           kind: 'supervisor_management',
           title: title,
-          details: 'المنفذ: رئيس المشرفين. $details',
+          details: 'المنفذ: المدير التنفيذي. $details',
           department: supervisor.department,
           occurredAt: occurredAt,
         ),
@@ -150,11 +152,26 @@ class _HeadSupervisorSupervisorsScreenState
   static bool _isTrafficManager(HeadSupervisorRecord s) =>
       s.accountId == HeadSupervisorApiDataSource.trafficManagerAccount;
 
-  static bool _isListed(HeadSupervisorRecord s) =>
-      _isTrafficManager(s) || s.accountId == 'finance';
+  static String _sectionOf(HeadSupervisorRecord s) => _isTrafficManager(s)
+      ? 'managers'
+      : s.accountId == HeadSupervisorApiDataSource.couriersAccount
+          ? 'couriers'
+          : s.accountId == HeadSupervisorApiDataSource.supportAccount
+              ? 'support'
+              : 'departments';
+
+  /// حسابات ليها شاشاتها وصلاحياتها الثابتة: الزرار عندها = كلمة المرور والجلسات.
+  static bool _fixedRole(HeadSupervisorRecord s) => _sectionOf(s) != 'departments';
+
+  /// مشرف قسم أو مناديب: ينفع يتنقل بين مديرين الحركة.
+  static bool _transferable(HeadSupervisorRecord s) =>
+      _sectionOf(s) == 'couriers' || (_sectionOf(s) == 'departments' && s.accountId != 'finance');
+
+  List<HeadSupervisorRecord> get _sectionSupervisors =>
+      _supervisors.where((s) => !HeadSupervisorApiDataSource.canUse || _sectionOf(s) == _section).toList();
 
   List<HeadSupervisorRecord> get _visibleSupervisors {
-    return _supervisors.where((supervisor) {
+    return _sectionSupervisors.where((supervisor) {
       final matchesFilter = switch (_filter) {
         'active' => !supervisor.suspended && !supervisor.deletionPending,
         'suspended' => supervisor.suspended,
@@ -182,15 +199,16 @@ class _HeadSupervisorSupervisorsScreenState
   }
 
   List<HeadSupervisorsFilter> _filters(BuildContext context) {
-    final active = _supervisors
+    final pool = _sectionSupervisors;
+    final active = pool
         .where((item) => !item.suspended && !item.deletionPending)
         .length;
-    final suspended = _supervisors.where((item) => item.suspended).length;
+    final suspended = pool.where((item) => item.suspended).length;
     final deletionPending =
-        _supervisors.where((item) => item.deletionPending).length;
-    final reviewAds = _supervisors.where((item) => item.reviewAds).length;
+        pool.where((item) => item.deletionPending).length;
+    final reviewAds = pool.where((item) => item.reviewAds).length;
     final filters = <HeadSupervisorsFilter>[
-      HeadSupervisorsFilter('all', headSupervisorText(context, arabic: 'الكل', english: 'All'), _supervisors.length, Icons.people_outline),
+      HeadSupervisorsFilter('all', headSupervisorText(context, arabic: 'الكل', english: 'All'), pool.length, Icons.people_outline),
       HeadSupervisorsFilter('active', headSupervisorText(context, arabic: 'نشط', english: 'Active'), active, Icons.check_circle_outline),
       HeadSupervisorsFilter(
           'suspended', headSupervisorText(context, arabic: 'معلّق', english: 'Suspended'), suspended, Icons.pause_circle_outline),
@@ -199,15 +217,14 @@ class _HeadSupervisorSupervisorsScreenState
       HeadSupervisorsFilter('review_ads', headSupervisorText(context, arabic: 'صلاحية مراجعة الإعلانات', english: 'Ad review access'), reviewAds,
           Icons.verified_outlined),
     ];
-    final departments = _supervisors
+    final departments = pool
         .map((supervisor) => supervisor.department.trim())
         .where((department) => department.isNotEmpty)
         .toSet()
         .toList()
       ..sort();
-    // فلتر بالمحافظة (لكل مدير حركة محافظة).
-    final governorates = _supervisors
-        .where(_isTrafficManager)
+    // فلتر بالمحافظة.
+    final governorates = pool
         .map((supervisor) => supervisor.area.trim())
         .where((area) => area.isNotEmpty)
         .toSet()
@@ -216,13 +233,13 @@ class _HeadSupervisorSupervisorsScreenState
     filters.addAll(governorates.map((area) => HeadSupervisorsFilter(
           'area:$area',
           area,
-          _supervisors.where((s) => _isTrafficManager(s) && s.area.trim() == area).length,
+          pool.where((s) => s.area.trim() == area).length,
           Icons.location_city_outlined,
         )));
     filters.addAll(departments.map((department) => HeadSupervisorsFilter(
           'department:$department',
           _departmentLabel(context, department),
-          _supervisors
+          pool
               .where((supervisor) =>
                   supervisor.department.trim() == department)
               .length,
@@ -273,7 +290,7 @@ class _HeadSupervisorSupervisorsScreenState
       ..showSnackBar(SnackBar(content: Text(message)));
   }
 
-  /// The server API when signed in as head of supervisors, otherwise `null`
+  /// The server API when signed in as executive manager, otherwise `null`
   /// (local mode).
   HeadSupervisorApiDataSource? get _api => HeadSupervisorApiDataSource.canUse
       ? sl<HeadSupervisorApiDataSource>()
@@ -494,8 +511,8 @@ class _HeadSupervisorSupervisorsScreenState
         titleEn: 'Supervisor deletion request',
         detailsAr: 'حذف ${supervisor.name} (${supervisor.department}). السبب: ${draft.reason}. ${draft.notes}',
         detailsEn: 'Delete ${supervisor.name} (${supervisor.department}). Reason: ${draft.reason}. ${draft.notes}',
-        fromAr: 'رئيس المشرفين',
-        fromEn: 'Head of supervisors',
+        fromAr: 'المدير التنفيذي',
+        fromEn: 'Executive manager',
         origin: 'head',
         refId: supervisor.id,
         createdAt: DateTime.now(),
@@ -520,7 +537,7 @@ class _HeadSupervisorSupervisorsScreenState
     }
     // مدير الحركة صلاحياته كاملة على محافظته، وتغيير القسم هنا كان هيغيّر دوره؛
     // فالزرار عنده = كلمة المرور والجلسات.
-    if (_isTrafficManager(supervisor)) {
+    if (_isTrafficManager(supervisor) || (_api != null && _fixedRole(supervisor))) {
       await _managerAccess(supervisor);
       return;
     }
@@ -591,7 +608,10 @@ class _HeadSupervisorSupervisorsScreenState
         return AlertDialog(
           title: Text(t('كلمة المرور والجلسات', 'Password and sessions')),
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(t('مدير الحركة ليه كل الصلاحيات على محافظته.', 'The traffic manager has full permissions on their governorate.'),
+            Text(
+                _isTrafficManager(supervisor)
+                    ? t('مدير الحركة ليه كل الصلاحيات على محافظته.', 'The traffic manager has full permissions on their governorate.')
+                    : t('صلاحيات الحساب ده ثابتة حسب قسمه.', 'This account\'s permissions are fixed by its department.'),
                 style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
             const SizedBox(height: 10),
             TextField(
@@ -633,6 +653,83 @@ class _HeadSupervisorSupervisorsScreenState
       final ok = await _callServer((api) => api.endSupervisorSessions(id),
           'تعذر إنهاء الجلسات على السيرفر.');
       if (ok) _showNotice('اتسجل خروج ${supervisor.name} من كل الأجهزة.');
+    }
+  }
+
+  /// نقل مشرف لمدير حركة تاني (بياخد محافظته، والمدير الجديد يحدد مدنه).
+  Future<void> _transfer(HeadSupervisorRecord supervisor) async {
+    if (!await ensureHeadPermission(context, HeadPermission.manageSupervisors)) return;
+    final api = _api;
+    final id = _serverId(supervisor);
+    if (api == null || id == null) return;
+    List<Map<String, dynamic>> managers;
+    try {
+      managers = (await api.getTrafficManagers()).where((m) => m['isFrozen'] != true).toList();
+    } catch (_) {
+      if (mounted) _showNotice('تعذر تحميل مديرين الحركة.');
+      return;
+    }
+    if (!mounted) return;
+    if (managers.isEmpty) {
+      _showNotice('مفيش مديرين حركة نشطين.');
+      return;
+    }
+    int? picked;
+    final note = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(builder: (dialogContext, setLocal) {
+        String t(String ar, String en) => headSupervisorText(dialogContext, arabic: ar, english: en);
+        return AlertDialog(
+          title: Text(t('نقل ${supervisor.name}', 'Move ${supervisor.name}')),
+          content: SingleChildScrollView(
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+              Text(t('هيبقى تبع مدير الحركة اللي تختاره في محافظته، والمدير يحدد مدنه.',
+                      'They join the chosen manager\'s governorate; the manager sets their cities.'),
+                  style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+              const SizedBox(height: 8),
+              for (final m in managers)
+                RadioListTile<int>(
+                  dense: true,
+                  contentPadding: EdgeInsets.zero,
+                  value: (m['id'] as num).toInt(),
+                  groupValue: picked,
+                  onChanged: (v) => setLocal(() => picked = v),
+                  title: Text('${m['governorate'] ?? ''} · ${m['name'] ?? ''}'),
+                ),
+              TextField(
+                controller: note,
+                maxLength: 300,
+                decoration: InputDecoration(
+                  labelText: t('ملاحظة (اختياري)', 'Note (optional)'),
+                  border: const OutlineInputBorder(),
+                  isDense: true,
+                ),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(t('إلغاء', 'Cancel'))),
+            FilledButton(
+              onPressed: picked == null ? null : () => Navigator.pop(dialogContext, true),
+              child: Text(t('نقل', 'Move')),
+            ),
+          ],
+        );
+      }),
+    );
+    final text = note.text.trim();
+    note.dispose();
+    if (ok != true || picked == null || !mounted) return;
+    try {
+      final message = await api.transferSupervisor(managerId: picked!, supervisorId: id, note: text);
+      if (!mounted) return;
+      await _loadSupervisors();
+      _showNotice(message.isEmpty ? 'تم النقل.' : message);
+    } on HeadSupervisorApiRejection catch (rejection) {
+      if (mounted) _showNotice(rejection.message);
+    } catch (_) {
+      if (mounted) _showNotice('تعذر نقل المشرف، حاول تاني.');
     }
   }
 
@@ -731,6 +828,41 @@ class _HeadSupervisorSupervisorsScreenState
     }
   }
 
+  /// تبويبات طاقم الإشراف عند المدير التنفيذي.
+  Widget _sectionBar(BuildContext context) {
+    String t(String ar, String en) => headSupervisorText(context, arabic: ar, english: en);
+    int count(String key) => _supervisors.where((s) => _sectionOf(s) == key).length;
+    final sections = <(String, String, IconData)>[
+      ('managers', t('مديرين الحركة', 'Traffic managers'), Icons.hub_outlined),
+      ('couriers', t('مشرفين المناديب', 'Couriers supervisors'), Icons.delivery_dining_outlined),
+      ('departments', t('مشرفين الأقسام', 'Department supervisors'), Icons.apartment_outlined),
+      ('support', t('فريق الدعم', 'Support team'), Icons.support_agent_outlined),
+    ];
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(children: [
+        for (final (key, label, icon) in sections)
+          Padding(
+            padding: const EdgeInsetsDirectional.only(end: 8),
+            child: ChoiceChip(
+              avatar: Icon(icon, size: 18, color: _section == key ? Colors.white : AppColors.primaryDark),
+              label: Text('$label (${count(key)})',
+                  style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: _section == key ? Colors.white : AppColors.ink)),
+              selected: _section == key,
+              selectedColor: AppColors.primaryDark,
+              showCheckmark: false,
+              onSelected: (_) => setState(() {
+                _section = key;
+                _filter = 'all';
+              }),
+            ),
+          ),
+      ]),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_loading) {
@@ -775,7 +907,11 @@ class _HeadSupervisorSupervisorsScreenState
           onAdd: _addSupervisor,
         )),
         const SizedBox(height: 12),
-        SizedBox(
+        if (_api != null) ...[
+          _sectionBar(context),
+          const SizedBox(height: 12),
+        ],
+        if (_api == null || _section == 'managers') SizedBox(
           height: 50,
           child: FilledButton.icon(
             onPressed: _addSupervisor,
@@ -791,7 +927,9 @@ class _HeadSupervisorSupervisorsScreenState
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        if (_api == null || _section == 'managers') const SizedBox(height: 12),
+        // القرار 2: المشرفين اللي ملهمش مدير حركة المدير التنفيذي بيوزّعهم.
+        if (_api != null) HeadUnassignedSupervisorsBanner(onAssigned: _loadSupervisors),
         TextField(
           controller: _searchController,
           textInputAction: TextInputAction.search,
@@ -843,6 +981,7 @@ class _HeadSupervisorSupervisorsScreenState
             onDelete: () => _requestDeletion(supervisor),
             onOpen: () => _openDetails(supervisor),
             onToggle: () => _changeStatus(supervisor),
+            onTransfer: _api != null && _transferable(supervisor) ? () => _transfer(supervisor) : null,
           ),
           const SizedBox(height: 12),
         ],

@@ -3,7 +3,7 @@ import 'package:dartz/dartz.dart';
 import 'package:barwah_app/core/errors/failures.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_escalation.dart';
 
-/// Escalations reaching the head of supervisors from the services and
+/// Escalations reaching the executive manager from the services and
 /// used-goods departments.
 abstract class HeadEscalationsRepository {
   Future<Either<Failure, List<HeadServiceEscalation>>> getServiceEscalations();

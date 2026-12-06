@@ -6,11 +6,13 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_account_settings_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_audit_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_broadcast_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/admin/admin_service_commission_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_subscriptions_screen.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/features/messaging/presentation/screens/account_conversations_screen.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_user_broadcast_sheet.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
 /// More: profile, audit log and settings, language, sign out.
@@ -42,6 +44,18 @@ class AdminMoreScreen extends StatelessWidget {
 
   void _push(BuildContext context, Widget page) {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
+
+  Future<void> _showUserBroadcast(BuildContext context) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final message = await showModalBottomSheet<String>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => const HeadSupervisorUserBroadcastSheet(),
+    );
+    if (message != null) messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -109,11 +123,31 @@ class AdminMoreScreen extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         AdminListRow(
+          icon: Icons.notifications_active_outlined,
+          color: AppColors.danger,
+          title: adminText(context, ar: 'إشعار لمستخدمين التطبيق', en: 'Notify app users'),
+          subtitle: adminText(context,
+              ar: 'لكل المستخدمين أو العملاء أو التجار أو الكباتن (للأدمن بس)',
+              en: 'Everyone, customers, merchants or captains (admin only)'),
+          onTap: () => _showUserBroadcast(context),
+        ),
+        const SizedBox(height: 8),
+        AdminListRow(
+          icon: Icons.percent_rounded,
+          color: AppColors.successDark,
+          title: adminText(context, ar: 'نسبة التطبيق من الخدمات', en: 'App share of services'),
+          subtitle: adminText(context,
+              ar: 'نسبة عامة ونسبة لكل قسم، والمقدم بيشوف السعر بعد خصمها',
+              en: 'General and per-section percent; providers see the price after it'),
+          onTap: () => _push(context, const AdminServiceCommissionScreen()),
+        ),
+        const SizedBox(height: 8),
+        AdminListRow(
           icon: Icons.chat_bubble_outline,
           color: AppColors.success,
           title: adminText(context, ar: 'الدردشة المباشرة', en: 'Direct chat'),
           subtitle: adminText(context,
-              ar: 'محادثة سريعة مع أي مشرف أو رئيس مشرفين',
+              ar: 'محادثة سريعة مع أي مشرف أو مدير تنفيذي',
               en: 'Quick chat with any supervisor or head'),
           trailing: AccountChatUnreadBadge(
             accountId: 'admin',

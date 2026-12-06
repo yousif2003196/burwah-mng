@@ -4,11 +4,11 @@ import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/features/admin/data/datasources/head_account_store.dart';
 import 'package:barwah_app/features/admin/domain/entities/head_account.dart';
 
-/// The current head of supervisors' permissions as set by the admin.
+/// The current executive manager' permissions as set by the admin.
 /// Accounts that don't come from the admin store (signed in with the `head`
 /// prefix only) are not restricted.
 class HeadAccessPolicy {
-  /// Email of the signed-in head of supervisors (set on sign-in, cleared on
+  /// Email of the signed-in executive manager (set on sign-in, cleared on
   /// logout).
   static String? activeEmail;
 

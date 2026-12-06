@@ -8,7 +8,7 @@ import 'package:barwah_app/features/products/data/datasources/product_promotion_
 import 'package:barwah_app/features/products/presentation/screens/vip_banners_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 
-/// إعلانات VIP في بنر الرئيسية. كل محافظة ليها بنر لوحدها: رئيس المشرفين بيحدد الحد الافتراضي،
+/// إعلانات VIP في بنر الرئيسية. كل محافظة ليها بنر لوحدها: المدير التنفيذي بيحدد الحد الافتراضي،
 /// ويقدر يدي أي محافظة حد خاص بيها. مشرفا المنتجات ووصلني بيشوفوا محافظات نطاقهم بس.
 class HeadSupervisorVipScreen extends StatefulWidget {
   const HeadSupervisorVipScreen({super.key});

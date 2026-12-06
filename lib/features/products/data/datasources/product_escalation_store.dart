@@ -41,7 +41,7 @@ class ProductEscalationNote {
           DateTime.parse(j['at'] as String), j['text'] as String);
 }
 
-/// A complaint / product review sent to the head of supervisors.
+/// A complaint / product review sent to the executive manager.
 /// It never goes straight to the admin.
 class ProductEscalation {
   static const headSla = Duration(hours: 48);
@@ -178,7 +178,7 @@ class ProductEscalationStore {
     if (existing != null && !existing.canEscalateAgain) {
       throw StateError('This item already has an open escalation.');
     }
-    // Server first: the escalation reaches the head of supervisors on any
+    // Server first: the escalation reaches the executive manager on any
     // device and notifies them.
     if (SupervisorEscalationsApi.supervisorCanUse) {
       try {
@@ -224,7 +224,7 @@ class ProductEscalationStore {
     await _save(all);
   }
 
-  /// The head of supervisors' server decisions on this supervisor's
+  /// The executive manager' server decisions on this supervisor's
   /// escalations.
   Future<bool> _syncServerDecisions(Map<String, ProductEscalation> all) async {
     if (!SupervisorEscalationsApi.supervisorCanUse) return false;

@@ -12,8 +12,11 @@ class HeadSupervisorCard extends StatelessWidget {
   final VoidCallback onDelete;
   final VoidCallback onToggle;
   final VoidCallback onOpen;
+  /// نقل المشرف لمدير حركة تاني (null = مش متاح، زي مدير الحركة نفسه).
+  final VoidCallback? onTransfer;
 
   const HeadSupervisorCard({super.key, 
+    this.onTransfer,
     required this.supervisor,
     required this.onComment,
     required this.onFullRecord,
@@ -45,6 +48,10 @@ class HeadSupervisorCard extends StatelessWidget {
       'قسم طلبات الخدمات الميدانية والصيانة' => headSupervisorText(context,
           arabic: supervisor.department,
           english: 'Field services and maintenance'),
+      'قسم المناديب' => headSupervisorText(context, arabic: supervisor.department, english: 'Couriers'),
+      'فريق الدعم' => headSupervisorText(context, arabic: supervisor.department, english: 'Support team'),
+      'مدير الحركة' => headSupervisorText(context, arabic: supervisor.department, english: 'Traffic manager'),
+      'قسم المالية' => headSupervisorText(context, arabic: supervisor.department, english: 'Finance'),
       _ => supervisor.department,
     };
     final tagBg = supervisor.deletionPending
@@ -266,6 +273,8 @@ class HeadSupervisorCard extends StatelessWidget {
         builder: (context) => SafeArea(child: Padding(padding: const EdgeInsets.fromLTRB(18, 8, 18, 24), child: Column(mainAxisSize: MainAxisSize.min, children: [
           ListTile(leading: const MotionIcon(Icons.chat_bubble_outline), title: Text(headSupervisorText(context, arabic: 'مراسلة المشرف', english: 'Message supervisor')), onTap: () { Navigator.pop(context); onComment(); }),
           ListTile(leading: const MotionIcon(Icons.assignment_outlined), title: Text(headSupervisorText(context, arabic: 'عرض السجل الكامل', english: 'View full record')), onTap: () { Navigator.pop(context); onFullRecord(); }),
+          if (onTransfer != null)
+            ListTile(leading: const MotionIcon(Icons.swap_horiz), title: Text(headSupervisorText(context, arabic: 'نقل لمدير حركة تاني', english: 'Move to another traffic manager')), onTap: () { Navigator.pop(context); onTransfer!(); }),
           ListTile(
               leading: MotionIcon(Icons.delete_outline, color: AppColors.danger),
               title: Text(

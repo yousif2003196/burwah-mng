@@ -9,7 +9,13 @@ import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/realtime/realtime_hub.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
-import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_merchant_assignment_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applicant_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_profile_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/delivery_disputes_screen.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/head_orders_monitor_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_decisions_screen.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_complaints_screen.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/head_merchants_without_manager_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_name_change_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_requests_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/ads_management_screen.dart';
@@ -26,6 +32,10 @@ import 'package:barwah_app/features/services_supervisor/presentation/screens/ser
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_requests_review_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_escalations_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/provider_applications_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_activity_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_complaints_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_merchants_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_supervisors_screen.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/controllers/wasalny_complaints_cubit.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_complaints_screen.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_requests_screen.dart';
@@ -208,6 +218,14 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         'tm_decision_overridden' || 'tm_decision_confirmed' => Icons.rule_outlined,
         'tm_redirected' => Icons.alt_route_outlined,
         'tm_summon' => Icons.record_voice_over_outlined,
+        'tm_supervisor_action' => Icons.fact_check_outlined,
+        'tm_supervisors_assigned' || 'supervisor_manager_changed' => Icons.group_add_outlined,
+        'tm_supervisor_boss_action' => Icons.admin_panel_settings_outlined,
+        'tm_merchants_unassigned' || 'tm_merchants_moved' => Icons.storefront_outlined,
+        'complaint_against_supervisor' => Icons.report_gmailerrorred_outlined,
+        'supervisor_escalation' => Icons.trending_up,
+        'courier_application' => Icons.two_wheeler_outlined,
+        'courier_cash' => Icons.payments_outlined,
         _ => Icons.notifications_none_outlined,
       };
 
@@ -245,8 +263,58 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     }
   }
 
+  /// Traffic manager: his supervisors' decisions open their activity, new
+  /// supervisors open the supervisors tab, complaints and escalations open
+  /// the complaints tab.
+  Widget? _trafficTarget(_ServerNotice n) {
+    switch (n.type) {
+      case 'tm_supervisor_action':
+        final id = n.refId;
+        return TmActivityScreen(supervisorId: id != null && id > 0 ? id : null);
+      case 'tm_supervisors_assigned':
+      case 'tm_supervisor_boss_action':
+        return const TmSupervisorsScreen();
+      // تاجر من غير مشرف (جديد، أو منتج محتاج مراجعة، أو اتسلّم/اتنقل له): توزيع التجار.
+      case 'merchant_unassigned':
+      case 'tm_merchants_unassigned':
+      case 'tm_merchants_moved':
+        return const TmMerchantsScreen();
+      case 'complaint_against_supervisor':
+      case 'supervisor_escalation':
+      case 'support_ticket':
+        return const TmComplaintsScreen();
+      // نزاع توصيل عليه الدور (بعد 24 ساعة عند مشرف المناديب).
+      case 'delivery_dispute_turn':
+        return const DeliveryDisputesScreen(asManager: true);
+      // المدير التنفيذي ألغى قرار من قراراته.
+      case 'tm_decision_reversed':
+        return const TmDecisionsScreen();
+      default:
+        return null;
+    }
+  }
+
+  /// Couriers supervisor: a new join request opens the applicant, a courier
+  /// who wants to hand in cash opens his profile (collect from there).
+  Widget? _couriersTarget(_ServerNotice n) {
+    if (n.type == 'delivery_dispute_turn') return const DeliveryDisputesScreen();
+    final id = n.refId;
+    if (id == null || id <= 0) return null;
+    return switch (n.type) {
+      'courier_application' => CourierApplicantScreen(id: id),
+      'courier_cash' => CourierProfileScreen(id: id),
+      _ => null,
+    };
+  }
+
   Widget? _targetFor(_ServerNotice n) {
     if (AuthSession.backendRole == 'SupervisorUsed') return _wasalnyTarget(n);
+    if (AuthSession.backendRole == 'SupervisorForDelivery') return _couriersTarget(n);
+    if (AuthSession.backendRole == 'SupervisorOfGovernorate') return _trafficTarget(n);
+    // A complaint against a supervisor who has no traffic manager lands with the executive manager.
+    if (AuthSession.backendRole == 'BossOfSupervisor' && n.type == 'complaint_against_supervisor') {
+      return const HeadSupervisorComplaintsScreen();
+    }
     final isProduct = AuthSession.backendRole == 'SupervisorForAd';
     if (AuthSession.backendRole == 'SupervisorForServices' && n.type == 'escalation_decision') {
       return const ServicesEscalationsScreen();
@@ -254,10 +322,15 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     if (AuthSession.backendRole == 'SupervisorForMerchant' && n.type == 'escalation_decision') {
       return const MerchantServerEscalationsScreen();
     }
-    if (n.type == 'merchant_unassigned') {
-      return const HeadSupervisorMerchantAssignmentScreen();
+    // نزاع توصيل طلع للمدير التنفيذي: صفحة الطلبات.
+    if (AuthSession.backendRole == 'BossOfSupervisor' && n.type == 'delivery_dispute_turn') {
+      return const HeadSupervisorRequestsScreen();
     }
-    // A user asked for a new name: the head of supervisors decides on it.
+    // تاجر في محافظة مفيهاش مدير حركة: المدير التنفيذي يسلّمه لمدير حركة.
+    if (n.type == 'merchant_unassigned') {
+      return const HeadMerchantsWithoutManagerScreen();
+    }
+    // A user asked for a new name: the executive manager decides on it.
     if (n.type == 'name_change') {
       return HeadSupervisorNameChangeScreen(focusId: n.refId);
     }
@@ -312,7 +385,15 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         target is MerchantProductDetailsScreen ||
         target is AdQuickReviewScreen ||
         target is MerchantComplaintsScreen ||
-        target is HeadSupervisorNameChangeScreen) {
+        target is HeadSupervisorNameChangeScreen ||
+        target is TmActivityScreen ||
+        target is CourierApplicantScreen ||
+        target is CourierProfileScreen ||
+        target is DeliveryDisputesScreen ||
+        target is TmDecisionsScreen ||
+        target is TmMerchantsScreen ||
+        target is HeadMerchantsWithoutManagerScreen ||
+        target is HeadOrdersMonitorScreen) {
       // شاشة الطلب ليها شريطها العلوي.
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => target));
       return;
@@ -356,7 +437,10 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
       );
 
   /// Notices the traffic manager sends to a supervisor (HANDOFF 5.2.5, 5.2.6).
-  bool _fromTrafficManager(String type) => type.startsWith('tm_');
+  /// (`tm_supervisor_action` and `tm_supervisors_assigned` go *to* the
+  /// traffic manager, so they are not labelled as coming from him.)
+  bool _fromTrafficManager(String type) =>
+      type.startsWith('tm_') && type != 'tm_supervisor_action' && type != 'tm_supervisors_assigned';
 
   String _trafficLabel(String type) {
     final ar = Directionality.of(context) == TextDirection.rtl;

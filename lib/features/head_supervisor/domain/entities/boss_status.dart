@@ -16,7 +16,7 @@ enum BossStatusKind {
 /// A server status: the original text as received plus a category that is safe
 /// to use in the UI.
 /// Values mix English (`Rejected`) and Arabic text (such as "escalated to the
-/// head of supervisors" or "successful"), and any unknown value becomes
+/// executive manager" or "successful"), and any unknown value becomes
 /// [BossStatusKind.unknown] without breaking the screen.
 class BossStatus {
   final String raw;

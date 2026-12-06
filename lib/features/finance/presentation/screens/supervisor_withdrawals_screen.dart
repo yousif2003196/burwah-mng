@@ -197,7 +197,7 @@ class _SupervisorWithdrawalsScreenState
         return;
       }
 
-      // السيرفر بيبلّغ رئيس المشرفين بنفسه، وقراره نهائي (مش محتاج الأدمن).
+      // السيرفر بيبلّغ المدير التنفيذي بنفسه، وقراره نهائي (مش محتاج الأدمن).
       if (!FinanceServerWithdrawalsApi.isServerId(request.id)) {
         await _publishDecision(
           request,

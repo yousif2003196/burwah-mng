@@ -36,7 +36,7 @@ class BossRequestsGovernanceFooter extends StatelessWidget {
                 Text(
                     headSupervisorText(context,
                         arabic:
-                            'تمنح منصة رئيس المشرفين حق مراجعة القرارات التشغيلية. وتظل القرارات المالية والحسابات مقيدة بموافقة الإدارة المالية وفق المعايير.',
+                            'تمنح منصة المدير التنفيذي حق مراجعة القرارات التشغيلية. وتظل القرارات المالية والحسابات مقيدة بموافقة الإدارة المالية وفق المعايير.',
                         english:
                             'The Head Supervisor can review operational decisions. Financial decisions and accounts remain subject to finance approval.'),
                     style: TextStyle(

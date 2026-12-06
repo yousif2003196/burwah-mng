@@ -26,7 +26,7 @@ Future<String?> askProductEscalationReason(
           children: [
             Text(
               isArabic
-                  ? '${SupervisorScope.escalatesToManager ? 'بيروح لمدير الحركة الأول، وهو اللي يقرر يرفعه لرئيس المشرفين.' : 'يمر دائماً على رئيس المشرفين، وهو من يقرر رفعه للأدمن.'}'
+                  ? '${SupervisorScope.escalatesToManager ? 'بيروح لمدير الحركة الأول، وهو اللي يقرر يرفعه للمدير التنفيذي.' : 'يمر دائماً على المدير التنفيذي، وهو من يقرر رفعه للأدمن.'}'
                   : '${SupervisorScope.escalatesToManager ? 'Goes to the traffic manager first, who decides on sending it to the head.' : 'Always goes through the head, who decides on admin escalation.'}',
               style: TextStyle(
                 fontSize: 11,

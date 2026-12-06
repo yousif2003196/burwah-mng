@@ -123,7 +123,7 @@ class _MerchantWithdrawalsReviewScreenState
       w['supervisorRecommended'] == true ||
       _text(w['recommendedAt']) != null;
 
-  /// طلب سحب مشكوك فيه: بدل ما يترشّح للمالية بيتصعّد لرئيس المشرفين.
+  /// طلب سحب مشكوك فيه: بدل ما يترشّح للمالية بيتصعّد للمدير التنفيذي.
   Future<void> _escalate(Map<String, dynamic> w) async {
     final id = (w['id'] as num).toInt();
     final details = [

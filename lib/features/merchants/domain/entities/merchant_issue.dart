@@ -22,7 +22,7 @@ enum MerchantIssuePriority {
 enum MerchantIssueStatus {
   open('جديدة'),
   inProgress('قيد المعالجة'),
-  escalatedToHead('عند رئيس المشرفين'),
+  escalatedToHead('عند المدير التنفيذي'),
   returned('أُعيدت من الرئيس'),
   escalatedToAdmin('صُعّدت للأدمن عبر الرئيس'),
   resolved('تم الحسم'),

@@ -7,7 +7,7 @@ import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 
-/// Ranges settings. The head of supervisors sets:
+/// Ranges settings. The executive manager sets:
 /// - the service radius of all merchants (the circle around the store),
 /// - the radius for bicycle captains (on its own),
 /// - the radius for the other delivery methods (shared),

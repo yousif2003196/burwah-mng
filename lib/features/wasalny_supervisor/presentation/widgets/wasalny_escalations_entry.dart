@@ -10,7 +10,7 @@ import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasa
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
 /// Profile shortcut with the escalation counters (from the server). Every
-/// escalation goes through the head of supervisors.
+/// escalation goes through the executive manager.
 class WasalnyEscalationsEntry extends StatefulWidget {
   const WasalnyEscalationsEntry({super.key});
 

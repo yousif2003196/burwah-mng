@@ -9,7 +9,7 @@ import 'package:barwah_app/features/head_supervisor/data/datasources/head_superv
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_record.dart';
 
 /// The supervisors list.
-/// When the head of supervisors (or the admin) signs in with a server account,
+/// When the executive manager (or the admin) signs in with a server account,
 /// the list is read from `api/BossOfSupervisor/supervisors` (department =
 /// account role) and merged with the local details the server doesn't store
 /// (suspension reason and market scope). Without a server session the local

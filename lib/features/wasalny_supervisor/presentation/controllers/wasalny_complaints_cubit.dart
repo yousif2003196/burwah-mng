@@ -71,7 +71,7 @@ class WasalnyComplaintsCubit extends Cubit<WasalnyComplaintsState> {
     return _updateComplaint(() => escalateComplaint(id, reason: reason), id);
   }
 
-  /// رسالة السيرفر لآخر إجراء فشل (مثلًا: "الشكوى عند رئيس المشرفين").
+  /// رسالة السيرفر لآخر إجراء فشل (مثلًا: "الشكوى عند المدير التنفيذي").
   String? lastError;
 
   Future<bool> _updateComplaint(

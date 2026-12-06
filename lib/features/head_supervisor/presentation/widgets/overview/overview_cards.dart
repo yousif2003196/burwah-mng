@@ -73,7 +73,7 @@ class HeadOverviewHeroCard extends StatelessWidget {
                 children: [
                   Text(
                       headSupervisorText(context,
-                          arabic: 'مرحباً رئيس المشرفين',
+                          arabic: 'مرحباً المدير التنفيذي',
                           english: 'Welcome, Head Supervisor'),
                       style: TextStyle(fontSize: 12, color: soft)),
                   const SizedBox(height: 4),

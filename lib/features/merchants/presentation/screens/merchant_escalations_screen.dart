@@ -128,13 +128,13 @@ class _MerchantEscalationsScreenState extends State<MerchantEscalationsScreen> {
     final reason = await showDialog<String>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('تصعيد لرئيس المشرفين'),
+        title: const Text('تصعيد للمدير التنفيذي'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'التصعيد يمر دائماً على رئيس المشرفين، وهو من يقرر إن كانت المشكلة تحتاج الأدمن.',
+              'التصعيد يمر دائماً على المدير التنفيذي، وهو من يقرر إن كانت المشكلة تحتاج الأدمن.',
               style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 10),

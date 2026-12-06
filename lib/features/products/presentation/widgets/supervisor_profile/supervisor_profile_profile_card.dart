@@ -199,7 +199,7 @@ class SupervisorProfileProfileCard extends StatelessWidget {
 String get supervisorProfileRoleLabel => switch (AuthSession.backendRole) {
       'SupervisorUsed' => 'مشرف وصلني (المستعمل)',
       'Admin' => 'مدير النظام',
-      'BossOfSupervisor' => 'رئيس المشرفين',
+      'BossOfSupervisor' => 'المدير التنفيذي',
       _ => 'مشرف مراجعة المنتجات الجديدة',
     };
 

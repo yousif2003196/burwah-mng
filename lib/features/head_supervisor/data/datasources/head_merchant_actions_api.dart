@@ -3,7 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/network/api_endpoints.dart';
 
-/// A merchant's file as the head of supervisors sees it.
+/// A merchant's file as the executive manager sees it.
 class HeadMerchantCase {
   const HeadMerchantCase({
     required this.id,
@@ -99,7 +99,7 @@ class HeadMerchantActionsApi {
   final ApiConsumer apiConsumer;
 
   static const forbiddenMessage =
-      'السيرفر لسه مش سامح لرئيس المشرفين بالإجراء ده على التاجر. '
+      'السيرفر لسه مش سامح للمدير التنفيذي بالإجراء ده على التاجر. '
       'لازم الباك إند يضيف دور BossOfSupervisor على مسارات api/supervisor/merchant.';
 
   /// Merchant details from the merchants supervisor route; if the role is

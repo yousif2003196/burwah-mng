@@ -120,7 +120,7 @@ class HeadSupervisorDeletionRequest {
   /// مدير الحركة المسؤول عن المشرف (أو اللي طلب الحذف).
   final String trafficManagerName;
 
-  /// الطلب جاي من مدير الحركة نفسه (مش رئيس المشرفين).
+  /// الطلب جاي من مدير الحركة نفسه (مش المدير التنفيذي).
   final bool requestedByTrafficManager;
 }
 

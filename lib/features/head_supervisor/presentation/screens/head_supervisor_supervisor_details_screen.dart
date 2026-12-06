@@ -57,7 +57,7 @@ class _HeadSupervisorSupervisorDetailsScreenState
   Future<HeadSupervisorAccountInfo>? _accountFuture;
   bool _accountBusy = false;
 
-  /// The supervisor's server id when signed in as head of supervisors,
+  /// The supervisor's server id when signed in as executive manager,
   /// otherwise `null`.
   int? get _serverId => HeadSupervisorApiDataSource.canUse
       ? HeadSupervisorApiDataSource.numberFrom(widget.supervisor.id)
@@ -116,7 +116,7 @@ class _HeadSupervisorSupervisorDetailsScreenState
     try {
       final filterLabel = switch (_filter) {
         'supervisor_decision' => 'قرارات المشرف',
-        'head_action' => 'إجراءات رئيس المشرفين',
+        'head_action' => 'إجراءات المدير التنفيذي',
         'broadcast' => 'التوجيهات',
         _ => 'السجل الكامل',
       };
@@ -361,7 +361,7 @@ class _HeadSupervisorSupervisorDetailsScreenState
     if (k.startsWith('used_request_')) return 'طلب مستعمل';
     if (k.startsWith('vip_banner_')) return 'بنر VIP';
     if (k.contains('escalat')) return 'تصعيد';
-    if (k.startsWith('boss_')) return 'إجراء رئيس المشرفين';
+    if (k.startsWith('boss_')) return 'إجراء المدير التنفيذي';
     return kind == 'broadcast' ? 'تعميم' : 'إجراء';
   }
 
@@ -553,7 +553,7 @@ class _HeadSupervisorSupervisorDetailsScreenState
                 SupervisorDetailsMainMetricCard(count: total),
                 const SizedBox(height: 9),
                 Row(children: [
-                  Expanded(child: SupervisorDetailsSmallMetricCard(value: '$managementActions', label: headSupervisorText(context, arabic: 'إجراءات إدارة المشرف', english: 'Supervisor management actions'), helper: headSupervisorText(context, arabic: 'محفوظة في سجل رئيس المشرفين', english: 'Saved in the head supervisor audit log'), icon: Icons.manage_accounts_outlined)),
+                  Expanded(child: SupervisorDetailsSmallMetricCard(value: '$managementActions', label: headSupervisorText(context, arabic: 'إجراءات إدارة المشرف', english: 'Supervisor management actions'), helper: headSupervisorText(context, arabic: 'محفوظة في سجل المدير التنفيذي', english: 'Saved in the head supervisor audit log'), icon: Icons.manage_accounts_outlined)),
                   const SizedBox(width: 9),
                   Expanded(child: SupervisorDetailsSmallMetricCard(value: '${total - managementActions}', label: headSupervisorText(context, arabic: 'إجراءات أخرى', english: 'Other actions'), helper: headSupervisorText(context, arabic: 'مرتبطة بمعرّف هذا المشرف', english: 'Linked to this supervisor ID'), icon: Icons.history_outlined)),
                 ]),

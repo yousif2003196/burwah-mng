@@ -39,7 +39,7 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(seconds: 20), (_) => _cubit.load());
+    _timer = Timer.periodic(const Duration(seconds: 15), (_) => _cubit.load());
   }
 
   @override

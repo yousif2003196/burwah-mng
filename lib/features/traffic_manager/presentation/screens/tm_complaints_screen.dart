@@ -74,7 +74,7 @@ class _TmComplaintsScreenState extends State<TmComplaintsScreen> {
           OpsButtonKind.primary,
         ),
       'forward' => (
-          tr(context, 'تصعيد لرئيس المشرفين', 'Escalate to the head supervisor'),
+          tr(context, 'تصعيد للمدير التنفيذي', 'Escalate to the head supervisor'),
           tr(context, 'سبب التصعيد', 'Reason'),
           tr(context, 'تصعيد', 'Escalate'),
           5,
@@ -123,7 +123,7 @@ class _TmComplaintsScreenState extends State<TmComplaintsScreen> {
           OpsButtonKind.tonal,
         ),
       'forward' => (
-          tr(context, 'تصعيد لرئيس المشرفين', 'Escalate to the head supervisor'),
+          tr(context, 'تصعيد للمدير التنفيذي', 'Escalate to the head supervisor'),
           tr(context, 'سبب التصعيد', 'Reason'),
           tr(context, 'تصعيد', 'Escalate'),
           5,
@@ -237,7 +237,7 @@ class _TmComplaintsScreenState extends State<TmComplaintsScreen> {
               onPressed: c.intOrNull('supervisorId') == null ? null : () => _suspend(c),
             ),
             OpsButton(
-              label: tr(context, 'تصعيد لرئيس المشرفين', 'Escalate'),
+              label: tr(context, 'تصعيد للمدير التنفيذي', 'Escalate'),
               kind: OpsButtonKind.outline,
               onPressed: () => _complaint(c, 'forward'),
             ),
@@ -289,7 +289,7 @@ class _TmComplaintsScreenState extends State<TmComplaintsScreen> {
           OpsButtonRow(children: [
             OpsButton(label: tr(context, 'إرجاع له', 'Return'), kind: OpsButtonKind.outline, onPressed: () => _escalation(e, 'return')),
             OpsButton(
-              label: tr(context, 'تصعيد لرئيس المشرفين', 'Escalate'),
+              label: tr(context, 'تصعيد للمدير التنفيذي', 'Escalate'),
               kind: OpsButtonKind.warning,
               onPressed: () => _escalation(e, 'forward'),
             ),
@@ -301,7 +301,7 @@ class _TmComplaintsScreenState extends State<TmComplaintsScreen> {
 
   static String _stateLabel(BuildContext context, String state) => switch (state) {
         'resolved' => tr(context, 'اتحلّت', 'Resolved'),
-        'forwarded' => tr(context, 'اتصعّدت لرئيس المشرفين', 'Sent to head supervisor'),
+        'forwarded' => tr(context, 'اتصعّدت للمدير التنفيذي', 'Sent to head supervisor'),
         'admin' => tr(context, 'عند الإدارة', 'With admin'),
         'returned' => tr(context, 'اترجّعت للمشرف', 'Returned'),
         'following' => tr(context, 'متابعة', 'Following'),

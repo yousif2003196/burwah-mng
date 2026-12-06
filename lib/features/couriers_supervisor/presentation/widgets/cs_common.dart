@@ -52,12 +52,13 @@ String docStateLabel(BuildContext context, String state) => switch (state) {
       'expired' => tr(context, 'منتهية', 'Expired'),
       'expiring' => tr(context, 'قرّبت تخلص', 'Expiring soon'),
       'reupload' => tr(context, 'مطلوب إعادة رفعها', 'Re-upload requested'),
+      'nodate' => tr(context, 'من غير تاريخ', 'No date'),
       _ => state,
     };
 
 OpsTone docStateTone(String state) => switch (state) {
       'ok' => OpsTone.success,
-      'expiring' => OpsTone.warning,
+      'expiring' || 'nodate' => OpsTone.warning,
       _ => OpsTone.danger,
     };
 
@@ -73,3 +74,68 @@ String docKeyLabel(BuildContext context, String key) => switch (key) {
       'photo' => tr(context, 'صورة شخصية', 'Personal photo'),
       _ => key,
     };
+
+/// A document's date under its thumbnail (expiry, or the criminal record's
+/// issue date) with a button for the supervisor to set or correct it from the
+/// picture. [onChanged] reloads the screen after a save.
+class CourierDocDate extends StatelessWidget {
+  const CourierDocDate({
+    super.key,
+    required this.courierId,
+    required this.docKey,
+    required this.dateKind,
+    required this.date,
+    this.onChanged,
+  });
+
+  final int courierId;
+  final String docKey;
+
+  /// `expiry` or `issued`.
+  final String dateKind;
+  final DateTime? date;
+  final VoidCallback? onChanged;
+
+  Future<void> _pick(BuildContext context) async {
+    final now = DateTime.now();
+    final issued = dateKind == 'issued';
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: date?.toLocal() ?? (issued ? now : now.add(const Duration(days: 365))),
+      firstDate: DateTime(2000),
+      lastDate: issued ? now : DateTime(now.year + 15),
+      helpText: issued
+          ? tr(context, 'تاريخ إصدار الفيش', 'Criminal record issue date')
+          : tr(context, 'تاريخ الانتهاء المطبوع على المستند', 'Expiry printed on the document'),
+    );
+    if (picked == null || !context.mounted) return;
+    if (await perform(context, csRepo.setDocumentDate(courierId, docKey, picked))) onChanged?.call();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = date?.toLocal();
+    final text = d == null
+        ? tr(context, 'التاريخ ناقص', 'No date')
+        : dateKind == 'issued'
+            ? tr(context, 'صادر ${dateOf(d)}', 'Issued ${dateOf(d)}')
+            : tr(context, 'ينتهي ${dateOf(d)}', 'Expires ${dateOf(d)}');
+    return InkWell(
+      onTap: () => _pick(context),
+      borderRadius: BorderRadius.circular(8),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Flexible(
+            child: Text(text,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 11, color: d == null ? AppColors.warningDark : AppColors.textSecondary)),
+          ),
+          const SizedBox(width: 2),
+          Icon(d == null ? Icons.event_outlined : Icons.edit_calendar_outlined, size: 14, color: AppColors.info),
+        ]),
+      ),
+    );
+  }
+}

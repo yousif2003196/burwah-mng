@@ -6,6 +6,7 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/couriers_supervisor/domain/entities/couriers_entities.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/cs_common.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/doc_viewer.dart';
 
 /// Expiring documents (Expiring.png). The server alerts couriers on its own
 /// 30 and 7 days before expiry; here the supervisor sends an alert by hand
@@ -52,11 +53,19 @@ class _ExpiringDocumentsScreenState extends State<ExpiringDocumentsScreen> {
             OpsChipData(tr(context, 'الكل', 'All'), selected: _filter == 'all', onTap: () => _setFilter('all')),
             OpsChipData(tr(context, 'منتهية', 'Expired'), selected: _filter == 'expired', onTap: () => _setFilter('expired')),
             OpsChipData(tr(context, 'خلال 30 يوم', 'Within 30 days'), selected: _filter == 'soon', onTap: () => _setFilter('soon')),
+            OpsChipData(tr(context, 'من غير تاريخ', 'No date'), selected: _filter == 'nodate', onTap: () => _setFilter('nodate')),
           ]),
+          if (_filter == 'nodate')
+            OpsNote(tr(context,
+                'مستندات اترفعت من غير تاريخ (غالبًا مناديب قدام). افتح الصورة وحدد التاريخ المطبوع عليها، أو استنى المندوب يكمله من التطبيق.',
+                'Documents uploaded with no date (mostly older couriers). Open the picture and set the printed date, or wait for the courier to add it.')),
         ],
         builder: (context, items) => items.isEmpty
             ? [OpsEmpty(icon: Icons.verified_outlined, text: tr(context, 'مفيش مستندات قرّبت تخلص', 'No expiring documents'))]
-            : [for (final d in items) _DocCard(doc: d, onChanged: _cubit.load)],
+            : [
+                for (final d in items)
+                  d.missingDate ? _NoDateCard(doc: d, onChanged: _cubit.load) : _DocCard(doc: d, onChanged: _cubit.load),
+              ],
       ),
     );
   }
@@ -112,6 +121,41 @@ class _DocCard extends StatelessWidget {
                 },
               ),
           ]),
+      ]),
+    );
+  }
+}
+
+/// A document uploaded with no date: open the picture, then set the date.
+class _NoDateCard extends StatelessWidget {
+  const _NoDateCard({required this.doc, required this.onChanged});
+  final ExpiringDocument doc;
+  final VoidCallback onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = isArabic(context) ? doc.docLabel : doc.docLabelEn;
+    return OpsCard(
+      child: Row(children: [
+        SizedBox(
+          width: 72,
+          child: DocThumb(url: doc.docUrl, onTap: () => openDocument(context, doc.docUrl, label)),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(doc.name, style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
+            Text(label, style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            const SizedBox(height: 4),
+            CourierDocDate(
+              courierId: doc.courierId,
+              docKey: doc.docKey,
+              dateKind: doc.dateKind ?? 'expiry',
+              date: null,
+              onChanged: onChanged,
+            ),
+          ]),
+        ),
       ]),
     );
   }

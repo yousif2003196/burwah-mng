@@ -167,7 +167,7 @@ class _ServicesRequestsReviewScreenState
           return <ServicesRemoteRequest>[];
         }),
       ];
-      // المرفوع لرئيس المشرفين (حالة Escalated) بيظهر في الأرشيف لحد ما الرئيس يقرر.
+      // المرفوع للمدير التنفيذي (حالة Escalated) بيظهر في الأرشيف لحد ما الرئيس يقرر.
       final escalated = await api.load('escalated').catchError((Object e) {
         debugPrint('Escalated list unavailable: $e');
         return <ServicesRemoteRequest>[];

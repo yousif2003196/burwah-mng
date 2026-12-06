@@ -21,7 +21,7 @@ class MerchantEscalationPathBanner extends StatelessWidget {
             SizedBox(width: 8),
             Expanded(
               child: Text(
-                'مسار التصعيد: مشرف التجار ← رئيس المشرفين ← الأدمن (بقرار الرئيس فقط)',
+                'مسار التصعيد: مشرف التجار ← المدير التنفيذي ← الأدمن (بقرار الرئيس فقط)',
                 style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600),
               ),
             ),
@@ -229,7 +229,7 @@ class MerchantIssueDetails extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: onEscalate,
                   icon: const MotionIcon(Icons.arrow_upward),
-                  label: const Text('تصعيد لرئيس المشرفين'),
+                  label: const Text('تصعيد للمدير التنفيذي'),
                 ),
               ),
             if (canClose)
@@ -244,7 +244,7 @@ class MerchantIssueDetails extends StatelessWidget {
               Padding(
                 padding: EdgeInsets.only(top: 8),
                 child: Text(
-                  'بانتظار قرار رئيس المشرفين.',
+                  'بانتظار قرار المدير التنفيذي.',
                   style: TextStyle(color: AppColors.textSecondary),
                 ),
               ),

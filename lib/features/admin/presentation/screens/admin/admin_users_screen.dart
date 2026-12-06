@@ -148,7 +148,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   Future<void> _addHead() async {
     final draft = await _openForm(null);
     if (draft == null || !mounted) return;
-    await _save(() => _store.add(draft), 'تم إنشاء حساب رئيس المشرفين.',
+    await _save(() => _store.add(draft), 'تم إنشاء حساب المدير التنفيذي.',
         'Head supervisor account created.');
   }
 
@@ -196,7 +196,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
           id: 'admin-head-edit-${head.id}-${now.microsecondsSinceEpoch}',
           subjectId: head.id,
           kind: 'supervisor_management',
-          title: 'تعديل حساب رئيس مشرفين بقرار الأدمن',
+          title: 'تعديل حساب مدير تنفيذي بقرار الأدمن',
           details: 'المنفذ: الأدمن. ${changes.join(' | ')}',
           department: draft.sector,
           occurredAt: now,
@@ -566,7 +566,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
       final rows = <List<String>>[
         for (final h in _heads)
           [
-            'رئيس مشرفين',
+            'مدير تنفيذي',
             h.id,
             h.name,
             h.email,
@@ -629,7 +629,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
         const SizedBox(height: 14),
         AdminSegmentedTabs(
           labels: [
-            adminText(context, ar: 'رؤساء المشرفين', en: 'Head supervisors'),
+            adminText(context, ar: 'المديرين التنفيذيين', en: 'Head supervisors'),
             adminText(context, ar: 'المشرفون التنفيذيون', en: 'Executive supervisors'),
           ],
           icons: const [Icons.admin_panel_settings_outlined, Icons.badge_outlined],
@@ -659,7 +659,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
           AdminAddAccountButton(
             icon: Icons.add_circle_outline,
             label: adminText(context,
-                ar: 'إضافة رئيس مشرفين جديد', en: 'Add new head supervisor'),
+                ar: 'إضافة مدير تنفيذي جديد', en: 'Add new head supervisor'),
             onPressed: _addHead,
           ),
           const SizedBox(height: 12),

@@ -229,7 +229,7 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
           style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
         ),
         actions: [
-          // تصعيد مشكلة التاجر ده لرئيس المشرفين (التاجر متحدد مسبقًا).
+          // تصعيد مشكلة التاجر ده للمدير التنفيذي (التاجر متحدد مسبقًا).
           if (_serverId != null)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 6),
@@ -866,7 +866,7 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
           ),
       };
 
-  /// العمولة بيحددها رئيس المشرفين بس (عامة + خاصة لكل تاجر)، هنا للعرض.
+  /// العمولة بيحددها المدير التنفيذي بس (عامة + خاصة لكل تاجر)، هنا للعرض.
   Widget _buildSettingsCard(AppLocalizations l10n) {
     final (value, caption) = _commissionDisplay;
     final serverLabel = merchant.commissionLabel;
@@ -934,7 +934,7 @@ class _MerchantDetailsScreenState extends State<MerchantDetailsScreen> {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'العمولة بتتخصم من كل طلب قبل ما الفلوس تنزل محفظة التاجر، ورئيس المشرفين هو اللي بيحددها.',
+                  'العمولة بتتخصم من كل طلب قبل ما الفلوس تنزل محفظة التاجر، والمدير التنفيذي هو اللي بيحددها.',
                   style: TextStyle(color: AppColors.textSecondary, fontSize: 11, height: 1.6),
                 ),
               ),

@@ -63,7 +63,7 @@ class AdminHeadCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${adminText(context, ar: 'رئيس مشرفين', en: 'Head of supervisors')} • ${head.sector}',
+                      '${adminText(context, ar: 'مدير تنفيذي', en: 'Executive manager')} • ${head.sector}',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(

@@ -44,7 +44,7 @@ class ServicesEscalationNote {
           DateTime.parse(j['at'] as String), j['text'] as String);
 }
 
-/// A complaint / product review sent to the head of supervisors.
+/// A complaint / product review sent to the executive manager.
 /// It never goes straight to the admin.
 class ServicesEscalation {
   static const headSla = Duration(hours: 48);
@@ -355,7 +355,7 @@ class ServicesEscalationStore {
     return all;
   }
 
-  /// Complaint escalations are resolved from the head of supervisors' unified
+  /// Complaint escalations are resolved from the executive manager' unified
   /// escalations panel: their status, decision and note come from there.
   Future<void> _applyUnified(Map<String, ServicesEscalation> all) async {
     if (!SupervisorEscalationsApi.supervisorCanUse) return;

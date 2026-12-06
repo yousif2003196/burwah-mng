@@ -445,7 +445,7 @@ class ProductReviewApiDataSource implements ProductReviewDataSource {
 }
 
 /// A server rejection with its Arabic message (e.g. "review permission
-/// suspended by the head of supervisors").
+/// suspended by the executive manager").
 class ProductReviewApiFailure implements Exception {
   const ProductReviewApiFailure(this.message);
   final String message;

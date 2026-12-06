@@ -13,7 +13,7 @@ class MerchantComplaintSummary {
   /// ad / service / order / auction / none.
   final String linkType;
 
-  /// Escalated to the head of supervisors by a supervisor (not addressed to
+  /// Escalated to the executive manager by a supervisor (not addressed to
   /// them directly).
   final bool escalated;
 

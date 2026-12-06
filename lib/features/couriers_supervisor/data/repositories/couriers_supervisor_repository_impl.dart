@@ -60,6 +60,10 @@ class CouriersSupervisorRepositoryImpl implements CouriersSupervisorRepository {
       _act(() => ds.suspendUntilRenewal(courierId, docKey));
 
   @override
+  Future<Either<Failure, String>> setDocumentDate(int courierId, String docKey, DateTime date) =>
+      _act(() => ds.setDocumentDate(courierId, docKey, date));
+
+  @override
   Future<Either<Failure, LiveSnapshot>> live({int? cityId}) => _read(() => ds.live(cityId), CouriersModels.live);
 
   @override

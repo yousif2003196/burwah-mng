@@ -40,7 +40,7 @@ abstract final class SupervisorLogPdfExporter {
 
     final document = pw.Document(
       title: 'سجل إجراءات $supervisorName',
-      author: 'برواح — رئيس المشرفين',
+      author: 'برواح — المدير التنفيذي',
     );
 
     document.addPage(

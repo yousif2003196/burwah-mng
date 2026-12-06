@@ -11,7 +11,7 @@ import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supe
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/market_branches/market_branch_card.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/market_branches/market_branch_form_sheet.dart';
 
-/// Berwah market branches: the head of supervisors adds a branch with its
+/// Berwah market branches: the executive manager adds a branch with its
 /// merchant account, edits it, and requests its deletion (the admin approves
 /// deletions).
 class HeadSupervisorMarketBranchesScreen extends StatefulWidget {

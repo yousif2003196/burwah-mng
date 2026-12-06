@@ -59,7 +59,7 @@ class _FinanceAdminDeskScreenState extends State<FinanceAdminDeskScreen> {
   Future<void> _load() async {
     try {
       final local = await _instructions.getAll();
-      // قرارات الصرف من رئيس المشرفين (سيرفر) + تعليمات الأدمن المحلية، المعلّق أولًا.
+      // قرارات الصرف من المدير التنفيذي (سيرفر) + تعليمات الأدمن المحلية، المعلّق أولًا.
       var server = const <FinanceInstruction>[];
       try {
         server = await _server.all();
@@ -150,7 +150,7 @@ class _FinanceAdminDeskScreenState extends State<FinanceAdminDeskScreen> {
     final note = await _askNote(
       done
           ? (FinanceServerRequestsApi.isServer(item.id) ? 'تأكيد الصرف (الفلوس هتتحرك فعلًا)' : 'تأكيد التنفيذ')
-          : (FinanceServerRequestsApi.isServer(item.id) ? 'سبب الرفض (بيرجع لرئيس المشرفين)' : 'سبب تعذّر التنفيذ'),
+          : (FinanceServerRequestsApi.isServer(item.id) ? 'سبب الرفض (بيرجع للمدير التنفيذي)' : 'سبب تعذّر التنفيذ'),
       required: !done,
     );
     if (note == null || !mounted) return;

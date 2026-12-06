@@ -94,7 +94,7 @@ class MerchantEntity {
   final double? defaultCommissionPercent;
 
   /// The commission in words as the server computed it (merchant-specific, or
-  /// the general one set by the head of supervisors).
+  /// the general one set by the executive manager).
   final String? commissionLabel;
   final int? activeAdsCount;
   final int? underReviewAdsCount;

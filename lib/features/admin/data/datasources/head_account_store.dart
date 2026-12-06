@@ -94,7 +94,7 @@ class HeadAccountStore {
       return 'duplicate_email';
     }
     await saveAll([account, ...accounts]);
-    await _notify(account, 'تم إنشاء حسابك كرئيس مشرفين',
+    await _notify(account, 'تم إنشاء حسابك كمدير تنفيذي',
         'Your head-of-supervisors account was created');
     return null;
   }

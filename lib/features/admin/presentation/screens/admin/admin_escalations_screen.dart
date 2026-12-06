@@ -165,7 +165,7 @@ class _AdminEscalationsScreenState extends State<AdminEscalationsScreen> {
   }
 }
 
-/// Escalation path: supervisor → head of supervisors → admin (final decision).
+/// Escalation path: supervisor → executive manager → admin (final decision).
 class _EscalationPath extends StatelessWidget {
   const _EscalationPath();
 
@@ -181,7 +181,7 @@ class _EscalationPath extends StatelessWidget {
       (
         Icons.admin_panel_settings_outlined,
         adminText(context, ar: 'المستوى 2', en: 'Level 2'),
-        adminText(context, ar: 'رئيس المشرفين', en: 'Head supervisor'),
+        adminText(context, ar: 'المدير التنفيذي', en: 'Head supervisor'),
         false,
       ),
       (

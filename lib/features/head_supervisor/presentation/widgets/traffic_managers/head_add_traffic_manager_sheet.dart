@@ -94,7 +94,7 @@ class _HeadAddTrafficManagerSheetState
     final bottom = MediaQuery.of(context).viewInsets.bottom;
     return Container(
       decoration: BoxDecoration(
-        color: AppColors.scaffold,
+        color: AppColors.background, // scaffold is see-through: the sheet had no fill
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: EdgeInsets.fromLTRB(16, 10, 16, 16 + bottom),
@@ -114,8 +114,8 @@ class _HeadAddTrafficManagerSheetState
             Text(_t('إضافة مدير حركة', 'Add a traffic manager'),
                 style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900, color: AppColors.ink)),
             const SizedBox(height: 2),
-            Text(_t('رئيس المشرفين · بدل إضافة مشرف تجار أو خدمات أو منتجات',
-                    'Head of supervisors · instead of adding a department supervisor'),
+            Text(_t('المدير التنفيذي · بدل إضافة مشرف تجار أو خدمات أو منتجات',
+                    'Executive manager · instead of adding a department supervisor'),
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             const SizedBox(height: 12),
             Container(

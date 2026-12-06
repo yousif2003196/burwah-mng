@@ -126,7 +126,7 @@ class _AdminAuditScreenState extends State<AdminAuditScreen> {
             status: status,
             group: group,
             details: [
-              ((ar: 'المصدر', en: 'Source'), (ar: 'رئيس المشرفين', en: 'Head supervisor')),
+              ((ar: 'المصدر', en: 'Source'), (ar: 'المدير التنفيذي', en: 'Head supervisor')),
               ((ar: 'القسم', en: 'Department'), (ar: r.department, en: r.department)),
               ((ar: 'التفاصيل', en: 'Details'), (ar: r.details, en: r.details)),
             ],

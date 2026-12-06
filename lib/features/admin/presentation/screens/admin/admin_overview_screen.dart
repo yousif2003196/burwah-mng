@@ -255,7 +255,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                   icon: Icons.person_add_alt_1_outlined,
                   color: AppColors.success,
                   title: adminText(context,
-                      ar: 'إضافة رئيس مشرفين', en: 'Add head supervisor'),
+                      ar: 'إضافة مدير تنفيذي', en: 'Add head supervisor'),
                   subtitle: adminText(context,
                       ar: 'تخصيص صلاحيات', en: 'Assign permissions'),
                   onTap: () => onOpenTab(1),

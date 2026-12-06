@@ -156,7 +156,7 @@ class HeadSupervisorsGovernanceNote extends StatelessWidget {
               children: [
                 Text(
                     headSupervisorText(context,
-                        arabic: 'صلاحيات رئيس المشرفين',
+                        arabic: 'صلاحيات المدير التنفيذي',
                         english: 'Head supervisor powers'),
                     style: TextStyle(
                         fontSize: 13,

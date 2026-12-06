@@ -21,6 +21,7 @@ import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_se
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_escalations_panel.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_used_complaint_escalations_panel.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/requests/boss_operation_card.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/widgets/requests/boss_oversight_shortcuts.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/requests/boss_requests_governance_footer.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/requests/boss_requests_toolbar.dart';
 
@@ -87,7 +88,7 @@ class _RequestsViewState extends State<_RequestsView> {
     );
   }
 
-  /// A report is a regular ticket in the head of supervisors' inbox: it opens
+  /// A report is a regular ticket in the executive manager' inbox: it opens
   /// in the complaint details screen with its decision.
   Future<void> _openReport(
       BossOperation operation, BossOperationsCubit cubit) async {
@@ -130,6 +131,8 @@ class _RequestsViewState extends State<_RequestsView> {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
+                const ScrollFx(child: BossOversightShortcuts()),
+                const SizedBox(height: 12),
                 ScrollFx(
                   child: BossRequestsSearchBar(
                     controller: _search,

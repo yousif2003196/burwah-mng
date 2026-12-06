@@ -118,7 +118,7 @@ class _CourierApplicantScreenState extends State<CourierApplicantScreen> {
                   physics: const NeverScrollableScrollPhysics(),
                   mainAxisSpacing: 12,
                   crossAxisSpacing: 10,
-                  childAspectRatio: 0.72,
+                  childAspectRatio: 0.62,
                   children: [
                     for (final doc in d.documents)
                       Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -133,6 +133,15 @@ class _CourierApplicantScreenState extends State<CourierApplicantScreen> {
                               : docStateLabel(context, doc.state),
                           style: TextStyle(fontSize: 11.5, color: toneColor(docStateTone(doc.state))),
                         ),
+                        // The date the courier typed (or none): checked against the picture, corrected here.
+                        if (doc.hasDate && doc.url != null)
+                          CourierDocDate(
+                            courierId: s.id,
+                            docKey: doc.key,
+                            dateKind: doc.dateKind!,
+                            date: doc.shownDate,
+                            onChanged: _cubit.load,
+                          ),
                       ]),
                   ],
                 ),

@@ -9,7 +9,7 @@ import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervi
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_audit_record.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_record.dart';
 
-/// The head of supervisors' dashboard from the server
+/// The executive manager' dashboard from the server
 /// (`api/BossOfSupervisor/*`).
 /// Every response is `{status, data}`, and errors are `{status: "fail",
 /// message}`.
@@ -60,7 +60,7 @@ class HeadSupervisorApiDataSource {
     return _text(_map(response.data)['message']);
   }
 
-  /// The head of supervisors' own action log.
+  /// The executive manager' own action log.
   Future<List<Map<String, dynamic>>> myActivity({int take = 100}) =>
       _getList('${ApiEndpoints.bossMyActivity}?take=$take');
 
@@ -103,7 +103,7 @@ class HeadSupervisorApiDataSource {
   }
 
   // ---------------------------------------------------------------------------
-  // مديرين الحركة (api/BossOfSupervisor/traffic-managers): رئيس المشرفين بيتعامل
+  // مديرين الحركة (api/BossOfSupervisor/traffic-managers): المدير التنفيذي بيتعامل
   // مع المشرفين من خلالهم بس.
   // ---------------------------------------------------------------------------
 
@@ -140,6 +140,40 @@ class HeadSupervisorApiDataSource {
             'password': password,
             'governorateId': governorateId,
           },
+        ));
+    return _text(_map(response.data)['message']);
+  }
+
+  /// المشرفين اللي ملهمش مدير حركة (من غير محافظة، أو محافظتهم لسه مفيهاش
+  /// مدير): {total, noGovernorate, noManager, managers: [{id, name,
+  /// governorateId, governorate}], items: [{id, name, email, phone, type,
+  /// typeAr, governorateId, governorate, reason, isFrozen, isOnline,
+  /// lastActivityAt}]}. reason = no_governorate | no_manager.
+  Future<Map<String, dynamic>> getUnassignedSupervisors() => _getMap('$_tm/unassigned');
+
+  /// نقل مشرف (تبع مدير حركة أو لأ) لمدير حركة تاني. يرجع رسالة السيرفر.
+  Future<String> transferSupervisor({
+    required int managerId,
+    required int supervisorId,
+    String note = '',
+  }) async {
+    final response = await _send(() => apiConsumer.post<Object>(
+          '$_tm/$managerId/transfer',
+          data: {'supervisorId': supervisorId, 'note': note},
+        ));
+    return _text(_map(response.data)['message']);
+  }
+
+  /// توزيع مشرفين على مدير حركة (بياخدوا محافظته ويظهروا عنده «غير موزّعين»).
+  /// يرجع رسالة السيرفر.
+  Future<String> assignSupervisorsToManager({
+    required int managerId,
+    required List<int> supervisorIds,
+    String? note,
+  }) async {
+    final response = await _send(() => apiConsumer.post<Object>(
+          '$_tm/$managerId/assign',
+          data: {'supervisorIds': supervisorIds, 'note': note},
         ));
     return _text(_map(response.data)['message']);
   }
@@ -267,7 +301,7 @@ class HeadSupervisorApiDataSource {
     );
   }
 
-  /// The supervisor's server log in the head of supervisors' local log format.
+  /// The supervisor's server log in the executive manager' local log format.
   /// [take] = number of rows (server limit 500); "load more" increases it.
   Future<List<HeadSupervisorAuditRecord>> getSupervisorActivity(
     int id, {
@@ -297,7 +331,7 @@ class HeadSupervisorApiDataSource {
               'المنفذ: ${_text(rows[i]['actorName'])}',
           ].where((part) => part.isNotEmpty).join(' • '),
           department: switch (_text(rows[i]['source'])) {
-            'head_action' => 'إجراء رئيس المشرفين',
+            'head_action' => 'إجراء المدير التنفيذي',
             'ad_review' => 'مراجعة إعلان',
             'merchant_review' => 'قرار على تاجر',
             'finance' => 'قرار مالي',
@@ -358,6 +392,10 @@ class HeadSupervisorApiDataSource {
 
   static const trafficManagerAccount = 'trafficManager';
   static const trafficManagerDepartment = 'مدير الحركة';
+  static const couriersAccount = 'couriers';
+  static const couriersDepartment = 'قسم المناديب';
+  static const supportAccount = 'support';
+  static const supportDepartment = 'فريق الدعم';
 
   /// Server supervisor role → app account id.
   static String accountForRole(String role) => switch (role) {
@@ -366,6 +404,8 @@ class HeadSupervisorApiDataSource {
         'SupervisorUsed' => 'wasalny',
         'SupervisorForServices' => 'services',
         'Accountant' => 'finance',
+        'SupervisorForDelivery' => couriersAccount,
+        'Supporter' => supportAccount,
         _ => 'merchant',
       };
 
@@ -376,6 +416,8 @@ class HeadSupervisorApiDataSource {
         'SupervisorUsed' => 'قسم المستعمل وخدمة وصلي',
         'SupervisorForServices' => 'قسم طلبات الخدمات الميدانية والصيانة',
         'Accountant' => 'قسم المالية',
+        'SupervisorForDelivery' => couriersDepartment,
+        'Supporter' => supportDepartment,
         _ => 'قسم التجار والمتاجر المعتمدة',
       };
 
@@ -504,6 +546,7 @@ class HeadSupervisorApiDataSource {
       status: frozen ? 'معلق مؤقتاً' : 'نشط ميدانياً',
       metric: manager == null
           ? '$decisions قرار خلال 30 يوم'
+              '${_text(row['managerName']).isNotEmpty ? ' · تبع ${_text(row['managerName'])}' : role == 'SupervisorOfGovernorate' || role == 'Accountant' || role == 'Supporter' ? '' : ' · بدون مدير حركة'}'
           : '${_int(manager['supervisorsCount'])} مشرف'
               '${_int(manager['undistributedCount']) > 0 ? ' (${_int(manager['undistributedCount'])} غير موزّع)' : ''}'
               ' · ${_int(manager['decisionsLast30Days'])} قرار خلال 30 يوم',

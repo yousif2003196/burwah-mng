@@ -8,7 +8,7 @@ import 'package:barwah_app/features/head_supervisor/data/datasources/supervisor_
 import 'package:barwah_app/features/merchants/presentation/widgets/escalations/merchant_escalation_sheet.dart';
 import 'package:barwah_app/features/merchants/presentation/widgets/escalations/merchant_server_escalation_card.dart';
 
-/// The merchants supervisor's escalations to the head of supervisors (from the
+/// The merchants supervisor's escalations to the executive manager (from the
 /// server): a new escalation about a merchant or an issue, and tracking the
 /// head's decision on each.
 class MerchantServerEscalationsScreen extends StatefulWidget {
@@ -107,7 +107,7 @@ class _MerchantServerEscalationsScreenState extends State<MerchantServerEscalati
           backgroundColor: AppColors.surface,
           foregroundColor: AppColors.ink,
           centerTitle: true,
-          title: const Text('تصعيداتي لرئيس المشرفين', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+          title: const Text('تصعيداتي للمدير التنفيذي', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: _create,
@@ -156,7 +156,7 @@ class _MerchantServerEscalationsScreenState extends State<MerchantServerEscalati
                         child: Column(children: [
                           Icon(Icons.inbox_outlined, size: 42, color: AppColors.textMuted),
                           const SizedBox(height: 8),
-                          Text(_rows.isEmpty ? 'لسه مصعّدتش حاجة لرئيس المشرفين' : 'مفيش تصعيدات هنا',
+                          Text(_rows.isEmpty ? 'لسه مصعّدتش حاجة للمدير التنفيذي' : 'مفيش تصعيدات هنا',
                               style: TextStyle(color: AppColors.textSecondary)),
                         ]),
                       )

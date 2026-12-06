@@ -99,7 +99,7 @@ class WasalnyComplaintsApiDataSource implements WasalnyComplaintsDataSource {
     final price = (row['itemPrice'] as num?)?.toDouble() ?? 0;
     final escalated = row['escalated'] == true;
     final closed = _text(row['status']) == 'Closed';
-    // The head of supervisors' decision on the latest escalation: returned /
+    // The executive manager' decision on the latest escalation: returned /
     // resolved / admin.
     final headDecision = _text(row['headDecision']);
     final headNote = _text(row['headNote']);

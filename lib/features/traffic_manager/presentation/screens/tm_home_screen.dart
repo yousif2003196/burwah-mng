@@ -7,7 +7,7 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/overview/overview_workflow_chart.dart';
 import 'package:barwah_app/features/traffic_manager/data/traffic_manager_api.dart';
-import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_decisions_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_activity_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_flow_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_override_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart';
@@ -76,7 +76,14 @@ class _TmHomeScreenState extends State<TmHomeScreen> {
             complaints: data.openComplaints,
           ),
           TmCityFilter(cityId: _cityId, onChanged: _setCity),
-          OpsSectionTitle(tr(context, 'موجز قرارات المشرفين · النهارده', "Supervisors' decisions · today")),
+          OpsSectionTitle(
+            tr(context, 'موجز قرارات المشرفين · النهارده', "Supervisors' decisions · today"),
+            trailing: TextButton(
+              onPressed: () => pushPage<void>(context, TmActivityScreen(cityId: _cityId)),
+              child: Text(tr(context, 'كل النشاط ←', 'All activity →'),
+                  style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.info)),
+            ),
+          ),
           Row(children: [
             _OutcomeCard('approved', today.integer('approved'), tr(context, 'اتقبلت', 'Approved'), AppColors.success, AppColors.successLight),
             const SizedBox(width: 8),
@@ -230,7 +237,7 @@ class _OutcomeCard extends StatelessWidget {
         margin: EdgeInsets.zero,
         color: fill,
         borderColor: color.withValues(alpha: 0.25),
-        onTap: () => pushPage<void>(context, TmDecisionsScreen(initialStatus: status)),
+        onTap: () => pushPage<void>(context, TmActivityScreen(initialOutcome: status, initialDays: 1)),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text('$count', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: color)),
           Text(label, style: TextStyle(fontWeight: FontWeight.w700, color: color)),

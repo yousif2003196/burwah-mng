@@ -60,7 +60,7 @@ class MerchantServerEscalationCard extends StatelessWidget {
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(12)),
               child: Text(
-                'قرار رئيس المشرفين${record.decidedAt == null ? '' : ' (${_stamp(record.decidedAt)})'}: '
+                'قرار المدير التنفيذي${record.decidedAt == null ? '' : ' (${_stamp(record.decidedAt)})'}: '
                 '${record.decisionNote.isEmpty ? record.statusText : record.decisionNote}',
                 style: TextStyle(fontSize: 12, height: 1.5, fontWeight: FontWeight.w700, color: fg),
               ),

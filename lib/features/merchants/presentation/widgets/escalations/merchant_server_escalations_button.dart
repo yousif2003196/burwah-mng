@@ -41,8 +41,8 @@ class _MerchantServerEscalationsButtonState extends State<MerchantServerEscalati
     final subtitle = _returned > 0
         ? '$_returned رجعتلك من الرئيس • $_pending عنده'
         : _pending > 0
-            ? '$_pending تصعيد بانتظار قرار رئيس المشرفين'
-            : 'صعّد مشكلة تاجر لرئيس المشرفين وتابع قراره';
+            ? '$_pending تصعيد بانتظار قرار المدير التنفيذي'
+            : 'صعّد مشكلة تاجر للمدير التنفيذي وتابع قراره';
     return Material(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(16),
@@ -73,7 +73,7 @@ class _MerchantServerEscalationsButtonState extends State<MerchantServerEscalati
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('التصعيدات لرئيس المشرفين',
+                    Text('التصعيدات للمدير التنفيذي',
                         style: TextStyle(color: AppColors.ink, fontSize: 14, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 2),
                     Text(subtitle, style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),

@@ -17,7 +17,7 @@ import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasa
 import 'package:barwah_app/features/wasalny_supervisor/presentation/widgets/wasalny_complaints/complaint_list_items.dart';
 
 class WasalnyComplaintsScreen extends StatefulWidget {
-  /// One of: follow (needs your decision), head (with the head of supervisors),
+  /// One of: follow (needs your decision), head (with the executive manager),
   /// done (resolved), all, mine (my escalations).
   final String initialFilter;
 
@@ -31,7 +31,7 @@ class WasalnyComplaintsScreen extends StatefulWidget {
   });
 
   /// Complaints that need the supervisor's decision (new, or returned by the
-  /// head of supervisors).
+  /// executive manager).
   static bool needsAction(WasalnyComplaint c) =>
       c.status == WasalnyComplaintStatus.underReview ||
       c.status == WasalnyComplaintStatus.returnedByHead;
@@ -212,7 +212,7 @@ class _WasalnyComplaintsScreenState extends State<WasalnyComplaintsScreen> {
           } else if (_mine.isEmpty) {
             children.add(WasalnyComplaintsEmptyNote(
               text: isArabic
-                  ? 'لسه ما صعّدتش حاجة لرئيس المشرفين'
+                  ? 'لسه ما صعّدتش حاجة للمدير التنفيذي'
                   : 'You have not escalated anything yet',
             ));
           } else {
@@ -233,7 +233,7 @@ class _WasalnyComplaintsScreenState extends State<WasalnyComplaintsScreen> {
             children.add(WasalnyComplaintsEmptyNote(
               text: switch (_filter) {
                 'follow' => isArabic ? 'مفيش شكاوى محتاجة قرارك دلوقتي' : 'Nothing needs you right now',
-                'head' => isArabic ? 'مفيش شكاوى عند رئيس المشرفين' : 'Nothing is with the head',
+                'head' => isArabic ? 'مفيش شكاوى عند المدير التنفيذي' : 'Nothing is with the head',
                 'done' => isArabic ? 'مفيش شكاوى اتحسمت' : 'No resolved complaints',
                 _ => l10n.wasalnyRequestsEmpty,
               },

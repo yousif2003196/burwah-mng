@@ -14,6 +14,7 @@ class HeadOverviewWorkflowChart extends StatelessWidget {
     'وصلني': AppColors.info,
     'المنتجات': AppColors.success,
     'الخدمات': AppColors.warning,
+    'المناديب': AppColors.danger,
   };
 
   @override
@@ -55,6 +56,7 @@ class HeadOverviewWorkflowChart extends StatelessWidget {
                         'التجار' => 'Merchants',
                         'وصلني' => 'Wasalny',
                         'المنتجات' => 'Products',
+                        'المناديب' => 'Couriers',
                         _ => 'Services',
                       }),
                       style: TextStyle(

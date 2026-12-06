@@ -25,8 +25,34 @@ class TrafficManagerApi {
       OpsApi.guard(() => _api.post('$_base/$path', body));
 
   // Home, flow, requests and decisions.
-  TmResult<Json> home({int? cityId}) => _obj('home', {'cityId': cityId});
-  TmResult<Json> flow({int? cityId}) => _obj('flow', {'cityId': cityId});
+  TmResult<Json> home({int? cityId, int? supervisorId}) =>
+      _obj('home', {'cityId': cityId, 'supervisorId': supervisorId});
+
+  /// Flowchart per department; each node carries `supervisorsList` with every
+  /// supervisor's numbers. [supervisorId] narrows the whole chart to one.
+  TmResult<Json> flow({int? cityId, String? type, int? supervisorId}) =>
+      _obj('flow', {'cityId': cityId, 'type': type, 'supervisorId': supervisorId});
+
+  /// Every action of the manager's supervisors (approved / held / rejected /
+  /// deleted / other), newest first, 50 a page.
+  TmResult<Json> activity({
+    String? outcome,
+    String? type,
+    int? supervisorId,
+    int? cityId,
+    int days = 7,
+    String? search,
+    int page = 1,
+  }) =>
+      _obj('activity', {
+        'outcome': outcome,
+        'type': type,
+        'supervisorId': supervisorId,
+        'cityId': cityId,
+        'days': days,
+        'search': search,
+        'page': page,
+      });
 
   /// tab: waiting | decided. kind: products | used | services | merchants.
   TmResult<Json> requests({String tab = 'waiting', String? kind, String? status, int? cityId, String? search}) =>
@@ -47,7 +73,9 @@ class TrafficManagerApi {
   TmResult<Json> supervisors({String? type, int? cityId, String? status, String? q}) =>
       _obj('supervisors', {'type': type, 'cityId': cityId, 'status': status, 'q': q});
   TmResult<Json> supervisor(int id) => _obj('supervisors/$id');
-  TmResult<Json> supervisorLog(int id, {int page = 1}) => _obj('supervisors/$id/log', {'page': page});
+  /// outcome: approved | held | rejected | deleted | other (null = all).
+  TmResult<Json> supervisorLog(int id, {int page = 1, String? outcome}) =>
+      _obj('supervisors/$id/log', {'page': page, 'outcome': outcome});
 
   TmResult<OpsResult> createSupervisor({
     required String firstName,

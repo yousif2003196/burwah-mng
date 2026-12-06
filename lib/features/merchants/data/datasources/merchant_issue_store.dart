@@ -14,7 +14,7 @@ import 'package:barwah_app/features/messaging/domain/entities/local_event.dart';
 
 /// Merchant problems received by the merchants supervisor.
 ///
-/// Escalation always goes to the head of supervisors (a [LocalEvent] to
+/// Escalation always goes to the executive manager (a [LocalEvent] to
 /// `head`); only the head can escalate onwards to the admin.
 class MerchantIssueStore {
   static const _storageKey = 'merchant_issues_v1';
@@ -106,7 +106,7 @@ class MerchantIssueStore {
     await _audit('بدء معالجة مشكلة', issue, issue.title);
   }
 
-  /// Sends the issue to the head of supervisors. A reason is mandatory.
+  /// Sends the issue to the executive manager. A reason is mandatory.
   Future<void> escalateToHead(MerchantIssue issue, String reason) async {
     final cleanReason = _clean(reason);
     if (cleanReason.isEmpty) {
@@ -115,7 +115,7 @@ class MerchantIssueStore {
     if (!issue.canEscalateToHead) {
       throw StateError('This issue cannot be escalated in its current state.');
     }
-    // Server first: the escalation reaches the head of supervisors on any
+    // Server first: the escalation reaches the executive manager on any
     // device and notifies them.
     if (SupervisorEscalationsApi.supervisorCanUse) {
       try {
@@ -150,10 +150,10 @@ class MerchantIssueStore {
         status: MerchantIssueStatus.escalatedToHead,
         escalatedAt: now,
         escalationReason: cleanReason,
-        timeline: _plus(i, 'تم التصعيد لرئيس المشرفين — $cleanReason'),
+        timeline: _plus(i, 'تم التصعيد للمدير التنفيذي — $cleanReason'),
       ),
     );
-    await _audit('تصعيد مشكلة لرئيس المشرفين', issue, cleanReason);
+    await _audit('تصعيد مشكلة للمدير التنفيذي', issue, cleanReason);
   }
 
   Future<void> close(MerchantIssue issue, String note) async {
@@ -220,7 +220,7 @@ class MerchantIssueStore {
     return changed;
   }
 
-  /// The head of supervisors' decisions from the server. Returns true if
+  /// The executive manager' decisions from the server. Returns true if
   /// anything changed (and was saved).
   Future<bool> _syncServerDecisions(List<MerchantIssue> issues) async {
     if (!SupervisorEscalationsApi.supervisorCanUse) return false;
@@ -257,7 +257,7 @@ class MerchantIssueStore {
           ...issue.timeline,
           MerchantIssueNote(
             at: row.decidedAt ?? DateTime.now(),
-            text: 'قرار رئيس المشرفين (${row.statusText}): ${row.decisionNote}',
+            text: 'قرار المدير التنفيذي (${row.statusText}): ${row.decisionNote}',
           ),
         ],
       ));

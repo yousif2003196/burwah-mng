@@ -99,7 +99,7 @@ class ComplaintGovernanceNote extends StatelessWidget {
               Text(
                   headSupervisorText(context,
                       arabic:
-                          'تخضع قرارات المشرفين للطعن والمراجعة أمام رئيس المشرفين لضمان الشفافية وحماية استثمارات التجار داخل المنصة.',
+                          'تخضع قرارات المشرفين للطعن والمراجعة أمام المدير التنفيذي لضمان الشفافية وحماية استثمارات التجار داخل المنصة.',
                       english:
                           'Supervisor decisions may be appealed and reviewed by the head supervisor to ensure transparency and protect merchants’ investments on the platform.'),
                   textAlign: TextAlign.right,

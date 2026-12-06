@@ -5,7 +5,7 @@ class BossComplianceMetrics {
   final int managedSupervisors;
   final int activeSupervisors;
 
-  /// The head of supervisors' own actions in the last 30 days.
+  /// The executive manager' own actions in the last 30 days.
   final int decisionsLast30Days;
   final int openComplaints;
   final int openDisputes;

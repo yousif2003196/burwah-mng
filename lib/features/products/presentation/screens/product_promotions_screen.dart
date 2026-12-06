@@ -45,7 +45,7 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
   bool _isSaving = false;
   bool _isLoading = true;
 
-  // حد إعلانات VIP في بنر الرئيسية (يحدده رئيس المشرفين) وعدد الجاري والمنتظر.
+  // حد إعلانات VIP في بنر الرئيسية (يحدده المدير التنفيذي) وعدد الجاري والمنتظر.
   int? _vipLimit;
   int _vipRunning = 0;
   int _vipWaiting = 0;
@@ -217,8 +217,8 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
           const SizedBox(height: 8),
           Text(
             isArabic
-                ? 'رئيس المشرفين هو اللي بيحدد عدد الأماكن في كل محافظة.'
-                : 'The head of supervisors sets the number of places in each governorate.',
+                ? 'المدير التنفيذي هو اللي بيحدد عدد الأماكن في كل محافظة.'
+                : 'The executive manager sets the number of places in each governorate.',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
           ),
         ],

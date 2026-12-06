@@ -5,7 +5,7 @@ import 'package:barwah_app/features/head_supervisor/data/datasources/supervisor_
 import 'package:barwah_app/features/merchants/data/datasources/merchants_api.dart';
 import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
-/// An escalation to the head of supervisors: new, linked to a customer
+/// An escalation to the executive manager: new, linked to a customer
 /// complaint, or a reply to a returned escalation.
 class MerchantEscalationSheet extends StatefulWidget {
   const MerchantEscalationSheet({
@@ -254,10 +254,10 @@ class _MerchantEscalationSheetState extends State<MerchantEscalationSheet> {
             children: [
               Text(
                   followUp != null
-                      ? 'الرد على توجيه رئيس المشرفين'
+                      ? 'الرد على توجيه المدير التنفيذي'
                       : ticket != null
-                          ? 'تصعيد شكوى #TCK-${ticket.id} لرئيس المشرفين'
-                          : 'تصعيد جديد لرئيس المشرفين',
+                          ? 'تصعيد شكوى #TCK-${ticket.id} للمدير التنفيذي'
+                          : 'تصعيد جديد للمدير التنفيذي',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink)),
               const SizedBox(height: 12),
               if (followUp != null) ...[
@@ -333,7 +333,7 @@ class _MerchantEscalationSheetState extends State<MerchantEscalationSheet> {
                 icon: _sending
                     ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                     : const Icon(Icons.send_outlined),
-                label: Text(followUp != null ? 'إرسال الرد للرئيس' : 'إرسال لرئيس المشرفين'),
+                label: Text(followUp != null ? 'إرسال الرد للرئيس' : 'إرسال للمدير التنفيذي'),
                 style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(48)),
               ),
             ],

@@ -10,7 +10,7 @@ import 'package:barwah_app/features/support/data/datasources/support_inbox_api_d
 import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 /// شكاوى التجار: تذاكر الدعم من السيرفر (api/Supporter/Inbox) اللي تصنيفها "التجار".
-/// المشرف يراجع التذكرة ويقفلها بملاحظة الحل، أو يصعّدها لرئيس المشرفين والتصعيد بيشيل رقم التذكرة.
+/// المشرف يراجع التذكرة ويقفلها بملاحظة الحل، أو يصعّدها للمدير التنفيذي والتصعيد بيشيل رقم التذكرة.
 class MerchantComplaintsScreen extends StatefulWidget {
   const MerchantComplaintsScreen({super.key});
 
@@ -169,7 +169,7 @@ class _MerchantComplaintsScreenState extends State<MerchantComplaintsScreen> {
     }
   }
 
-  /// تصعيد الشكوى لرئيس المشرفين: المرجع فيه `TCK-{id}`، والمشرف يختار التاجر من القائمة لو معروف.
+  /// تصعيد الشكوى للمدير التنفيذي: المرجع فيه `TCK-{id}`، والمشرف يختار التاجر من القائمة لو معروف.
   Future<void> _escalate(SupportInboxTicket t) async {
     Navigator.of(context).maybePop();
     await MerchantEscalationSheet.show(

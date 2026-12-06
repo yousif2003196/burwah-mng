@@ -23,7 +23,7 @@ class InterventionUrgencyBanner extends StatelessWidget {
                         arabic: 'تدخل عاجل • تجاوزت مدة التعليق 48 ساعة',
                         english: 'Urgent intervention • on hold for over 48 hours')
                     : headSupervisorText(context,
-                        arabic: 'مراجعة رقابية • طلب بانتظار قرار رئيس المشرفين',
+                        arabic: 'مراجعة رقابية • طلب بانتظار قرار المدير التنفيذي',
                         english: 'Oversight review • awaiting Head Supervisor decision'),
                 textAlign: TextAlign.right,
                 style: TextStyle(

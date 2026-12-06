@@ -17,7 +17,7 @@ class HeadSupervisorDraft {
   final String governorate;
   final String city;
 
-  /// The supervisor's sign-in password set by the head of supervisors.
+  /// The supervisor's sign-in password set by the executive manager.
   final String password;
 
   const HeadSupervisorDraft({

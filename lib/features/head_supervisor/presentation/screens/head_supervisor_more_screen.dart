@@ -7,17 +7,17 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/head_cod_fee_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_market_branches_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_merchant_commission_screen.dart';
-import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_merchant_assignment_screen.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/head_merchants_without_manager_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_name_change_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_radius_settings_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_vip_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_broadcast_sheet.dart';
-import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_user_broadcast_sheet.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/profile/profile_cards.dart';
 
-/// The head of supervisors' "more" tab: platform management tools and general
+/// The executive manager' "more" tab: platform management tools and general
 /// notifications (moved here from the profile).
 class HeadSupervisorMoreScreen extends StatefulWidget {
   const HeadSupervisorMoreScreen({super.key});
@@ -91,19 +91,6 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
     }
   }
 
-  Future<void> _showUserBroadcast() async {
-    final message = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const HeadSupervisorUserBroadcastSheet(),
-    );
-    if (message != null && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     return BrandRefreshIndicator(
@@ -168,13 +155,25 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
           const SizedBox(height: 10),
           ScrollFx(
             child: _MoreEntry(
+              icon: Icons.payments_outlined,
+              tint: AppColors.warningDark,
+              background: AppColors.warningLight,
+              title: profileText(context, 'رسوم الدفع عند الاستلام', 'Cash on delivery fee'),
+              subtitle: profileText(context, 'نسبة من المنتجات (2%–15%) عامة أو لكل محافظة، ونصيب المندوب منها',
+                  'Percent of products (2%–15%), general or per governorate, and the courier share'),
+              onTap: () => _open(const HeadCodFeeScreen()),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ScrollFx(
+            child: _MoreEntry(
               icon: Icons.hub_outlined,
               tint: AppColors.warningDark,
               background: AppColors.warningLight,
-              title: profileText(context, 'توزيع التجار على المشرفين', 'Assign merchants to supervisors'),
-              subtitle: profileText(context, 'التجار اللي من غير مشرف، والموافقة على الجداد ونقل أي تاجر لمشرف تاني',
-                  'Unassigned merchants, approving new ones and moving merchants between supervisors'),
-              onTap: () => _open(const HeadSupervisorMerchantAssignmentScreen()),
+              title: profileText(context, 'تجار محافظات بدون مدير حركة', 'Merchants without a traffic manager'),
+              subtitle: profileText(context, 'التوزيع على المشرفين بقى عند مديرين الحركة؛ هنا بتسلّم تجار المحافظات اللي مفيهاش مدير لمدير متاح',
+                  'Traffic managers assign merchants now; here you hand merchants of governorates without a manager to one'),
+              onTap: () => _open(const HeadMerchantsWithoutManagerScreen()),
             ),
           ),
           const SizedBox(height: 10),
@@ -203,18 +202,6 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
               subtitle: profileText(context, 'تعميم يوصل لكل المشرفين النشطين أو لمشرف واحد',
                   'A notice to every active supervisor or to one'),
               onTap: _showSupervisorBroadcast,
-            ),
-          ),
-          const SizedBox(height: 10),
-          ScrollFx(
-            child: _MoreEntry(
-              icon: Icons.notifications_active_outlined,
-              tint: AppColors.dangerDark,
-              background: AppColors.dangerLight,
-              title: profileText(context, 'إشعار لمستخدمين التطبيق', 'Notify app users'),
-              subtitle: profileText(context, 'لكل المستخدمين أو العملاء أو التجار أو الكباتن',
-                  'Everyone, customers, merchants or captains'),
-              onTap: _showUserBroadcast,
             ),
           ),
         ],

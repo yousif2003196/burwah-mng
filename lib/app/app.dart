@@ -67,7 +67,7 @@ class _BarwahAppState extends State<BarwahApp> {
       MaterialPageRoute<void>(builder: _buildLogin),
       (_) => false,
     );
-    // Suspended by the head of supervisors: show the suspension message instead
+    // Suspended by the executive manager: show the suspension message instead
     // of "session expired".
     final suspended = AuthSession.suspendedMessage;
     if (suspended != null) {

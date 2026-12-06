@@ -4,7 +4,7 @@
 class ApiEndpoints {
   const ApiEndpoints._();
 
-  /// Supervisors and head of supervisors sign-in (auth.md 3.1). Tried first.
+  /// Supervisors and executive manager sign-in (auth.md 3.1). Tried first.
   static const loginForSupervisor = '$_supervisorForAd/LoginForSupervisor';
 
   /// Sign-in for general accounts (Admin and Accountant); tried when
@@ -233,7 +233,7 @@ class ApiEndpoints {
       '$_boss/complaints/$id/suspend-provider';
   static String bossComplaintWarn(int id) => '$_boss/complaints/$id/warn';
 
-  // Payout requests from the head of supervisors, executed by the finance
+  // Payout requests from the executive manager, executed by the finance
   // supervisor.
   static const financeRequests = 'api/FinanceRequests';
   static String executeFinanceRequest(int id) => 'api/FinanceRequests/$id/execute';
@@ -282,11 +282,11 @@ class ApiEndpoints {
   static const bossWallet = '$_boss/wallet';
   static const bossWalletPayout = '$_boss/wallet/payout';
 
-  /// Broadcast from the head of supervisors to supervisors (instant
+  /// Broadcast from the executive manager to supervisors (instant
   /// notification + log).
   static const bossBroadcast = '$_boss/broadcast';
 
-  // Berwah market branches: managed by the head of supervisors; the admin
+  // Berwah market branches: managed by the executive manager; the admin
   // approves deletions.
   static const _branches = 'api/BrowahBranches';
   static const marketBranches = _branches;

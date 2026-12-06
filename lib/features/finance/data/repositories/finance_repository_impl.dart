@@ -19,7 +19,7 @@ import 'package:barwah_app/features/finance/domain/repositories/finance_reposito
 class FinanceRepositoryImpl implements FinanceRepository {
   final FinanceRemoteDataSource remoteDataSource;
 
-  /// طلبات سحب رئيس المشرفين الحقيقية من السيرفر (تُدمج مع باقي الطلبات).
+  /// طلبات سحب المدير التنفيذي الحقيقية من السيرفر (تُدمج مع باقي الطلبات).
   final FinanceServerWithdrawalsApi? serverWithdrawals;
 
   FinanceRepositoryImpl({required this.remoteDataSource, this.serverWithdrawals});
@@ -655,7 +655,7 @@ class FinanceRepositoryImpl implements FinanceRepository {
         await serverWithdrawals!.approve(serverId);
         await _recordAudit(
           actionKey: 'withdrawal_approved',
-          titleAr: 'اعتماد طلب سحب رئيس المشرفين',
+          titleAr: 'اعتماد طلب سحب المدير التنفيذي',
           titleEn: 'Head supervisor withdrawal approved',
           reference: requestId,
         );
@@ -691,7 +691,7 @@ class FinanceRepositoryImpl implements FinanceRepository {
         await serverWithdrawals!.reject(serverId, reason);
         await _recordAudit(
           actionKey: 'withdrawal_rejected',
-          titleAr: 'رفض طلب سحب رئيس المشرفين',
+          titleAr: 'رفض طلب سحب المدير التنفيذي',
           titleEn: 'Head supervisor withdrawal rejected',
           reference: requestId,
           detailsAr: reason,
@@ -729,7 +729,7 @@ class FinanceRepositoryImpl implements FinanceRepository {
       String requestId, String reason) async {
     if (FinanceServerWithdrawalsApi.isServerId(requestId)) {
       return const Left(ServerFailure(
-          'طلبات سحب رئيس المشرفين تُعتمد أو تُرفض فقط، ولا يمكن تعليقها.'));
+          'طلبات سحب المدير التنفيذي تُعتمد أو تُرفض فقط، ولا يمكن تعليقها.'));
     }
     try {
       await remoteDataSource.freezeWithdrawal(requestId, reason);

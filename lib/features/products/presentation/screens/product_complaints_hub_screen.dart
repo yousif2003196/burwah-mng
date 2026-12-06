@@ -21,7 +21,7 @@ class ProductComplaintsCounts {
   /// Open customer complaints.
   final int complaints;
 
-  /// Escalations the head of supervisors returned to the supervisor.
+  /// Escalations the executive manager returned to the supervisor.
   final int escalations;
 
   /// Auction reports still awaiting a decision.

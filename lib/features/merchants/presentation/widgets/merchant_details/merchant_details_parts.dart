@@ -165,7 +165,7 @@ class MerchantDetailsInvestigationHistoryCard extends StatelessWidget {
   }
 }
 
-/// Commission is set by the head of supervisors only (general + per
+/// Commission is set by the executive manager only (general + per
 /// merchant); shown here for display.
 class MerchantDetailsSettingsCard extends StatelessWidget {
   const MerchantDetailsSettingsCard({super.key, 
@@ -218,7 +218,7 @@ class MerchantDetailsSettingsCard extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  'العمولة بتتخصم من كل طلب قبل ما الفلوس تنزل محفظة التاجر، ورئيس المشرفين هو اللي بيحددها.',
+                  'العمولة بتتخصم من كل طلب قبل ما الفلوس تنزل محفظة التاجر، والمدير التنفيذي هو اللي بيحددها.',
                   style: TextStyle(color: AppColors.textSecondary, fontSize: 10.5, height: 1.5),
                 ),
               ),

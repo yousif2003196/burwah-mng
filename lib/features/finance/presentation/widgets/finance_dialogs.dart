@@ -59,7 +59,7 @@ class FinanceDialogs {
     return result ?? false;
   }
 
-  /// 2. نافذة إدخال سبب الرفض ليتم إرساله لرئيس المشرفين
+  /// 2. نافذة إدخال سبب الرفض ليتم إرساله للمدير التنفيذي
   static Future<String?> showRejectionDialog(
     BuildContext context, {
     String? title,
@@ -92,8 +92,8 @@ class FinanceDialogs {
             Text(
               description ??
                   (isArabic
-                      ? 'سيتم إرسال هذا السبب إلى رئيس المشرفين لمراجعة وتدقيق الطلب المرفوض.'
-                      : 'This reason will be submitted to the Head of Supervisors for audit and review.'),
+                      ? 'سيتم إرسال هذا السبب إلى المدير التنفيذي لمراجعة وتدقيق الطلب المرفوض.'
+                      : 'This reason will be submitted to the Executive Manager for audit and review.'),
               style: TextStyle(fontSize: 11, color: AppColors.textSecondary),
             ),
             const SizedBox(height: 12),
