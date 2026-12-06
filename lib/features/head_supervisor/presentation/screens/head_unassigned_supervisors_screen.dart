@@ -99,7 +99,11 @@ class _HeadUnassignedSupervisorsScreenState extends State<HeadUnassignedSupervis
             final data = snap.data ?? const {};
             final managers = [for (final m in (data['managers'] as List? ?? const [])) if (m is Map) Map<String, dynamic>.from(m)];
             final all = [for (final i in (data['items'] as List? ?? const [])) if (i is Map) Map<String, dynamic>.from(i)];
-            final items = _reason == 'all' ? all : all.where((i) => i['reason'] == _reason).toList();
+            // «مديره اتحذف/اتعلّق» فلتر واحد للسببين.
+            bool matches(Map<String, dynamic> i) => _reason == 'orphaned'
+                ? (i['reason'] == 'manager_gone' || i['reason'] == 'manager_suspended')
+                : i['reason'] == _reason;
+            final items = _reason == 'all' ? all : all.where(matches).toList();
             return Column(children: [
               Expanded(
                 child: RefreshIndicator(
@@ -110,8 +114,8 @@ class _HeadUnassignedSupervisorsScreenState extends State<HeadUnassignedSupervis
                     children: [
                       _InfoCard(
                         text: _t(
-                          'المشرفين دول لسه ملهمش مدير حركة. اختار واحد أو أكتر ووزّعهم على مدير حركة: هياخدوا محافظته، وهو اللي هيحدد مدنهم وصلاحياتهم.',
-                          'These supervisors have no traffic manager yet. Pick one or more and assign them: they take the manager\'s governorate and he sets their cities and permissions.',
+                          'المشرفين اللي ملهمش مدير حركة (ومنهم المشرفين القدام)، واللي مربوطين بمدير حركة بس لسه ما اتوزّعوش على المدن. اختار واحد أو أكتر ووزّعهم على مدير حركة: هياخدوا محافظته، وهو اللي هيحدد مدنهم وصلاحياتهم.',
+                          'Supervisors with no traffic manager (old ones included), and ones linked to a manager but not yet given cities. Pick one or more and assign them: they take the manager\'s governorate and he sets their cities and permissions.',
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -120,7 +124,11 @@ class _HeadUnassignedSupervisorsScreenState extends State<HeadUnassignedSupervis
                           ('all', _t('الكل', 'All'), _int(data['total'])),
                           ('no_governorate', _t('من غير محافظة', 'No governorate'), _int(data['noGovernorate'])),
                           ('no_manager', _t('محافظة من غير مدير', 'Governorate without manager'), _int(data['noManager'])),
+                          ('not_linked', _t('مش مربوطين بمدير', 'Not linked to a manager'), _int(data['notLinked'])),
+                          ('with_manager', _t('عند مدير · لسه متوزّعوش', 'With a manager · no cities yet'), _int(data['withManager'])),
+                          ('orphaned', _t('مديرهم اتحذف أو اتعلّق', 'Manager deleted or suspended'), _int(data['managerGone'])),
                         ])
+                          if (f.$1 == 'all' || f.$3 > 0)
                           ChoiceChip(
                             label: Text('${f.$2} · ${f.$3}'),
                             selected: _reason == f.$1,
@@ -208,7 +216,17 @@ class _SupervisorTile extends StatelessWidget {
     final name = _HeadUnassignedSupervisorsScreenState._text(row['name']);
     final type = _HeadUnassignedSupervisorsScreenState._text(row['typeAr']);
     final gov = _HeadUnassignedSupervisorsScreenState._text(row['governorate']);
-    final noGov = row['reason'] == 'no_governorate';
+    final reason = row['reason'];
+    final noGov = reason == 'no_governorate';
+    final managerName = _HeadUnassignedSupervisorsScreenState._text(row['managerName']);
+    final badge = switch (reason) {
+      'no_governorate' => t('من غير محافظة', 'No governorate'),
+      'not_linked' => t('$gov · مش مربوط بمدير', '$gov · not linked'),
+      'with_manager' => t('عند $managerName · لسه متوزّعش', 'With $managerName · no cities'),
+      'manager_gone' => t('$gov · مدير الحركة بتاعه اتحذف', '$gov · his traffic manager was deleted'),
+      'manager_suspended' => t('$gov · مديره ($managerName) متعلّق', '$gov · manager ($managerName) suspended'),
+      _ => t('$gov · من غير مدير', '$gov · no manager'),
+    };
     final contact = [row['email'], row['phone']].map(_HeadUnassignedSupervisorsScreenState._text).where((e) => e.isNotEmpty).join(' · ');
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -241,7 +259,7 @@ class _SupervisorTile extends StatelessWidget {
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Text(
-                  noGov ? t('من غير محافظة', 'No governorate') : t('$gov · من غير مدير', '$gov · no manager'),
+                  badge,
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w800,

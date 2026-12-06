@@ -8,6 +8,7 @@ import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_cod_fee_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applications_screen.dart' show CourierApplicationsScreen;
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_market_branches_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_merchant_commission_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_merchants_without_manager_screen.dart';
@@ -162,6 +163,18 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
               subtitle: profileText(context, 'نسبة من المنتجات (2%–15%) عامة أو لكل محافظة، ونصيب المندوب منها',
                   'Percent of products (2%–15%), general or per governorate, and the courier share'),
               onTap: () => _open(const HeadCodFeeScreen()),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ScrollFx(
+            child: _MoreEntry(
+              icon: Icons.how_to_reg_outlined,
+              tint: AppColors.infoDark,
+              background: AppColors.infoLight,
+              title: profileText(context, 'طلبات مناديب من غير مشرف ولا مدير حركة', 'Courier requests with no supervisor or manager'),
+              subtitle: profileText(context, 'مناديب جداد ملهمش محافظة أو محافظتهم مفيهاش مشرف مناديب ولا مدير حركة: إنت اللي بتقرر',
+                  'New couriers with no governorate, or whose governorate has no couriers supervisor or traffic manager'),
+              onTap: () => _open(const CourierApplicationsScreen()),
             ),
           ),
           const SizedBox(height: 10),

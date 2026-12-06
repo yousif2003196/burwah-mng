@@ -224,6 +224,8 @@ class FinanceBottomNavigationBar extends StatelessWidget {
   static double heightOf(BuildContext context) =>
       _lift + _barHeight + _bottomGap + MediaQuery.viewPaddingOf(context).bottom;
 
+  static bool _ar(BuildContext context) => Localizations.localeOf(context).languageCode == 'ar';
+
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
@@ -232,7 +234,7 @@ class FinanceBottomNavigationBar extends StatelessWidget {
         [
           FinanceNavigationItem(
             icon: Icons.history_edu,
-            label: l10n.navAudit,
+            label: _ar(context) ? 'السجل' : 'Activity',
           ),
           FinanceNavigationItem(
             icon: Icons.percent,
@@ -240,7 +242,7 @@ class FinanceBottomNavigationBar extends StatelessWidget {
           ),
           FinanceNavigationItem(
             icon: Icons.sync_alt,
-            label: l10n.navSettlements,
+            label: _ar(context) ? 'التحويلات' : 'Transfers',
           ),
           FinanceNavigationItem(
             icon: Icons.fact_check_outlined,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:barwah_app/core/auth/scope_pending_notice.dart';
 import 'package:barwah_app/app/navigation/tab_shell_bars.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -48,8 +49,18 @@ class _MerchantsTabsShellState extends State<MerchantsTabsShell>
   int _currentIndex = 0;
 
   @override
+  void initState() {
+    super.initState();
+    // منطقة العمل لسه متحددتش: بانر «تواصل مع مديرك».
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ScopePendingNotice.watch(context);
+    });
+  }
+
+  @override
   void dispose() {
     _pageController.dispose();
+    ScopePendingNotice.stop();
     super.dispose();
   }
 

@@ -15,6 +15,7 @@ import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_deci
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_flow_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_merchants_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/delivery_disputes_screen.dart' show DeliveryDisputesScreen;
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applications_screen.dart' show CourierApplicationsScreen;
 import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart';
 
 /// More (TM_More.png): the manager's details and who they follow, the wallet
@@ -86,6 +87,9 @@ class _TmMoreScreenState extends State<TmMoreScreen> {
                   onTap: () => pushPage<void>(context, const DeliveryDisputesScreen(asManager: true))),
               OpsMenuTile(icon: Icons.storefront_outlined, title: tr(context, 'تجار بدون إشراف (التوزيع على المشرفين)', 'Unassigned merchants'),
                   onTap: () => pushPage<void>(context, const TmMerchantsScreen())),
+              // المناديب الجداد اللي مفيش مشرف مناديب مغطّي مكانهم: مدير الحركة هو اللي يقبل أو يعلّق أو يرفض.
+              OpsMenuTile(icon: Icons.how_to_reg_outlined, title: tr(context, 'طلبات مناديب من غير مشرف', 'Courier requests without a supervisor'),
+                  onTap: () => pushPage<void>(context, const CourierApplicationsScreen())),
               OpsMenuTile(icon: Icons.payments_outlined, title: tr(context, 'رسوم الدفع عند الاستلام', 'Cash on delivery fee'),
                   onTap: () => pushPage<void>(context, const TmCodFeeScreen())),
               OpsMenuTile(icon: Icons.campaign_outlined, title: tr(context, 'إشعارات ورسائل المشرفين', 'Notify supervisors'),

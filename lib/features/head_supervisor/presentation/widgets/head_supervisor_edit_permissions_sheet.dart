@@ -122,15 +122,8 @@ class _HeadSupervisorEditPermissionsSheetState
   };
 
   late String _department = _departmentFromName(widget.supervisor.department);
-  late String _governorate = _governorates.contains(widget.supervisor.area) ? widget.supervisor.area : _governorates.first;
-  late String _city = (_citiesByGovernorate[widget.supervisor.area] ?? _citiesByGovernorate[_governorates.first]!).contains(widget.supervisor.city)
-      ? widget.supervisor.city
-      : (_citiesByGovernorate[widget.supervisor.area] ?? _citiesByGovernorate[_governorates.first]!).first;
   late bool _reviewAds = widget.supervisor.reviewAds;
   late bool _hideAds = widget.supervisor.hideAds;
-
-  /// المشرف ملوش نطاق متسجل ولسه محدش اختار محافظة: ما نبعتش "القاهرة" الافتراضية.
-  late bool _scopeUnset = !_governorates.contains(widget.supervisor.area);
 
   String _departmentFromName(String value) {
     if (value.contains('منتج') || value.contains('إعلان')) return 'إعلانات جديدة';
@@ -141,8 +134,9 @@ class _HeadSupervisorEditPermissionsSheetState
 
   void _save() => Navigator.of(context).pop(HeadSupervisorPermissionsDraft(
         department: _department,
-        area: _scopeUnset ? '' : _governorate,
-        city: _scopeUnset ? '' : _city,
+        // النطاق مبقاش بيتعدّل من هنا: نفس القيم القديمة.
+        area: widget.supervisor.area,
+        city: widget.supervisor.city,
         reviewAds: _reviewAds,
         hideAds: _hideAds,
       ));
@@ -164,27 +158,14 @@ class _HeadSupervisorEditPermissionsSheetState
               Expanded(child: ListView(padding: const EdgeInsets.fromLTRB(18, 5, 18, 14), children: [
                 _SupervisorSummary(id: widget.supervisor.id, name: widget.supervisor.name, department: widget.supervisor.department, avatar: widget.supervisor.avatar, color: widget.supervisor.color),
                 const SizedBox(height: 15),
-                Row(mainAxisAlignment: MainAxisAlignment.end, children: [Text(headSupervisorText(context, arabic: 'نطاق البيانات والصلاحية المكانية', english: 'Data and geographic access scope'), style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.ink)), const SizedBox(width: 5), MotionIcon(Icons.public_outlined, size: 16, color: AppColors.infoDark)]),
-                const SizedBox(height: 8),
-                _DropdownField(label: headSupervisorText(context, arabic: 'المحافظة', english: 'Governorate'), value: _governorate, options: _governorates, icon: Icons.location_on_outlined, helper: headSupervisorText(context, arabic: 'اختر المحافظة المصرية لنطاق الإشراف', english: 'Select the governorate for this assignment'), onChanged: (value) => setState(() {
-                  _scopeUnset = false;
-                  _governorate = value;
-                  _city = _citiesByGovernorate[value]!.first;
-                })),
-                const SizedBox(height: 8),
-                _DropdownField(label: headSupervisorText(context, arabic: 'المدينة', english: 'City'), value: _city, options: _citiesByGovernorate[_governorate]!, icon: Icons.location_city_outlined, helper: headSupervisorText(context, arabic: 'المدن المتاحة داخل محافظة $_governorate', english: 'Available cities in $_governorate'), onChanged: (value) => setState(() {
-                  _scopeUnset = false;
-                  _city = value;
-                })),
-                if (_scopeUnset) ...[
-                  const SizedBox(height: 6),
-                  Text(
-                      headSupervisorText(context,
-                          arabic: 'المشرف ده ملوش نطاق متسجل. لو مغيرتش المحافظة أو المدينة النطاق هيفضل زي ما هو.',
-                          english: 'This supervisor has no saved scope. It stays unset unless you pick a governorate or city.'),
-                      textAlign: TextAlign.right,
-                      style: TextStyle(fontSize: 11, color: AppColors.warningDark)),
-                ],
+                // النطاق الفعلي (مدن المحافظة) بقى من زرار «النطاق (المدن) والصلاحيات» في ملف المشرف؛
+                // الحقول القديمة هنا كانت بتكتب نص مش بيأثر على شغله.
+                Text(
+                    headSupervisorText(context,
+                        arabic: 'نطاق المشرف (المدن) وصلاحياته بقوا من زرار «النطاق (المدن) والصلاحيات» في ملفه. المحافظة بتتغير بنقله لمدير حركة تاني.',
+                        english: "The supervisor's cities and permissions are set from \"Scope (cities) & permissions\" on his file. The governorate changes by moving him to another traffic manager."),
+                    textAlign: TextAlign.right,
+                    style: TextStyle(fontSize: 11, color: AppColors.infoDark)),
                 const SizedBox(height: 8),
                 const SizedBox(height: 17),
                 Row(children: [Text(headSupervisorText(context, arabic: 'مطلوب للاعتماد', english: 'Required'), style: TextStyle(fontSize: 8, color: AppColors.textSecondary)), const Spacer(), Text(headSupervisorText(context, arabic: 'القسم الإشرافي المكلف به *', english: 'Assigned department *'), style: TextStyle(fontSize: 11, fontWeight: FontWeight.bold, color: AppColors.ink)), MotionIcon(Icons.account_tree_outlined, size: 15, color: AppColors.infoDark)]),
@@ -289,26 +270,6 @@ class _DepartmentChip extends StatelessWidget {
   const _DepartmentChip({required this.label, required this.icon, required this.selected, required this.onTap});
   @override
   Widget build(BuildContext context) => Material(color: selected ? AppColors.primaryDark : AppColors.surfaceLight, borderRadius: BorderRadius.circular(12), child: InkWell(onTap: onTap, borderRadius: BorderRadius.circular(12), child: Padding(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 12), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [MotionIcon(selected ? Icons.check_circle_outline : Icons.circle_outlined, size: 14, color: selected ? AppColors.infoBorder : AppColors.cardBorder), Row(children: [MotionIcon(icon, size: 15, color: selected ? Colors.white : AppColors.textSecondary), const SizedBox(width: 5), Text(label, style: TextStyle(fontSize: 9, color: selected ? Colors.white : AppColors.textPrimary, fontWeight: selected ? FontWeight.bold : FontWeight.normal))])]))));
-}
-
-class _DropdownField extends StatelessWidget {
-  final String label;
-  final String value;
-  final List<String> options;
-  final IconData icon;
-  final String helper;
-  final ValueChanged<String> onChanged;
-  const _DropdownField({required this.label, required this.value, required this.options, required this.icon, required this.helper, required this.onChanged});
-  @override
-  Widget build(BuildContext context) => Container(padding: const EdgeInsets.all(8), decoration: BoxDecoration(color: AppColors.surfaceLight, borderRadius: BorderRadius.circular(13)), child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Padding(padding: const EdgeInsets.only(right: 6, bottom: 5), child: Text(_headSupervisorOptionText(context, label), textAlign: TextAlign.right, style: TextStyle(fontSize: 8, color: AppColors.textSecondary))),
-        Container(padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8), decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(10)), child: Row(children: [
-          const SizedBox(width: 7),
-          Container(width: 34, height: 34, decoration: BoxDecoration(color: AppColors.infoLight, borderRadius: BorderRadius.circular(9)), child: MotionIcon(icon, size: 18, color: AppColors.infoDark)),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.end, children: [Text(_headSupervisorOptionText(context, value), maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.right, style: TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.ink)), Text(_headSupervisorOptionText(context, helper), textAlign: TextAlign.right, style: TextStyle(fontSize: 8, color: AppColors.textSecondary))])),
-          PopupMenuButton<String>(tooltip: _headSupervisorOptionText(context, label), icon: MotionIcon(Icons.unfold_more, size: 17, color: AppColors.textSecondary), onSelected: onChanged, itemBuilder: (_) => [for (final option in options) PopupMenuItem(value: option, child: Text(_headSupervisorOptionText(context, option), style: const TextStyle(fontSize: 11)))]),
-        ])),
-      ]));
 }
 
 class _SecurityWarning extends StatelessWidget {

@@ -13,6 +13,7 @@ import 'package:barwah_app/features/head_supervisor/data/datasources/head_superv
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_audit_record.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_record.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_supervisor_details_screen.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/head_governorates_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_traffic_manager_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_unassigned_supervisors_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/traffic_managers/head_add_traffic_manager_sheet.dart';
@@ -929,6 +930,7 @@ class _HeadSupervisorSupervisorsScreenState
         ),
         if (_api == null || _section == 'managers') const SizedBox(height: 12),
         // القرار 2: المشرفين اللي ملهمش مدير حركة المدير التنفيذي بيوزّعهم.
+        if (_api != null) HeadGovernoratesBanner(onChanged: _loadSupervisors),
         if (_api != null) HeadUnassignedSupervisorsBanner(onAssigned: _loadSupervisors),
         TextField(
           controller: _searchController,

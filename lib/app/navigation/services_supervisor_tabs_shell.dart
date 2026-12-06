@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:barwah_app/core/auth/scope_pending_notice.dart';
 import 'package:barwah_app/app/navigation/tab_shell_bars.dart';
 
 import 'package:barwah_app/core/widgets/rolling_app_bar.dart';
@@ -48,6 +49,10 @@ class _ServicesSupervisorTabsShellState
   @override
   void initState() {
     super.initState();
+    // منطقة العمل لسه متحددتش: بانر «تواصل مع مديرك».
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ScopePendingNotice.watch(context);
+    });
     LocalEventStore.revision.addListener(_refreshUnreadNotifications);
     _refreshUnreadNotifications();
   }
@@ -86,6 +91,7 @@ class _ServicesSupervisorTabsShellState
   void dispose() {
     LocalEventStore.revision.removeListener(_refreshUnreadNotifications);
     _pageController.dispose();
+    ScopePendingNotice.stop();
     super.dispose();
   }
 

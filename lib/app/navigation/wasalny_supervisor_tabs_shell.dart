@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:barwah_app/core/auth/scope_pending_notice.dart';
 import 'package:barwah_app/app/navigation/tab_shell_bars.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -73,6 +74,10 @@ class _WasalnySupervisorTabsShellState
   @override
   void initState() {
     super.initState();
+    // منطقة العمل لسه متحددتش: بانر «تواصل مع مديرك».
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ScopePendingNotice.watch(context);
+    });
     LocalEventStore.revision.addListener(_refreshUnreadNotifications);
     // Any new notification (a new complaint or a head-of-supervisors decision)
     // refreshes the complaints and their counter.
@@ -121,6 +126,7 @@ class _WasalnySupervisorTabsShellState
     _noticesSub?.cancel();
     _complaintsCubit.close();
     _pageController.dispose();
+    ScopePendingNotice.stop();
     super.dispose();
   }
 

@@ -151,6 +151,9 @@ class HeadSupervisorApiDataSource {
   /// lastActivityAt}]}. reason = no_governorate | no_manager.
   Future<Map<String, dynamic>> getUnassignedSupervisors() => _getMap('$_tm/unassigned');
 
+  /// كل المحافظات وحالة مدير الحركة فيها (active / suspended / none) وأعداد كل محافظة.
+  Future<Map<String, dynamic>> getGovernoratesOverview() => _getMap('$_tm/governorates-overview');
+
   /// نقل مشرف (تبع مدير حركة أو لأ) لمدير حركة تاني. يرجع رسالة السيرفر.
   Future<String> transferSupervisor({
     required int managerId,

@@ -4,6 +4,7 @@ import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/state/remote_cubit.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_add_supervisor_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_supervisor_detail_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_supervisor_log_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart';
@@ -139,6 +140,17 @@ class _TmCouriersSupervisorsScreenState extends State<TmCouriersSupervisorsScree
           ]),
         ]),
       ),
+      // نطاق المشرف (المدن) وصلاحياته من هنا مباشرة، من غير ما يدخل ملفه الكامل.
+      OpsButton(
+        label: tr(context, 'النطاق والصلاحيات', 'Scope & permissions'),
+        icon: Icons.map_outlined,
+        kind: OpsButtonKind.tonal,
+        onPressed: () async {
+          final ok = await pushPage<bool>(context, TmAddSupervisorScreen(supervisor: s));
+          if (ok == true) _cubit.load();
+        },
+      ),
+      const SizedBox(height: 8),
       OpsButtonRow(children: [
         OpsButton(label: tr(context, 'رسالة', 'Message'), kind: OpsButtonKind.tonal, onPressed: () => _message(s)),
         OpsButton(

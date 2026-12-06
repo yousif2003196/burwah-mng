@@ -11,6 +11,10 @@ import 'package:barwah_app/core/realtime/realtime_hub.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applicant_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_profile_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/custody_deposits_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/payouts_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/platform_wallet_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/wallet_topups_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/delivery_disputes_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_orders_monitor_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_decisions_screen.dart';
@@ -226,6 +230,9 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         'supervisor_escalation' => Icons.trending_up,
         'courier_application' => Icons.two_wheeler_outlined,
         'courier_cash' => Icons.payments_outlined,
+        'platform_wallet' => Icons.account_balance_outlined,
+        'finance_withdrawal_new' => Icons.account_balance_wallet_outlined,
+        'finance_topup_new' => Icons.add_card_outlined,
         _ => Icons.notifications_none_outlined,
       };
 
@@ -307,7 +314,18 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     };
   }
 
+  /// المشرف المالي: حركة في محفظة التطبيق بتفتح المحفظة، وطلب سحب/شحن جديد بيفتح طابوره.
+  Widget? _financeTarget(_ServerNotice n) => switch (n.type) {
+        'platform_wallet' => const PlatformWalletScreen(),
+        'finance_withdrawal_new' => const PayoutsScreen(type: 'withdrawals'),
+        'finance_topup_new' => const WalletTopUpsScreen(),
+        'finance_request' || 'delivery_dispute_finance' => const PayoutsScreen(type: 'decisions'),
+        'custody_deposit' => const CustodyDepositsScreen(),
+        _ => null,
+      };
+
   Widget? _targetFor(_ServerNotice n) {
+    if (AuthSession.backendRole == 'Accountant') return _financeTarget(n);
     if (AuthSession.backendRole == 'SupervisorUsed') return _wasalnyTarget(n);
     if (AuthSession.backendRole == 'SupervisorForDelivery') return _couriersTarget(n);
     if (AuthSession.backendRole == 'SupervisorOfGovernorate') return _trafficTarget(n);

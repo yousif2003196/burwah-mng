@@ -54,6 +54,13 @@ class SupervisorScope {
   /// action is allowed, as before.
   final bool permissionsConfigured;
 
+  /// false = his traffic manager (or the executive) hasn't set his cities yet.
+  final bool isDistributed;
+
+  /// No work area yet (no governorate, or not distributed): the server shows
+  /// him nothing until it's set (ScopePendingNotice tells him so).
+  bool get pendingArea => governorateId == null || !isDistributed;
+
   const SupervisorScope({
     this.governorateId,
     this.governorate = '',
@@ -65,6 +72,7 @@ class SupervisorScope {
     this.managerRole = '',
     this.permissions = const {},
     this.permissionsConfigured = false,
+    this.isDistributed = true,
   });
 
   factory SupervisorScope.fromJson(Map<String, dynamic> json) => SupervisorScope(
@@ -81,6 +89,7 @@ class SupervisorScope {
         managerRole: json.str('managerRole'),
         permissions: json.strs('permissions').toSet(),
         permissionsConfigured: json.flag('permissionsConfigured'),
+        isDistributed: json.flag('isDistributed', true),
       );
 
   bool allows(Permission permission) =>

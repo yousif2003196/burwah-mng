@@ -6,6 +6,7 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/couriers_supervisor/domain/entities/couriers_entities.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/application_decision_sheet.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/courier_place_card.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/cs_common.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/doc_viewer.dart';
 import 'package:barwah_app/features/messaging/presentation/widgets/direct_chat.dart';
@@ -105,6 +106,9 @@ class _CourierApplicantScreenState extends State<CourierApplicantScreen> {
                 ]),
               ]),
             ),
+            // مدير الحركة / المدير التنفيذي: تحديد مدينة المندوب عشان يروح لمشرف المدينة.
+            // بعد التحديد ممكن يكون راح لمشرف المدينة (يختفي من قايمتك)، فبنرجع للقايمة وهي بتتحدّث.
+            CourierPlaceCard(courierId: widget.id, onChanged: () => Navigator.of(context).maybePop()),
             OpsCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 OpsSectionTitle(

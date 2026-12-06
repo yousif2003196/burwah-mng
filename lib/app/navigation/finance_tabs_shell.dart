@@ -5,20 +5,15 @@ import 'package:barwah_app/core/widgets/rolling_app_bar.dart';
 import 'package:barwah_app/features/messaging/presentation/widgets/unread_events_dot.dart';
 import 'package:barwah_app/core/widgets/side_panel.dart';
 import 'package:barwah_app/core/widgets/edge_swipe_opener.dart';
-import 'package:barwah_app/core/di/injection_container.dart';
-import 'package:barwah_app/features/admin/data/datasources/admin_request_store.dart';
-import 'package:barwah_app/features/finance/data/services/finance_admin_decision_sync.dart';
-import 'package:barwah_app/features/finance/domain/repositories/finance_repository.dart';
-import 'package:barwah_app/features/finance/presentation/screens/bank_reconciliation_screen.dart';
-import 'package:barwah_app/features/finance/presentation/screens/commissions_screen.dart';
-import 'package:barwah_app/features/finance/presentation/screens/finance_dashboard_screen.dart';
-import 'package:barwah_app/features/finance/presentation/screens/financial_activity_log_screen.dart';
-import 'package:barwah_app/features/finance/presentation/screens/profile_screen.dart';
-import 'package:barwah_app/features/finance/presentation/screens/settlements_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/finance_live_tabs.dart';
+import 'package:barwah_app/features/finance/presentation/screens/finance_my_profile_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/finance_overview_screen.dart';
 import 'package:barwah_app/features/finance/presentation/widgets/finance_navigation.dart';
 import 'package:barwah_app/features/messaging/data/datasources/local_event_store.dart';
 import 'package:barwah_app/features/messaging/presentation/screens/account_conversations_screen.dart';
 import 'package:barwah_app/features/messaging/presentation/screens/local_event_inbox_screen.dart';
+import 'package:barwah_app/features/messaging/presentation/screens/server_notifications_screen.dart';
+import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 
 import 'package:barwah_app/core/theme/app_colors.dart';
@@ -39,42 +34,25 @@ class _FinanceTabsShellState extends State<FinanceTabsShell>
   int _currentIndex = 4;
 
   late final _pages = <Widget>[
-    const FinancialActivityLogScreen(showBottomNavigation: false),
-    const CommissionsScreen(showBottomNavigation: false),
-    const SettlementsScreen(showBottomNavigation: false),
-    const BankReconciliationScreen(showBottomNavigation: false),
-    FinanceDashboardScreen(
-      showBottomNavigation: false,
-      onLogout: widget.onLogout,
-    ),
+    // كل التبويبات من السيرفر: سجل قرارات المالية، النسب وإيراداتها، التحويلات، المطابقة البنكية، والرئيسية.
+    const FinanceActivityTab(),
+    const FinanceCommissionsTab(),
+    const FinanceTransfersTab(),
+    const FinanceReconciliationTab(),
+    FinanceOverviewScreen(onLogout: widget.onLogout),
   ];
-
-  late final FinanceAdminDecisionSync _decisionSync =
-      FinanceAdminDecisionSync(repository: sl<FinanceRepository>());
-
-  @override
-  void initState() {
-    super.initState();
-    AdminRequestStore.revision.addListener(_syncAdminDecisions);
-    _syncAdminDecisions();
-  }
-
-  /// Applies the admin's final decisions (reject/freeze) to finance requests
-  /// that were already approved.
-  Future<void> _syncAdminDecisions() async {
-    try {
-      await _decisionSync.run();
-    } catch (_) {
-      // Retried on any later change to the admin queue.
-    }
-  }
 
   @override
   void dispose() {
-    AdminRequestStore.revision.removeListener(_syncAdminDecisions);
     _pageController.dispose();
     super.dispose();
   }
+
+  /// الحساب الحقيقي: إشعارات السيرفر (حركات محفظة التطبيق، طلبات السحب والشحن، قرارات المدير التنفيذي،
+  /// إيداعات العهدة)؛ المحلية للوضع التجريبي بس.
+  Widget _noticesScreen(AppLocalizations l10n) => AuthSession.isSignedIn
+      ? ServerNotificationsScreen(title: l10n.productNotificationsTitle)
+      : LocalEventInboxScreen(recipient: 'finance', title: l10n.productNotificationsTitle);
 
   void _selectPage(int index) {
     if (index == _currentIndex) return;
@@ -89,9 +67,9 @@ class _FinanceTabsShellState extends State<FinanceTabsShell>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final title = switch (_currentIndex) {
-      0 => l10n.navAudit,
+      0 => Localizations.localeOf(context).languageCode == 'ar' ? 'سجل قرارات المالية' : 'Finance activity',
       1 => l10n.navCommissions,
-      2 => l10n.navSettlements,
+      2 => Localizations.localeOf(context).languageCode == 'ar' ? 'التحويلات' : 'Transfers',
       3 => l10n.navReconciliation,
       _ => l10n.navHome,
     };
@@ -111,7 +89,7 @@ class _FinanceTabsShellState extends State<FinanceTabsShell>
                 showProfileButton: _currentIndex == 4,
                 onProfilePressed: () => Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) => ProfileScreen(onLogout: widget.onLogout),
+                    builder: (_) => FinanceMyProfileScreen(onLogout: widget.onLogout),
                   ),
                 ),
                 additionalActions: [
@@ -128,10 +106,7 @@ class _FinanceTabsShellState extends State<FinanceTabsShell>
                     tooltip: l10n.productNotificationsTitle,
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute<void>(
-                        builder: (_) => LocalEventInboxScreen(
-                          recipient: 'finance',
-                          title: l10n.productNotificationsTitle,
-                        ),
+                        builder: (_) => _noticesScreen(l10n),
                       ),
                     ),
                     icon: ValueListenableBuilder<int>(
@@ -191,10 +166,7 @@ class _FinanceTabsShellState extends State<FinanceTabsShell>
           controller: _pageController,
           onOpen: () => showSidePanel<void>(
             context,
-            (_) => LocalEventInboxScreen(
-              recipient: 'finance',
-              title: l10n.productNotificationsTitle,
-            ),
+            (_) => _noticesScreen(l10n),
           ),
           child: PageView(
           controller: _pageController,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:barwah_app/core/auth/scope_pending_notice.dart';
 import 'package:barwah_app/app/navigation/tab_shell_bars.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -52,6 +53,10 @@ class _ProductSupervisorTabsShellState
   @override
   void initState() {
     super.initState();
+    // منطقة العمل لسه متحددتش: بانر «تواصل مع مديرك».
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ScopePendingNotice.watch(context);
+    });
     LocalEventStore.revision.addListener(_loadUnreadNotifications);
     // الحساب الحقيقي: عدّاد إشعارات السيرفر (نفس اللي في قسم التجار).
     RealtimeHub.instance.unread.addListener(_loadUnreadNotifications);
@@ -95,6 +100,7 @@ class _ProductSupervisorTabsShellState
     RealtimeHub.instance.unread.removeListener(_loadUnreadNotifications);
     ProductComplaintsCounts.current.removeListener(_onCounts);
     _pageController.dispose();
+    ScopePendingNotice.stop();
     super.dispose();
   }
 

@@ -6,6 +6,7 @@ import 'package:barwah_app/features/head_supervisor/data/datasources/head_superv
 import 'package:barwah_app/features/head_supervisor/data/datasources/head_supervisor_audit_store.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_account.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_add_supervisor_sheet.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_scope_screen.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_audit_record.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_record.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
@@ -474,6 +475,26 @@ class _HeadSupervisorSupervisorDetailsScreenState
                   : () => _runListAction(widget.actions.onRequestDeletion),
             ),
           ),
+          // النطاق الفعلي (مدن محافظته) وصلاحياته — نفس اللي مدير الحركة بيحدده.
+          if (_serverId != null) ...[
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 48,
+              child: FilledButton.tonalIcon(
+                onPressed: () async {
+                  final saved = await Navigator.of(context).push<bool>(MaterialPageRoute(
+                    builder: (_) => HeadSupervisorScopeScreen(supervisorId: _serverId!),
+                  ));
+                  if (saved == true && mounted) setState(() => _accountFuture = _loadAccount());
+                },
+                icon: const Icon(Icons.map_outlined),
+                label: Text(
+                  headSupervisorText(context, arabic: 'النطاق (المدن) والصلاحيات', english: 'Scope (cities) & permissions'),
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+            ),
+          ],
           if (_accountFuture != null) ...[
             const SizedBox(height: 12),
             FutureBuilder<HeadSupervisorAccountInfo>(
