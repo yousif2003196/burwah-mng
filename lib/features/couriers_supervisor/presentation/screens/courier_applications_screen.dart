@@ -17,7 +17,12 @@ import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/cs_
 /// Join requests (Main.png): counters, expiring-documents strip, search,
 /// status filters and a card per request.
 class CourierApplicationsScreen extends StatefulWidget {
-  const CourierApplicationsScreen({super.key});
+  const CourierApplicationsScreen({super.key, this.asManager = false});
+
+  /// مدير الحركة (أو المدير التنفيذي): طلبات المناديب اللي مفيش مشرف مناديب مغطّي مكانهم بس.
+  /// من غير شريط المستندات اللي قرّبت تخلص (دي شغل مشرف المناديب، وإجراءاتها مقفولة على المدير)،
+  /// ومع تنبيه على المندوب اللي محتاج تتحدد مدينته عشان يروح لمشرف المدينة.
+  final bool asManager;
 
   @override
   State<CourierApplicationsScreen> createState() => _CourierApplicationsScreenState();
@@ -59,7 +64,7 @@ class _CourierApplicationsScreenState extends State<CourierApplicationsScreen> {
             onRefresh: _cubit.load,
             child: ListView(
               physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(14, 10, 14, kOpsBottomGap),
+              padding: EdgeInsets.fromLTRB(14, 10, 14, widget.asManager ? 24 + MediaQuery.paddingOf(context).bottom : kOpsBottomGap),
               children: [
                 OpsStatsRow(tiles: [
                   OpsStatTile(
@@ -88,7 +93,16 @@ class _CourierApplicationsScreenState extends State<CourierApplicationsScreen> {
                   ),
                 ]),
                 const SizedBox(height: 12),
-                if ((stats?.expiringDocs ?? 0) > 0)
+                if (widget.asManager)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Text(
+                      tr(context, 'دول المناديب اللي مفيش مشرف مناديب على مدينتهم. حدد مدينة المندوب من صفحته عشان يروح لمشرف المدينة، أو قرر في طلبه بنفسك.',
+                          'Couriers no couriers supervisor covers. Set the courier\'s city from his page so he moves to that city\'s supervisor, or decide yourself.'),
+                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                    ),
+                  ),
+                if (!widget.asManager && (stats?.expiringDocs ?? 0) > 0)
                   OpsCard(
                     color: AppColors.warningLight,
                     borderColor: AppColors.warningBorder,
@@ -138,11 +152,18 @@ class _CourierApplicationsScreenState extends State<CourierApplicationsScreen> {
                 else if (state.items.isEmpty)
                   OpsEmpty(
                     icon: Icons.how_to_reg_outlined,
-                    text: tr(context, 'مفيش طلبات هنا', 'No requests here'),
+                    text: widget.asManager
+                        ? tr(context, 'مفيش مناديب من غير مشرف هنا', 'No couriers without a supervisor here')
+                        : tr(context, 'مفيش طلبات هنا', 'No requests here'),
                   )
                 else ...[
                   for (final item in state.items)
-                    ApplicationCard(item: item, onOpen: () => _open(item), onChanged: _cubit.load),
+                    ApplicationCard(
+                      item: item,
+                      onOpen: () => _open(item),
+                      onChanged: _cubit.load,
+                      needsCityHint: widget.asManager && item.city.trim().isEmpty,
+                    ),
                   if (state.loadingMore)
                     const Padding(
                       padding: EdgeInsets.all(16),
@@ -159,9 +180,12 @@ class _CourierApplicationsScreenState extends State<CourierApplicationsScreen> {
 }
 
 class ApplicationCard extends StatelessWidget {
-  const ApplicationCard({super.key, required this.item, required this.onOpen, required this.onChanged});
+  const ApplicationCard({super.key, required this.item, required this.onOpen, required this.onChanged, this.needsCityHint = false});
 
   final CourierApplication item;
+
+  /// للمدير: المندوب ملوش مدينة، فمش تبع أي مشرف لحد ما تتحدد.
+  final bool needsCityHint;
   final VoidCallback onOpen;
   final VoidCallback onChanged;
 
@@ -239,6 +263,11 @@ class ApplicationCard extends StatelessWidget {
               TextButton(onPressed: onOpen, child: Text(tr(context, 'عرض البيانات', 'View details'))),
             ],
           ),
+          if (needsCityHint) ...[
+            const SizedBox(height: 6),
+            Text(tr(context, 'ملوش مدينة: افتح صفحته وحدد مدينته', 'No city yet: open his page and set it'),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.warningDark)),
+          ],
           if (onHold && item.reason.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(tr(context, 'السبب: ${item.reason}', 'Reason: ${item.reason}'),

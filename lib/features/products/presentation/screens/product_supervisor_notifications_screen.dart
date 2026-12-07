@@ -110,9 +110,9 @@ class _RemoteNotificationsViewState extends State<_RemoteNotificationsView> {
               message: '${item['message'] ?? ''}',
               type: '${item['type'] ?? ''}',
               refId: int.tryParse('${item['refId'] ?? 0}') ?? 0,
-              createdAt:
-                  DateTime.tryParse('${item['createdAt']}')?.toLocal() ??
-                      DateTime.now(),
+              // The server's time is UTC, often without its "Z": read it as UTC, then show it in local time.
+              createdAt: RealtimeHub.parseServerDate(item['createdAt']) ??
+                  DateTime.now(),
             ),
       ]..sort((a, b) => b.createdAt.compareTo(a.createdAt));
       if (!mounted) return;

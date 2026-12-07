@@ -75,6 +75,10 @@ class ApiEndpoints {
   static String merchantProductDecision(int id, String decision) => '$_supervisorMerchant/products/$id/$decision';
   static const merchantWithdrawals = '$_supervisorMerchant/withdrawals';
   static String merchantWithdrawalRecommend(int id) => '$_supervisorMerchant/withdrawals/$id/recommend';
+  // تمويل منتجات التجار (مميز / VIP): مشرف التجار بيوافق أو يرفض أو يطلب تعديل.
+  static const productPromotions = 'api/ProductPromotions/supervisor';
+  static const productPromotionsPendingCount = 'api/ProductPromotions/supervisor/pending-count';
+  static String productPromotionDecision(int id, String decision) => 'api/ProductPromotions/$id/$decision';
   static const merchantEvents = '$_supervisorMerchant/events';
   static const merchantSupervisorMe = '$_supervisorMerchant/me';
   static String merchantChat(int id) => '$_supervisorMerchant/merchants/$id/chat';

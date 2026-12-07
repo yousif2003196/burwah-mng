@@ -1,12 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/app_snack_bar.dart';
+import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
+import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/finance/data/datasources/custody_deposits_api.dart';
 
 /// المشرف المالي: إيداعات العهدة اللي مشرفين المناديب ودعوها في حساب الشركة.
 /// بيطابق المبلغ مع الإيصال ومع العهدة المسجّلة، ويأكّد أو يرفض بسبب.
+///
+/// فوق: إجمالي اللي بيتراجع. تحته الفلاتر. وكل إيداع كارت فيه: المشرف، والمبلغ،
+/// ونتيجة المطابقة مع العهدة، وتوزيعه (للتجار / للتطبيق)، والمناديب اللي الفلوس جت منهم،
+/// والإيصال، والقرار.
 class CustodyDepositsScreen extends StatefulWidget {
   const CustodyDepositsScreen({super.key});
 
@@ -15,14 +22,17 @@ class CustodyDepositsScreen extends StatefulWidget {
 }
 
 class _CustodyDepositsScreenState extends State<CustodyDepositsScreen> {
-  static const _tabs = [('pending', 'بيتراجع'), ('confirmed', 'اتأكّد'), ('rejected', 'اترفض')];
-
   final _api = CustodyDepositsApi();
   String _status = 'pending';
   CustodyDepositsPage? _page;
+
+  /// آخر رقم "بيتراجع" معروف: بيفضل ظاهر في الكارت اللي فوق وانت في فلتر تاني.
+  int _pending = 0;
+  double _pendingAmount = 0;
   String? _error;
   bool _loading = true;
   int? _busyId;
+  int _requestId = 0;
 
   @override
   void initState() {
@@ -30,25 +40,40 @@ class _CustodyDepositsScreenState extends State<CustodyDepositsScreen> {
     _load();
   }
 
-  Future<void> _load() async {
+  /// [quiet]: من غير ما القايمة الحالية تختفي (السحب للتحديث، وبعد أي قرار).
+  Future<void> _load({bool quiet = false}) async {
+    final request = ++_requestId;
     setState(() {
-      _loading = true;
+      if (!quiet) _loading = true;
       _error = null;
     });
     try {
       final page = await _api.list(status: _status);
-      if (!mounted) return;
+      if (!mounted || request != _requestId) return;
       setState(() {
         _page = page;
+        _pending = page.pending;
+        _pendingAmount = page.pendingAmount;
         _loading = false;
       });
     } catch (e) {
-      if (!mounted) return;
+      if (!mounted || request != _requestId) return;
+      final message = e is StateError ? e.message : 'تعذر تحميل الإيداعات';
       setState(() {
-        _error = e is StateError ? e.message : 'تعذر تحميل الإيداعات';
         _loading = false;
+        if (_page == null || _page!.items.isEmpty) _error = message;
       });
+      if (_error == null) AppSnackBar.showError(context, message);
     }
+  }
+
+  void _select(String status) {
+    if (status == _status) return;
+    setState(() {
+      _status = status;
+      _page = null;
+    });
+    _load();
   }
 
   Future<void> _run(CustodyDeposit d, Future<String> Function() call) async {
@@ -57,7 +82,7 @@ class _CustodyDepositsScreenState extends State<CustodyDepositsScreen> {
       final msg = await call();
       if (!mounted) return;
       AppSnackBar.showSuccess(context, msg);
-      await _load();
+      await _load(quiet: true);
     } catch (e) {
       if (mounted) AppSnackBar.showError(context, e is StateError ? e.message : 'تعذر تنفيذ الطلب');
     } finally {
@@ -66,18 +91,27 @@ class _CustodyDepositsScreenState extends State<CustodyDepositsScreen> {
   }
 
   Future<void> _confirm(CustodyDeposit d) async {
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: const Text('تأكيد الإيداع'),
-        content: Text(
-          'تأكيد إيداع ${_money(d.amount)} ج.م من ${d.supervisorName}؟\n'
-          'رقم العملية: ${d.referenceNumber}\n'
-          '${d.matches ? 'المبلغ مطابق للعهدة المسجّلة.' : 'تنبيه: المبلغ أكبر من العهدة المسجّلة (${_money(d.recordedCustody)} ج.م).'}',
-        ),
+    final ok = await showOpsSheet<bool>(
+      context,
+      (c) => OpsSheetBody(
+        title: 'تأكيد إيداع ${_egp(d.amount)}',
+        subtitle: d.supervisorName.isEmpty ? null : 'من ${d.supervisorName}',
+        icon: Icons.verified_outlined,
+        iconTone: d.matches ? OpsTone.success : OpsTone.warning,
+        children: [
+          _SheetLine('رقم العملية', d.referenceNumber),
+          _SheetLine('تاريخ الإيداع', dateOf(d.depositDate)),
+          const SizedBox(height: 8),
+          OpsNote(
+            d.matches
+                ? 'المبلغ مطابق للعهدة المسجّلة على المشرف (${_egp(d.recordedCustody)}). اتأكد إن الإيصال فيه نفس المبلغ ورقم العملية قبل التأكيد.'
+                : 'المبلغ أكبر من العهدة المسجّلة على المشرف (${_egp(d.recordedCustody)}) بفرق ${_egp(d.amount - d.recordedCustody)}. راجع الإيصال كويس قبل التأكيد.',
+            tone: d.matches ? OpsTone.success : OpsTone.danger,
+          ),
+        ],
         actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('إلغاء')),
-          FilledButton(onPressed: () => Navigator.pop(c, true), child: const Text('تأكيد')),
+          OpsButton(label: 'رجوع', kind: OpsButtonKind.outline, onPressed: () => Navigator.pop(c, false)),
+          OpsButton(label: 'تأكيد الإيداع', icon: Icons.check_rounded, onPressed: () => Navigator.pop(c, true)),
         ],
       ),
     );
@@ -85,49 +119,7 @@ class _CustodyDepositsScreenState extends State<CustodyDepositsScreen> {
   }
 
   Future<void> _reject(CustodyDeposit d) async {
-    final controller = TextEditingController();
-    String? error;
-    final reason = await showDialog<String>(
-      context: context,
-      builder: (c) => StatefulBuilder(
-        builder: (c, setLocal) => AlertDialog(
-          title: const Text('رفض الإيداع'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('المبلغ هيرجع على عهدة المشرف.', style: TextStyle(fontSize: 12)),
-              const SizedBox(height: 10),
-              TextField(
-                controller: controller,
-                maxLines: 3,
-                maxLength: 300,
-                decoration: InputDecoration(
-                  labelText: 'سبب الرفض',
-                  errorText: error,
-                  border: const OutlineInputBorder(),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(c), child: const Text('إلغاء')),
-            FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-              onPressed: () {
-                final v = controller.text.trim();
-                if (v.length < 3) {
-                  setLocal(() => error = 'اكتب سبب الرفض');
-                  return;
-                }
-                Navigator.pop(c, v);
-              },
-              child: const Text('رفض'),
-            ),
-          ],
-        ),
-      ),
-    );
-    controller.dispose();
+    final reason = await showOpsSheet<String>(context, (c) => _RejectSheet(deposit: d));
     if (reason != null) await _run(d, () => _api.reject(d.id, reason));
   }
 
@@ -141,168 +133,580 @@ class _CustodyDepositsScreenState extends State<CustodyDepositsScreen> {
     await showDialog<void>(
       context: context,
       builder: (c) => Dialog(
-        child: InteractiveViewer(
-          child: Image.network(d.receiptUrl, fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => const Padding(
-                  padding: EdgeInsets.all(24), child: Text('تعذر تحميل الصورة'))),
-        ),
+        insetPadding: const EdgeInsets.all(16),
+        clipBehavior: Clip.antiAlias,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        child: Stack(children: [
+          InteractiveViewer(
+            maxScale: 5,
+            child: Image.network(
+              d.receiptUrl,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) =>
+                  const Padding(padding: EdgeInsets.all(24), child: Text('تعذر تحميل الصورة')),
+            ),
+          ),
+          PositionedDirectional(
+            top: 6,
+            end: 6,
+            child: IconButton.filledTonal(
+              tooltip: 'إغلاق',
+              onPressed: () => Navigator.pop(c),
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ),
+        ]),
       ),
     );
   }
-
-  static String _money(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
-
-  static String _date(DateTime? d) => d == null
-      ? ''
-      : '${d.year}-${d.month.toString().padLeft(2, '0')}-${d.day.toString().padLeft(2, '0')}';
 
   @override
   Widget build(BuildContext context) {
     final page = _page;
+    final items = page?.items ?? const <CustodyDeposit>[];
+
+    final Widget content;
+    if (_loading && page == null) {
+      content = const Padding(
+        padding: EdgeInsets.symmetric(vertical: 60),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    } else if (_error != null) {
+      content = OpsErrorView(message: _error!, onRetry: _load);
+    } else if (items.isEmpty) {
+      content = OpsEmpty(
+        icon: _status == 'pending' ? Icons.task_alt_rounded : Icons.account_balance_outlined,
+        text: switch (_status) {
+          'pending' => 'مفيش إيداعات مستنية مراجعتك',
+          'confirmed' => 'مفيش إيداعات اتأكّدت',
+          'rejected' => 'مفيش إيداعات اترفضت',
+          _ => 'مفيش إيداعات',
+        },
+      );
+    } else {
+      content = Column(children: [
+        for (final d in items)
+          _DepositCard(
+            deposit: d,
+            busy: _busyId == d.id,
+            locked: _busyId != null && _busyId != d.id,
+            onReceipt: () => _openReceipt(d),
+            onConfirm: () => _confirm(d),
+            onReject: () => _reject(d),
+          ),
+      ]);
+    }
+
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Scaffold(
-        backgroundColor: AppColors.background,
-        appBar: AppBar(title: const Text('إيداعات العهدة')),
-        body: Column(
-          children: [
-            if (page != null && page.pending > 0)
-              Container(
-                width: double.infinity,
-                margin: const EdgeInsets.fromLTRB(16, 12, 16, 0),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.warning.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  'بيتراجع: ${page.pending} إيداع بإجمالي ${_money(page.pendingAmount)} ج.م',
-                  style: TextStyle(fontWeight: FontWeight.bold, color: AppColors.ink),
-                ),
+      child: OpsPage(
+        title: 'إيداعات العهدة',
+        subtitle: 'فلوس مشرفين المناديب في حساب الشركة',
+        body: BrandRefreshIndicator(
+          onRefresh: () => _load(quiet: true),
+          child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: EdgeInsets.fromLTRB(14, 12, 14, 24 + MediaQuery.paddingOf(context).bottom),
+            children: [
+              _PendingHero(
+                count: _pending,
+                amount: _pendingAmount,
+                onTap: _status == 'pending' ? null : () => _select('pending'),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: SegmentedButton<String>(
-                segments: [for (final t in _tabs) ButtonSegment(value: t.$1, label: Text(t.$2))],
-                selected: {_status},
-                onSelectionChanged: (v) {
-                  setState(() => _status = v.first);
-                  _load();
-                },
-              ),
-            ),
-            Expanded(child: _body(page)),
-          ],
+              OpsChips(chips: [
+                OpsChipData('بيتراجع', selected: _status == 'pending', count: _pending, onTap: () => _select('pending')),
+                OpsChipData('اتأكّد', selected: _status == 'confirmed', onTap: () => _select('confirmed')),
+                OpsChipData('اترفض', selected: _status == 'rejected', onTap: () => _select('rejected')),
+                OpsChipData('الكل', selected: _status == 'all', onTap: () => _select('all')),
+              ]),
+              if (_status == 'pending' && items.isNotEmpty)
+                const OpsNote(
+                  'طابق المبلغ ورقم العملية مع الإيصال. التأكيد بيقفل المبلغ من عهدة المشرف، والرفض بيرجّعه عليه.',
+                ),
+              content,
+            ],
+          ),
         ),
       ),
     );
   }
+}
 
-  Widget _body(CustodyDepositsPage? page) {
-    if (_loading && page == null) return const Center(child: CircularProgressIndicator());
-    if (_error != null) {
-      return Center(
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          Text(_error!, textAlign: TextAlign.center),
-          TextButton(onPressed: _load, child: const Text('حاول تاني')),
+String _amount(double v) => v == v.roundToDouble() ? v.toStringAsFixed(0) : v.toStringAsFixed(2);
+String _egp(double v) => '${_amount(v)} ج.م';
+double _num(Object? v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
+
+/// الكارت الكحلي اللي فوق: إجمالي الإيداعات اللي مستنية المراجعة.
+class _PendingHero extends StatelessWidget {
+  const _PendingHero({required this.count, required this.amount, this.onTap});
+
+  final int count;
+  final double amount;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return OpsCard(
+      dark: true,
+      onTap: onTap,
+      padding: const EdgeInsets.all(16),
+      child: Row(children: [
+        Container(
+          width: 46,
+          height: 46,
+          decoration: BoxDecoration(color: Colors.white.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(14)),
+          child: Icon(Icons.account_balance_outlined, color: onDark),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text('مستني مراجعتك', style: TextStyle(color: onDarkMuted, fontSize: 12)),
+            const SizedBox(height: 2),
+            Text(_egp(amount), style: TextStyle(color: onDark, fontSize: 22, fontWeight: FontWeight.w800)),
+          ]),
+        ),
+        Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Text('$count', style: TextStyle(color: onDark, fontSize: 22, fontWeight: FontWeight.w800)),
+          Text(count == 1 ? 'إيداع' : 'إيداعات', style: TextStyle(color: onDarkMuted, fontSize: 12)),
         ]),
-      );
-    }
-    final items = page?.items ?? const <CustodyDeposit>[];
-    return RefreshIndicator(
-      onRefresh: _load,
-      child: items.isEmpty
-          ? ListView(children: const [
-              SizedBox(height: 120),
-              Center(child: Text('مفيش إيداعات هنا')),
-            ])
-          : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (_, i) => _card(items[i]),
-            ),
+      ]),
     );
   }
+}
 
-  Widget _row(String label, String value, {Color? color}) => Padding(
-        padding: const EdgeInsets.only(top: 4),
-        child: Row(children: [
-          Text('$label: ', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+class _DepositCard extends StatelessWidget {
+  const _DepositCard({
+    required this.deposit,
+    required this.busy,
+    required this.locked,
+    required this.onReceipt,
+    required this.onConfirm,
+    required this.onReject,
+  });
+
+  final CustodyDeposit deposit;
+  final bool busy;
+
+  /// قرار على إيداع تاني شغال دلوقتي.
+  final bool locked;
+  final VoidCallback onReceipt;
+  final VoidCallback onConfirm;
+  final VoidCallback onReject;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = deposit;
+    final pending = d.status == 'pending';
+    final mismatch = pending && !d.matches;
+    final badge = switch (d.status) {
+      'confirmed' => const OpsBadge('اتأكّد', tone: OpsTone.success, icon: Icons.check_rounded),
+      'rejected' => const OpsBadge('اترفض', tone: OpsTone.danger, icon: Icons.close_rounded),
+      _ => const OpsBadge('بيتراجع', tone: OpsTone.warning, icon: Icons.schedule_rounded),
+    };
+
+    return OpsCard(
+      borderColor: mismatch ? AppColors.danger : null,
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        // المشرف
+        Row(children: [
+          OpsAvatar(name: d.supervisorName.isEmpty ? 'مشرف' : d.supervisorName, size: 42),
+          const SizedBox(width: 10),
           Expanded(
-            child: Text(value,
-                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: color ?? AppColors.ink)),
-          ),
-        ]),
-      );
-
-  Widget _card(CustodyDeposit d) {
-    final busy = _busyId == d.id;
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: d.status == 'pending' && !d.matches ? AppColors.danger : AppColors.cardBorder),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(children: [
-            Expanded(
-              child: Text(d.supervisorName.isEmpty ? 'مشرف المناديب' : d.supervisorName,
-                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: AppColors.ink)),
-            ),
-            Text('${_money(d.amount)} ج.م',
-                style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold, color: AppColors.primaryDark)),
-          ]),
-          if (d.governorate.isNotEmpty) _row('المحافظة', d.governorate),
-          if (d.supervisorPhone.isNotEmpty) _row('الموبايل', d.supervisorPhone),
-          _row('رقم العملية', d.referenceNumber),
-          _row('تاريخ الإيداع', _date(d.depositDate)),
-          if (d.status == 'pending')
-            _row('العهدة المسجّلة', '${_money(d.recordedCustody)} ج.م',
-                color: d.matches ? null : AppColors.danger),
-          if (d.merchantsAmount > 0 || d.appAmount > 0)
-            _row('التوزيع', 'للتجار ${_money(d.merchantsAmount)} • للتطبيق ${_money(d.appAmount)}'),
-          if (d.couriers.isNotEmpty)
-            _row('من المناديب',
-                d.couriers.map((c) => '${c['name'] ?? ''} (${_money(CustodyDepositNum.n(c['amount']))})').join('، ')),
-          if (d.status == 'rejected' && d.rejectReason.isNotEmpty)
-            _row('سبب الرفض', d.rejectReason, color: AppColors.danger),
-          const SizedBox(height: 10),
-          Row(children: [
-            if (d.receiptUrl.isNotEmpty)
-              TextButton.icon(
-                onPressed: () => _openReceipt(d),
-                icon: Icon(d.isPdf ? Icons.picture_as_pdf_outlined : Icons.receipt_long_outlined, size: 18),
-                label: const Text('الإيصال'),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(d.supervisorName.isEmpty ? 'مشرف المناديب' : d.supervisorName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.ink)),
+              Text(
+                ['مشرف مناديب', d.governorate, d.supervisorPhone].where((s) => s.isNotEmpty).join(' · '),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
               ),
-            const Spacer(),
-            if (d.status == 'pending') ...[
-              if (busy)
-                const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))
-              else ...[
-                OutlinedButton(
-                  onPressed: _busyId == null ? () => _reject(d) : null,
-                  style: OutlinedButton.styleFrom(foregroundColor: AppColors.danger),
-                  child: const Text('رفض'),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: _busyId == null ? () => _confirm(d) : null,
-                  child: const Text('تأكيد'),
-                ),
-              ],
-            ],
+            ]),
+          ),
+          badge,
+        ]),
+        const SizedBox(height: 14),
+
+        // المبلغ وبيانات التحويل
+        Row(crossAxisAlignment: CrossAxisAlignment.end, children: [
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text('المبلغ المودَع', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+              Text(_egp(d.amount),
+                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w800, color: AppColors.primaryDark)),
+            ]),
+          ),
+          Column(crossAxisAlignment: CrossAxisAlignment.end, children: [
+            Text('تاريخ الإيداع', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+            Text(dateOf(d.depositDate).isEmpty ? '—' : dateOf(d.depositDate),
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.ink)),
+          ]),
+        ]),
+        const SizedBox(height: 10),
+        _ReferenceRow(reference: d.referenceNumber),
+
+        // المطابقة مع العهدة (بتفرق وقت المراجعة بس)
+        if (pending) ...[
+          const SizedBox(height: 10),
+          _MatchStrip(deposit: d),
+        ],
+
+        // التوزيع
+        if (d.merchantsAmount > 0 || d.appAmount > 0) ...[
+          const SizedBox(height: 12),
+          _SplitBar(merchants: d.merchantsAmount, app: d.appAmount),
+        ],
+
+        // المناديب
+        if (d.couriers.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          _CouriersList(couriers: d.couriers),
+        ],
+
+        if (d.status == 'rejected' && d.rejectReason.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          OpsNote('سبب الرفض: ${d.rejectReason}', tone: OpsTone.danger, margin: EdgeInsets.zero),
+        ],
+
+        // الإيصال
+        if (d.receiptUrl.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _ReceiptTile(deposit: d, onTap: onReceipt),
+        ],
+
+        if (pending) ...[
+          const SizedBox(height: 12),
+          OpsButtonRow(children: [
+            OpsButton(
+              label: 'رفض',
+              icon: Icons.close_rounded,
+              kind: OpsButtonKind.danger,
+              onPressed: busy || locked ? null : onReject,
+            ),
+            OpsButton(
+              label: 'تأكيد الإيداع',
+              icon: Icons.check_rounded,
+              busy: busy,
+              onPressed: busy || locked ? null : onConfirm,
+            ),
           ]),
         ],
+      ]),
+    );
+  }
+}
+
+/// رقم العملية، وزرار نسخه (عشان يدوّر عليه في كشف الحساب).
+class _ReferenceRow extends StatelessWidget {
+  const _ReferenceRow({required this.reference});
+  final String reference;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 4, 4),
+      decoration: BoxDecoration(color: AppColors.surfaceHighlight, borderRadius: BorderRadius.circular(12)),
+      child: Row(children: [
+        Icon(Icons.tag_rounded, size: 16, color: AppColors.textSecondary),
+        const SizedBox(width: 6),
+        Text('رقم العملية', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(reference.isEmpty ? '—' : reference,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textDirection: TextDirection.ltr,
+              textAlign: TextAlign.end,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.ink, letterSpacing: 0.5)),
+        ),
+        IconButton(
+          tooltip: 'نسخ رقم العملية',
+          visualDensity: VisualDensity.compact,
+          onPressed: reference.isEmpty
+              ? null
+              : () {
+                  Clipboard.setData(ClipboardData(text: reference));
+                  AppSnackBar.showSuccess(context, 'اتنسخ رقم العملية');
+                },
+          icon: Icon(Icons.copy_rounded, size: 18, color: AppColors.primaryDark),
+        ),
+      ]),
+    );
+  }
+}
+
+/// مطابقة المبلغ مع العهدة المسجّلة على المشرف.
+class _MatchStrip extends StatelessWidget {
+  const _MatchStrip({required this.deposit});
+  final CustodyDeposit deposit;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = deposit;
+    final ok = d.matches;
+    final tone = ok ? OpsTone.success : OpsTone.danger;
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(color: toneFill(tone), borderRadius: BorderRadius.circular(12)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(ok ? Icons.verified_outlined : Icons.error_outline_rounded, size: 20, color: toneColor(tone)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+              ok ? 'مطابق للعهدة المسجّلة' : 'أكبر من العهدة المسجّلة',
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: toneColor(tone)),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              ok
+                  ? 'العهدة المسجّلة على المشرف ${_egp(d.recordedCustody)}'
+                  : 'العهدة المسجّلة ${_egp(d.recordedCustody)} · الفرق ${_egp(d.amount - d.recordedCustody)}',
+              style: TextStyle(fontSize: 12, color: toneColor(tone)),
+            ),
+          ]),
+        ),
+      ]),
+    );
+  }
+}
+
+/// توزيع المبلغ: نصيب التجار ونصيب التطبيق، في شريط واحد.
+class _SplitBar extends StatelessWidget {
+  const _SplitBar({required this.merchants, required this.app});
+  final double merchants;
+  final double app;
+
+  @override
+  Widget build(BuildContext context) {
+    final total = merchants + app;
+    final mFlex = total <= 0 ? 1 : (merchants / total * 1000).round().clamp(0, 1000);
+    final aFlex = total <= 0 ? 1 : 1000 - mFlex;
+    Widget legend(Color color, String label, double value) => Row(mainAxisSize: MainAxisSize.min, children: [
+          Container(width: 10, height: 10, decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(3))),
+          const SizedBox(width: 6),
+          Text('$label ${_egp(value)}', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+        ]);
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Text('التوزيع', style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
+      const SizedBox(height: 6),
+      ClipRRect(
+        borderRadius: BorderRadius.circular(99),
+        child: SizedBox(
+          height: 8,
+          child: Row(children: [
+            if (mFlex > 0) Expanded(flex: mFlex, child: ColoredBox(color: AppColors.info)),
+            if (aFlex > 0) Expanded(flex: aFlex, child: ColoredBox(color: AppColors.primaryDark)),
+          ]),
+        ),
       ),
+      const SizedBox(height: 6),
+      Wrap(spacing: 14, runSpacing: 4, children: [
+        legend(AppColors.info, 'للتجار', merchants),
+        legend(AppColors.primaryDark, 'للتطبيق', app),
+      ]),
+    ]);
+  }
+}
+
+/// المناديب اللي الفلوس دي جت منهم (بتتفتح وتتقفل).
+class _CouriersList extends StatefulWidget {
+  const _CouriersList({required this.couriers});
+  final List<Map<String, dynamic>> couriers;
+
+  @override
+  State<_CouriersList> createState() => _CouriersListState();
+}
+
+class _CouriersListState extends State<_CouriersList> {
+  bool _open = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final list = widget.couriers;
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: () => setState(() => _open = !_open),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: Row(children: [
+            Icon(Icons.delivery_dining_outlined, size: 18, color: AppColors.textSecondary),
+            const SizedBox(width: 6),
+            Expanded(
+              child: Text('جت من ${list.length} ${list.length == 1 ? 'مندوب' : 'مناديب'}',
+                  style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+            ),
+            Icon(_open ? Icons.expand_less_rounded : Icons.expand_more_rounded, color: AppColors.textSecondary),
+          ]),
+        ),
+      ),
+      if (_open)
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          decoration: BoxDecoration(color: AppColors.surfaceHighlight, borderRadius: BorderRadius.circular(12)),
+          child: Column(children: [
+            for (final c in list)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Row(children: [
+                  Expanded(
+                    child: Text('${c['name'] ?? ''}'.trim().isEmpty ? 'مندوب' : '${c['name']}',
+                        style: TextStyle(fontSize: 12.5, color: AppColors.ink)),
+                  ),
+                  Text(_egp(_num(c['amount'])),
+                      style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                ]),
+              ),
+          ]),
+        ),
+    ]);
+  }
+}
+
+/// الإيصال: صورة مصغّرة (أو ملف PDF) بتتفتح على الشاشة كلها.
+class _ReceiptTile extends StatelessWidget {
+  const _ReceiptTile({required this.deposit, required this.onTap});
+  final CustodyDeposit deposit;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final d = deposit;
+    final placeholder = Center(
+      child: Icon(d.isPdf ? Icons.picture_as_pdf_outlined : Icons.receipt_long_outlined,
+          color: d.isPdf ? AppColors.danger : AppColors.textMuted, size: 26),
+    );
+    return Material(
+      color: AppColors.surfaceHighlight,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(8),
+          child: Row(children: [
+            Container(
+              width: 56,
+              height: 56,
+              clipBehavior: Clip.antiAlias,
+              decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(10)),
+              child: d.isPdf
+                  ? placeholder
+                  : Image.network(
+                      d.receiptUrl,
+                      fit: BoxFit.cover,
+                      cacheWidth: (56 * MediaQuery.devicePixelRatioOf(context)).round(),
+                      errorBuilder: (_, __, ___) => placeholder,
+                    ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('إيصال الإيداع', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                Text(d.isPdf ? 'ملف PDF · اضغط للفتح' : 'اضغط للتكبير',
+                    style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+              ]),
+            ),
+            Icon(d.isPdf ? Icons.open_in_new_rounded : Icons.zoom_in_rounded, color: AppColors.primaryDark),
+          ]),
+        ),
+      ),
+    );
+  }
+}
+
+class _SheetLine extends StatelessWidget {
+  const _SheetLine(this.label, this.value);
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.only(bottom: 6),
+        child: Row(children: [
+          Text(label, style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+          const Spacer(),
+          Text(value.isEmpty ? '—' : value,
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.ink)),
+        ]),
+      );
+}
+
+/// سبب الرفض (المبلغ بيرجع على عهدة المشرف).
+class _RejectSheet extends StatefulWidget {
+  const _RejectSheet({required this.deposit});
+  final CustodyDeposit deposit;
+
+  @override
+  State<_RejectSheet> createState() => _RejectSheetState();
+}
+
+class _RejectSheetState extends State<_RejectSheet> {
+  static const _quick = ['رقم العملية مش موجود في كشف الحساب', 'المبلغ في الإيصال مختلف', 'الإيصال مش واضح', 'الإيصال متكرر'];
+  final _controller = TextEditingController();
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final v = _controller.text.trim();
+    if (v.length < 3) {
+      setState(() => _error = 'اكتب سبب الرفض');
+      return;
+    }
+    Navigator.pop(context, v);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.deposit;
+    return OpsSheetBody(
+      title: 'رفض إيداع ${_egp(d.amount)}',
+      subtitle: 'المبلغ هيرجع على عهدة ${d.supervisorName.isEmpty ? 'المشرف' : d.supervisorName}، والسبب هيوصله.',
+      icon: Icons.block_rounded,
+      iconTone: OpsTone.danger,
+      children: [
+        Wrap(spacing: 6, runSpacing: 6, children: [
+          for (final q in _quick)
+            ActionChip(
+              label: Text(q, style: const TextStyle(fontSize: 12)),
+              onPressed: () => setState(() {
+                _controller.text = q;
+                _error = null;
+              }),
+            ),
+        ]),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _controller,
+          maxLines: 3,
+          maxLength: 300,
+          onChanged: (_) {
+            if (_error != null) setState(() => _error = null);
+          },
+          decoration: InputDecoration(
+            labelText: 'سبب الرفض',
+            errorText: _error,
+            border: const OutlineInputBorder(),
+          ),
+        ),
+      ],
+      actions: [
+        OpsButton(label: 'رجوع', kind: OpsButtonKind.outline, onPressed: () => Navigator.pop(context)),
+        OpsButton(label: 'رفض الإيداع', kind: OpsButtonKind.dangerSolid, onPressed: _submit),
+      ],
     );
   }
 }
 
 /// تحويل رقم من JSON.
 class CustodyDepositNum {
-  static double n(Object? v) => v is num ? v.toDouble() : double.tryParse('$v') ?? 0;
+  static double n(Object? v) => _num(v);
 }

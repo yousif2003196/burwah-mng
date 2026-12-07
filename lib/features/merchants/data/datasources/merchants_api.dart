@@ -133,6 +133,36 @@ class MerchantsApi {
   static Future<void> recommendWithdrawal(int id, {String? note}) =>
       _api.post<Object>(ApiEndpoints.merchantWithdrawalRecommend(id), data: {'note': note});
 
+  /// طلبات تمويل منتجات التجار. [status]: pending | needs_edit | running | ended | rejected | cancelled | all.
+  /// بيرجّع الطلبات وعدّادات (pending / needs_edit / running).
+  static Future<({List<Map<String, dynamic>> rows, Map<String, int> counts})> productPromotions({
+    String status = 'pending',
+  }) async {
+    final r = await _api.get<Object>(ApiEndpoints.productPromotions, queryParameters: {'status': status});
+    final body = _map(r.data);
+    final data = body['data'];
+    final counts = body['counts'];
+    return (
+      rows: data is List ? [for (final e in data) if (e is Map) Map<String, dynamic>.from(e)] : const <Map<String, dynamic>>[],
+      counts: counts is Map
+          ? {for (final e in counts.entries) '${e.key}': (e.value as num?)?.toInt() ?? 0}
+          : const <String, int>{},
+    );
+  }
+
+  /// عدد طلبات التمويل اللي مستنية قرار المشرف.
+  static Future<int> productPromotionsPendingCount() async {
+    final r = await _api.get<Object>(ApiEndpoints.productPromotionsPendingCount);
+    return (_map(r.data)['count'] as num?)?.toInt() ?? 0;
+  }
+
+  /// [decision]: approve | reject (بسبب، والفلوس بترجع للتاجر) | request-edit (بالتعديلات المطلوبة).
+  static Future<String?> decideProductPromotion(int id, String decision, {String? note}) async {
+    final r = await _api.post<Object>(ApiEndpoints.productPromotionDecision(id, decision), data: {'note': note});
+    final message = '${_map(r.data)['message'] ?? ''}'.trim();
+    return message.isEmpty ? null : message;
+  }
+
   static Future<List<Map<String, dynamic>>> events({int take = 100}) async {
     final r = await _api.get<Object>(ApiEndpoints.merchantEvents, queryParameters: {'take': take});
     final data = _map(r.data)['data'];

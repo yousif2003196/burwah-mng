@@ -170,8 +170,7 @@ class RealtimeHub {
           conversationId: _int(m['conversationId']),
           senderId: _int(m['senderId']),
           text: '${m['text'] ?? ''}',
-          createdAt: DateTime.tryParse('${m['createdAt']}')?.toLocal() ??
-              DateTime.now(),
+          createdAt: parseServerDate(m['createdAt']) ?? DateTime.now(),
         ));
       });
 

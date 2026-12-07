@@ -21,7 +21,6 @@ import 'package:barwah_app/features/products/domain/entities/product_promotion_r
 import 'package:barwah_app/features/products/domain/entities/product_supervisor_audit_entry.dart';
 import 'package:barwah_app/features/products/domain/repositories/product_supervisor_audit_repository.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
-import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
 enum _PromotionFilter { pending, active, completed, all }
@@ -90,16 +89,27 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
     super.dispose();
   }
 
-  Future<void> _loadRequests() async {
+  /// التحميل الشغال دلوقتي: السحب للتحديث والإشعار اللحظي والتحديث الدوري بيستنوا نفس التحميل بدل
+  /// ما كل واحد يبدأ تحميل لوحده (كانوا بيعيدوا بناء القايمة كذا مرة وهي بتتسحب، فتترعش).
+  Future<void>? _inFlight;
+
+  Future<void> _loadRequests() => _inFlight ??= _fetch().whenComplete(() => _inFlight = null);
+
+  Future<void> _fetch() async {
     try {
-      final requests = await sl<ProductPromotionApiDataSource>().load();
+      final api = sl<ProductPromotionApiDataSource>();
+      // الطلبات وإعدادات الـ VIP مع بعض، وبعدين تحديث واحد للشاشة (قبل كده كانوا تحديثين ورا بعض،
+      // والقايمة بتتبني مرتين والمؤشر لسه بيلف).
+      final vipFuture = _remote ? _vipSettingsOrNull(api) : Future.value(null);
+      final requests = await api.load();
+      final vip = await vipFuture;
       if (!mounted) return;
       setState(() {
         _requests = requests;
         _isLoading = false;
         _loadError = null;
+        if (vip != null) _applyVip(vip);
       });
-      await _loadVipSettings();
     } catch (error, stackTrace) {
       FlutterError.reportError(
         FlutterErrorDetails(
@@ -119,20 +129,27 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
   }
 
   Future<void> _loadVipSettings() async {
+    final settings = await _vipSettingsOrNull(sl<ProductPromotionApiDataSource>());
+    if (settings == null || !mounted) return;
+    setState(() => _applyVip(settings));
+  }
+
+  /// إعدادات الـ VIP، أو null لو تعذر تحميلها (الكارت بيفضل زي ما هو أو مخفي).
+  Future<dynamic> _vipSettingsOrNull(ProductPromotionApiDataSource api) async {
     try {
-      final settings = await sl<ProductPromotionApiDataSource>().loadVipSettings();
-      if (!mounted) return;
-      setState(() {
-        _vipLimit = settings.limit;
-        _vipRunning = settings.running;
-        _vipWaiting = settings.waiting;
-        _vipPendingRequests = settings.pendingRequests;
-        _vipGovernorates = settings.governorates;
-        _vipScope = settings.scopeGovernorate;
-      });
+      return await api.loadVipSettings();
     } catch (_) {
-      // الكارت يبقى مخفيًا لو تعذر تحميل الإعداد.
+      return null;
     }
+  }
+
+  void _applyVip(dynamic settings) {
+    _vipLimit = settings.limit;
+    _vipRunning = settings.running;
+    _vipWaiting = settings.waiting;
+    _vipPendingRequests = settings.pendingRequests;
+    _vipGovernorates = settings.governorates;
+    _vipScope = settings.scopeGovernorate;
   }
 
   Widget _buildVipLimitCard(bool isArabic) {
@@ -271,11 +288,13 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
               children: [
-                ScrollFx(child: _buildIntro(l10n)),
+                // من غير ScrollFx هنا: الكروت دي في أول الصفحة، وتأثير الحركة بيتحسب وقت السحب
+                // للتحديث فكانت بتترعش مع المؤشر.
+                _buildIntro(l10n),
                 const SizedBox(height: 12),
                 const VipAdDeletionEntry(),
                 const SizedBox(height: 12),
-                ScrollFx(child: Row(
+                Row(
                   children: [
                     Expanded(
                       child: _SummaryCard(
@@ -304,9 +323,9 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
                       ),
                     ),
                   ],
-                )),
+                ),
                 const SizedBox(height: 16),
-                ScrollFx(child: _buildPlanInfo(l10n)),
+                _buildPlanInfo(l10n),
                 if (_remote && _vipLimit != null) ...[
                   const SizedBox(height: 12),
                   _buildVipLimitCard(isArabic),
@@ -382,6 +401,8 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
                   ),
                 for (final request in visibleRequests) ...[
                   _PromotionRequestCard(
+                    // بعد التحديث الترتيب ممكن يتغير (المستني الأول): كل كارت يفضل مربوط بطلبه.
+                    key: ValueKey(request.id),
                     request: request,
                     isArabic: isArabic,
                     isSaving: _isSaving,
@@ -1339,6 +1360,7 @@ class _PromotionRequestCard extends StatelessWidget {
   final String? vipQueueNote;
 
   const _PromotionRequestCard({
+    super.key,
     required this.request,
     required this.isArabic,
     required this.isSaving,

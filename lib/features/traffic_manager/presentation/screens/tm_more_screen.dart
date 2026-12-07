@@ -17,6 +17,7 @@ import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_merc
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/delivery_disputes_screen.dart' show DeliveryDisputesScreen;
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applications_screen.dart' show CourierApplicationsScreen;
 import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart';
+import 'package:barwah_app/features/unassigned_reviews/presentation/screens/unassigned_reviews_screen.dart';
 
 /// More (TM_More.png): the manager's details and who they follow, the wallet
 /// (shared withdraw widgets), and the menu.
@@ -85,11 +86,21 @@ class _TmMoreScreenState extends State<TmMoreScreen> {
             child: Column(children: [
               OpsMenuTile(icon: Icons.report_problem_outlined, title: tr(context, 'نزاعات التوصيل', 'Delivery disputes'),
                   onTap: () => pushPage<void>(context, const DeliveryDisputesScreen(asManager: true))),
+              // إعلانات/طلبات في مدن مفيهاش مشرف من قسمها: إسناد لمشرف من المحافظة أو مراجعة بنفسه.
+              OpsMenuTile(icon: Icons.assignment_late_outlined, title: tr(context, 'إعلانات بدون مشرف', 'Ads without a supervisor'),
+                  onTap: () => pushPage<void>(context, const UnassignedReviewsScreen())),
               OpsMenuTile(icon: Icons.storefront_outlined, title: tr(context, 'تجار بدون إشراف (التوزيع على المشرفين)', 'Unassigned merchants'),
                   onTap: () => pushPage<void>(context, const TmMerchantsScreen())),
               // المناديب الجداد اللي مفيش مشرف مناديب مغطّي مكانهم: مدير الحركة هو اللي يقبل أو يعلّق أو يرفض.
               OpsMenuTile(icon: Icons.how_to_reg_outlined, title: tr(context, 'طلبات مناديب من غير مشرف', 'Courier requests without a supervisor'),
-                  onTap: () => pushPage<void>(context, const CourierApplicationsScreen())),
+                  // الشاشة معمولة كتاب جوه شاشة مشرف المناديب (من غير Scaffold): هنا لازم صفحة كاملة بعنوان ورجوع.
+                  onTap: () => pushPage<void>(
+                        context,
+                        OpsPage(
+                          title: tr(context, 'طلبات مناديب من غير مشرف', 'Courier requests without a supervisor'),
+                          body: const CourierApplicationsScreen(asManager: true),
+                        ),
+                      )),
               OpsMenuTile(icon: Icons.payments_outlined, title: tr(context, 'رسوم الدفع عند الاستلام', 'Cash on delivery fee'),
                   onTap: () => pushPage<void>(context, const TmCodFeeScreen())),
               OpsMenuTile(icon: Icons.campaign_outlined, title: tr(context, 'إشعارات ورسائل المشرفين', 'Notify supervisors'),

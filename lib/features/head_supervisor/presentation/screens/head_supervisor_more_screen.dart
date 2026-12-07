@@ -17,6 +17,7 @@ import 'package:barwah_app/features/head_supervisor/presentation/screens/head_su
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_vip_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_broadcast_sheet.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/profile/profile_cards.dart';
+import 'package:barwah_app/features/unassigned_reviews/presentation/screens/unassigned_reviews_screen.dart';
 
 /// The executive manager' "more" tab: platform management tools and general
 /// notifications (moved here from the profile).
@@ -175,6 +176,18 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
               subtitle: profileText(context, 'مناديب جداد ملهمش محافظة أو محافظتهم مفيهاش مشرف مناديب ولا مدير حركة: إنت اللي بتقرر',
                   'New couriers with no governorate, or whose governorate has no couriers supervisor or traffic manager'),
               onTap: () => _open(const CourierApplicationsScreen()),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ScrollFx(
+            child: _MoreEntry(
+              icon: Icons.assignment_late_outlined,
+              tint: AppColors.warningDark,
+              background: AppColors.warningLight,
+              title: profileText(context, 'إعلانات بدون مشرف', 'Ads without a supervisor'),
+              subtitle: profileText(context, 'إعلانات وطلبات في مناطق مفيهاش مشرف من قسمها في كل المحافظات: اسندها لمشرف من نفس المحافظة',
+                  'Ads and requests in areas with no supervisor of their section, in every governorate: assign them to a supervisor of the same governorate'),
+              onTap: () => _open(const UnassignedReviewsScreen()),
             ),
           ),
           const SizedBox(height: 10),

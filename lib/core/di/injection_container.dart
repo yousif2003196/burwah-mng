@@ -128,6 +128,7 @@ import 'package:barwah_app/features/couriers_supervisor/data/repositories/courie
 import 'package:barwah_app/features/couriers_supervisor/domain/repositories/couriers_supervisor_repository.dart';
 import 'package:barwah_app/features/supervisor_wallet/data/supervisor_wallet_api.dart';
 import 'package:barwah_app/features/traffic_manager/data/traffic_manager_api.dart';
+import 'package:barwah_app/features/unassigned_reviews/data/unassigned_reviews_api.dart';
 
 final sl = GetIt.instance;
 
@@ -468,4 +469,6 @@ void _registerBossOfSupervisor() {
   );
   sl.registerLazySingleton<SupervisorWalletApi>(() => SupervisorWalletApi(sl<OpsApi>()));
   sl.registerLazySingleton<TrafficManagerApi>(() => TrafficManagerApi(sl<OpsApi>()));
+  // «إعلانات بدون مشرف»: shared by the traffic manager and the executive manager.
+  sl.registerLazySingleton<UnassignedReviewsApi>(() => UnassignedReviewsApi(sl<OpsApi>()));
 }

@@ -24,6 +24,7 @@ import 'package:barwah_app/features/head_supervisor/presentation/screens/head_su
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_requests_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/ads_management_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_product_details_screen.dart';
+import 'package:barwah_app/features/merchants/presentation/screens/merchant_product_promotions_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_complaints_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_server_escalations_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_registration_review_screen.dart';
@@ -40,6 +41,7 @@ import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_acti
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_complaints_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_merchants_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_supervisors_screen.dart';
+import 'package:barwah_app/features/unassigned_reviews/presentation/screens/unassigned_reviews_screen.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/controllers/wasalny_complaints_cubit.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_complaints_screen.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_requests_screen.dart';
@@ -213,10 +215,14 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         'merchant_pending' => Icons.how_to_reg_outlined,
         'merchant_withdrawal' => Icons.account_balance_wallet_outlined,
         'product_review' || 'ad_review' => Icons.inventory_2_outlined,
+        'product_promotion' => Icons.workspace_premium_outlined,
         'auction_mismatch' => Icons.gavel_outlined,
         'escalation_decision' => Icons.gavel_outlined,
         'support_ticket' => Icons.support_agent_outlined,
         'merchant_unassigned' => Icons.person_add_alt_outlined,
+        'unassigned_review' => Icons.assignment_late_outlined,
+        'review_assignment_ended' => Icons.assignment_return_outlined,
+        'wasalny_request_new' => Icons.handshake_outlined,
         'name_change' => Icons.badge_outlined,
         'tm_directive' || 'tm_broadcast' => Icons.campaign_outlined,
         'tm_decision_overridden' || 'tm_decision_confirmed' => Icons.rule_outlined,
@@ -261,6 +267,8 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
       case 'used_complaint_escalation':
         return complaints('follow');
       case 'wasalny_request':
+      // طلب وصلني جديد (أو اتسند له من مدير الحركة لأن منطقته مفيهاش مشرف).
+      case 'wasalny_request_new':
         final id = n.refId;
         return id != null && id > 0
             ? WasalnyRequestDetailsScreen(requestId: id)
@@ -325,6 +333,8 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
       };
 
   Widget? _targetFor(_ServerNotice n) {
+    // إعلان/طلب في منطقة مفيهاش مشرف من قسمه: مدير الحركة والمدير التنفيذي يسندوه أو يراجعوه.
+    if (n.type == 'unassigned_review') return UnassignedReviewsScreen(focusId: n.refId);
     if (AuthSession.backendRole == 'Accountant') return _financeTarget(n);
     if (AuthSession.backendRole == 'SupervisorUsed') return _wasalnyTarget(n);
     if (AuthSession.backendRole == 'SupervisorForDelivery') return _couriersTarget(n);
@@ -356,6 +366,10 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     if (isProduct && n.type == 'ad_review') {
       final id = n.refId;
       return id != null && id > 0 ? AdQuickReviewScreen(adId: id) : null;
+    }
+    // طلب تمويل منتج من تاجر (جديد أو اتعدّل): شاشة التمويل، والطلب متعلّم.
+    if (n.type == 'product_promotion') {
+      return MerchantProductPromotionsScreen(focusId: n.refId);
     }
     if (AuthSession.backendRole == 'SupervisorForMerchant' && n.type == 'product_review') {
       final id = n.refId;
@@ -401,6 +415,8 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         target is ProviderApplicationsScreen ||
         target is MerchantServerEscalationsScreen ||
         target is MerchantProductDetailsScreen ||
+        target is MerchantProductPromotionsScreen ||
+        target is CustodyDepositsScreen ||
         target is AdQuickReviewScreen ||
         target is MerchantComplaintsScreen ||
         target is HeadSupervisorNameChangeScreen ||
@@ -411,6 +427,7 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         target is TmDecisionsScreen ||
         target is TmMerchantsScreen ||
         target is HeadMerchantsWithoutManagerScreen ||
+        target is UnassignedReviewsScreen ||
         target is HeadOrdersMonitorScreen) {
       // شاشة الطلب ليها شريطها العلوي.
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => target));

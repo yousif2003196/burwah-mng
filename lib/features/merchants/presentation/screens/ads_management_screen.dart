@@ -10,6 +10,8 @@ import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/core/realtime/realtime_hub.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
+import 'package:barwah_app/features/merchants/data/datasources/merchants_api.dart';
+import 'package:barwah_app/features/merchants/presentation/screens/merchant_product_promotions_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_server_escalations_screen.dart';
 import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
@@ -502,6 +504,11 @@ class _AdsManagementScreenState extends State<AdsManagementScreen> {
   Widget _header(List<(String, String)> tabs) => Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          // طلبات تمويل المنتجات (مميز / VIP) من التجار: مدخل واحد بعددها.
+          if (!_single) ...[
+            const _PromotionsEntry(),
+            const SizedBox(height: 10),
+          ],
           TextField(
             controller: _search,
             textInputAction: TextInputAction.search,
@@ -643,6 +650,86 @@ class _AdsManagementScreenState extends State<AdsManagementScreen> {
             )
           : null,
       body: body,
+    );
+  }
+}
+
+/// "طلبات تمويل المنتجات" بعدد اللي مستني قرار المشرف؛ بيفتح شاشة التمويل، وبيحدّث العدد لما يرجع منها.
+class _PromotionsEntry extends StatefulWidget {
+  const _PromotionsEntry();
+
+  @override
+  State<_PromotionsEntry> createState() => _PromotionsEntryState();
+}
+
+class _PromotionsEntryState extends State<_PromotionsEntry> {
+  int? _pending;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final n = await MerchantsApi.productPromotionsPendingCount();
+      if (mounted) setState(() => _pending = n);
+    } catch (_) {
+      // العدد بس اللي مش هيظهر؛ المدخل نفسه شغال.
+    }
+  }
+
+  Future<void> _open() async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(builder: (_) => const MerchantProductPromotionsScreen()),
+    );
+    if (mounted) _refresh();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final pending = _pending ?? 0;
+    final alert = pending > 0;
+    return Material(
+      color: alert ? AppColors.warningLight : AppColors.surface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: _open,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: alert ? AppColors.warningBorder : AppColors.cardBorder),
+          ),
+          child: Row(children: [
+            Icon(Icons.workspace_premium_outlined, size: 22, color: alert ? AppColors.warningDark : AppColors.primaryDark),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Text('طلبات تمويل المنتجات',
+                    style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.bold, fontSize: 14)),
+                Text(
+                  alert ? '$pending طلب مستني قرارك (مميز / VIP)' : 'مميز و VIP: الموافقة والرفض وطلب التعديل',
+                  style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                ),
+              ]),
+            ),
+            if (alert)
+              Container(
+                constraints: const BoxConstraints(minWidth: 24),
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+                decoration: BoxDecoration(color: AppColors.danger, borderRadius: BorderRadius.circular(99)),
+                child: Text('$pending',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold)),
+              ),
+            const SizedBox(width: 4),
+            Icon(Icons.chevron_left_rounded, color: AppColors.textMuted),
+          ]),
+        ),
+      ),
     );
   }
 }
