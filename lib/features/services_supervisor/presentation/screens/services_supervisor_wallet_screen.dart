@@ -13,6 +13,8 @@ import 'package:barwah_app/features/finance/domain/repositories/finance_reposito
 import 'package:barwah_app/features/finance/presentation/utils/financial_request_notifications.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
+import 'package:barwah_app/core/widgets/ops_ui.dart' show OpsCard, OpsMenuTile, OpsNote, OpsTone, pushPage, tr;
+import 'package:barwah_app/features/finance/presentation/screens/my_finance_decisions_screen.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/widgets/services_wallet/services_wallet_parts.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/widgets/services_wallet/services_wallet_wallet_summary_card.dart';
@@ -34,6 +36,9 @@ class _ServicesSupervisorWalletScreenState
     extends State<ServicesSupervisorWalletScreen> {
   num _availableBalance = 0;
 
+  /// سبب تعليق السحب من المالية (لو الحساب متعلّق).
+  String? _holdReason;
+
   Future<void> _loadBalance() async {
     if (!AuthSession.isSignedIn) return;
     try {
@@ -44,9 +49,11 @@ class _ServicesSupervisorWalletScreenState
       final body = response.data;
       final data = body is Map ? (body['data'] ?? body) : null;
       final balance = data is Map ? data['balance'] : null;
-      if (balance is num && mounted) {
+      final hold = data is Map ? data['withdrawHold'] : null;
+      if (mounted) {
         setState(() {
-          _availableBalance = balance;
+          if (balance is num) _availableBalance = balance;
+          _holdReason = hold is Map ? '${hold['reason'] ?? ''}'.trim() : null;
         });
       }
     } on Object catch (error) {
@@ -212,6 +219,22 @@ class _ServicesSupervisorWalletScreenState
                         (r.status == RequestStatus.pending ||
                             r.status == RequestStatus.underInvestigation))
                     .fold<num>(0, (sum, r) => sum + r.grossAmount))),
+            const SizedBox(height: 15),
+            if (_holdReason != null)
+              OpsNote(
+                tr(context, 'السحب متعلّق على حسابك من المالية${_holdReason!.isEmpty ? '' : ': $_holdReason'}',
+                    'Withdrawals are on hold${_holdReason!.isEmpty ? '' : ': $_holdReason'}'),
+                tone: OpsTone.danger,
+              ),
+            OpsCard(
+              padding: EdgeInsets.zero,
+              child: OpsMenuTile(
+                icon: Icons.gavel_outlined,
+                title: tr(context, 'قراراتي المالية', 'My finance decisions'),
+                hint: tr(context, 'استردادات وتعويضات طلّعتها وحالتها عند المالية', 'Refunds and compensations you issued'),
+                onTap: () => pushPage<void>(context, const MyFinanceDecisionsScreen()),
+              ),
+            ),
             const SizedBox(height: 15),
             ScrollFx(child: _buildWithdrawalForm(l10n)),
             const SizedBox(height: 18),

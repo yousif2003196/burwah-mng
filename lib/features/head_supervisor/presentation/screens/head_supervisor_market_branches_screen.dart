@@ -130,7 +130,6 @@ class _HeadSupervisorMarketBranchesScreenState
       ),
     );
     final reason = controller.text.trim();
-    controller.dispose();
     if (confirmed != true || !mounted) return;
     try {
       await _api.requestDeletion(branch.id, reason: reason.isEmpty ? null : reason);

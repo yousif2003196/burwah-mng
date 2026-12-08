@@ -668,7 +668,6 @@ class _ProductSupervisorComplaintsScreenState
       ));
       }
     } finally {
-      controller.dispose();
     }
   }
 

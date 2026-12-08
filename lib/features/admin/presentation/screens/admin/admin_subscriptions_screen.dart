@@ -265,9 +265,6 @@ class _AdminSubscriptionsScreenState extends State<AdminSubscriptionsScreen> {
         ),
       ),
     );
-    title.dispose();
-    type.dispose();
-    cost.dispose();
     if (created == null || !mounted) return;
     await _run(() => _store.add(created), 'تمت إضافة الاشتراك.', 'Subscription added.');
   }

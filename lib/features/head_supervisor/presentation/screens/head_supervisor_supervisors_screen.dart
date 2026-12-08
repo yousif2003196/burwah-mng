@@ -611,7 +611,7 @@ class _HeadSupervisorSupervisorsScreenState
           content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text(
                 _isTrafficManager(supervisor)
-                    ? t('مدير الحركة ليه كل الصلاحيات على محافظته.', 'The traffic manager has full permissions on their governorate.')
+                    ? t('مدير الحركة ليه كل الصلاحيات على مشرفينه.', 'The traffic manager has full permissions over their supervisors.')
                     : t('صلاحيات الحساب ده ثابتة حسب قسمه.', 'This account\'s permissions are fixed by its department.'),
                 style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
             const SizedBox(height: 10),
@@ -640,7 +640,6 @@ class _HeadSupervisorSupervisorsScreenState
       },
     );
     final password = controller.text;
-    controller.dispose();
     if (!mounted || choice == null) return;
     if (choice == 'password') {
       if (password.length < 8) {
@@ -657,7 +656,7 @@ class _HeadSupervisorSupervisorsScreenState
     }
   }
 
-  /// نقل مشرف لمدير حركة تاني (بياخد محافظته، والمدير الجديد يحدد مدنه).
+  /// نقل مشرف لمدير حركة تاني (محافظته ومدنه بيفضلوا زي ما هم).
   Future<void> _transfer(HeadSupervisorRecord supervisor) async {
     if (!await ensureHeadPermission(context, HeadPermission.manageSupervisors)) return;
     final api = _api;
@@ -685,8 +684,8 @@ class _HeadSupervisorSupervisorsScreenState
           title: Text(t('نقل ${supervisor.name}', 'Move ${supervisor.name}')),
           content: SingleChildScrollView(
             child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-              Text(t('هيبقى تبع مدير الحركة اللي تختاره في محافظته، والمدير يحدد مدنه.',
-                      'They join the chosen manager\'s governorate; the manager sets their cities.'),
+              Text(t('هيبقى تبع مدير الحركة اللي تختاره، ومحافظته ومدنه بيفضلوا زي ما هم.',
+                      'They report to the chosen manager; their governorate and cities stay the same.'),
                   style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
               const SizedBox(height: 8),
               for (final m in managers)
@@ -696,7 +695,8 @@ class _HeadSupervisorSupervisorsScreenState
                   value: (m['id'] as num).toInt(),
                   groupValue: picked,
                   onChanged: (v) => setLocal(() => picked = v),
-                  title: Text('${m['governorate'] ?? ''} · ${m['name'] ?? ''}'),
+                  title: Text('${m['name'] ?? ''}'),
+                  subtitle: '${m['governorate'] ?? ''}'.isEmpty ? null : Text(t('مشرفينه في: ${m['governorate']}', 'Supervisors in: ${m['governorate']}')),
                 ),
               TextField(
                 controller: note,
@@ -720,7 +720,6 @@ class _HeadSupervisorSupervisorsScreenState
       }),
     );
     final text = note.text.trim();
-    note.dispose();
     if (ok != true || picked == null || !mounted) return;
     try {
       final message = await api.transferSupervisor(managerId: picked!, supervisorId: id, note: text);

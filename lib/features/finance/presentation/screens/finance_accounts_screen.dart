@@ -1,24 +1,34 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
+import 'package:barwah_app/features/finance/data/datasources/finance_controls_api.dart';
 import 'package:barwah_app/features/finance/presentation/screens/platform_wallet_screen.dart' show platformMoney;
+import 'package:barwah_app/features/finance/presentation/widgets/finance_controls_sheets.dart';
 
-/// حسابات الناس (`GET api/FinancialSupervisor/accounts`): بحث بالاسم أو الموبايل أو الرقم،
+/// حسابات الناس (`GET api/FinancialAccounts/accounts`): بحث بالاسم أو الموبايل أو الرقم،
 /// وفلتر بنوع الحساب، والضغط على حساب بيفتح كشف حسابه.
 class FinanceAccountsScreen extends StatefulWidget {
-  const FinanceAccountsScreen({super.key});
+  const FinanceAccountsScreen({super.key, this.embedded = false});
+
+  /// جوه تبويب «الحسابات» (من غير AppBar).
+  final bool embedded;
 
   @override
   State<FinanceAccountsScreen> createState() => _FinanceAccountsScreenState();
 }
 
-class _FinanceAccountsScreenState extends State<FinanceAccountsScreen> {
+class _FinanceAccountsScreenState extends State<FinanceAccountsScreen>
+    with AutomaticKeepAliveClientMixin<FinanceAccountsScreen> {
+  @override
+  bool get wantKeepAlive => widget.embedded;
+
   static const _kinds = [null, 'merchants', 'couriers', 'customers', 'staff'];
 
   int _kind = 0;
@@ -48,7 +58,7 @@ class _FinanceAccountsScreenState extends State<FinanceAccountsScreen> {
       _loading = true;
       _error = null;
     });
-    final r = await OpsApi.guard(() async => await _api.get('api/FinancialSupervisor/accounts', query: {
+    final r = await OpsApi.guard(() async => await _api.get('api/FinancialAccounts/accounts', query: {
           if (_search.isNotEmpty) 'search': _search,
           if (_kinds[_kind] != null) 'kind': _kinds[_kind],
           'sort': _recent ? 'recent' : 'balance',
@@ -68,14 +78,16 @@ class _FinanceAccountsScreenState extends State<FinanceAccountsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return OpsPage(
+    super.build(context);
+    return opsPageOrBody(
+      embedded: widget.embedded,
       title: tr(context, 'حسابات وكشوف حساب', 'Accounts & statements'),
       subtitle: tr(context, 'رصيد كل حساب وحركاته وعمولاته', 'Balances, entries and commissions'),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 32),
+          padding: EdgeInsets.fromLTRB(14, 12, 14, widget.embedded ? kOpsBottomGap : 32),
           children: [
             OpsSearchField(
               hint: tr(context, 'اسم، موبايل، إيميل، أو رقم الحساب', 'Name, phone, email or id'),
@@ -161,7 +173,7 @@ String kindLabel(BuildContext context, String kind) => switch (kind) {
       _ => tr(context, 'عميل', 'Customer'),
     };
 
-/// كشف حساب (`GET api/FinancialSupervisor/accounts/{id}/statement`): رصيد أول وآخر المدة، كل حركة
+/// كشف حساب (`GET api/FinancialAccounts/accounts/{id}/statement`): رصيد أول وآخر المدة، كل حركة
 /// برصيدها بعدها، إجمالي كل نوع، اللي التطبيق خده من الحساب، والسحوبات.
 class AccountStatementScreen extends StatefulWidget {
   const AccountStatementScreen({super.key, required this.id, this.name = ''});
@@ -181,6 +193,9 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
   bool _loading = true;
   String? _error;
 
+  /// تعليق السحب الشغّال على الحساب (لو فيه).
+  Map<String, dynamic>? _hold;
+
   @override
   void initState() {
     super.initState();
@@ -193,8 +208,13 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
       _error = null;
     });
     final r = await OpsApi.guard(() async => asJson(await sl<OpsApi>()
-        .get('api/FinancialSupervisor/accounts/${widget.id}/statement', query: {'period': _periods[_period]})));
+        .get('api/FinancialAccounts/accounts/${widget.id}/statement', query: {'period': _periods[_period]})));
+    final holds = await OpsApi.guard(() => FinanceControlsApi().holds(userId: widget.id));
     if (!mounted) return;
+    holds.fold((_) {}, (list) {
+      final active = list.where((h) => h.flag('active')).toList();
+      _hold = active.isEmpty ? null : active.first;
+    });
     r.fold(
       (f) => setState(() {
         _error = f.message;
@@ -211,6 +231,79 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
     if (at == null) return '';
     final l = at.toLocal();
     return '${l.year}/${l.month}/${l.day} ${l.hour.toString().padLeft(2, '0')}:${l.minute.toString().padLeft(2, '0')}';
+  }
+
+  String get _name => _data?.obj('account').str('name', widget.name) ?? widget.name;
+
+  Future<void> _addHold() async {
+    if (await showHoldSheet(context, userId: widget.id, name: _name) && mounted) _load();
+  }
+
+  Future<void> _liftHold(Map<String, dynamic> h) async {
+    final done = await runFinanceCall(context, () => FinanceControlsApi().liftHold(h.integer('id')));
+    if (done != null && mounted) _load();
+  }
+
+  Future<void> _adjust() async {
+    if (await showAdjustmentSheet(context, userId: widget.id, name: _name) && mounted) _load();
+  }
+
+  /// كشف الحساب كـ CSV في الحافظة: يتلزق في Excel أو يتبعت.
+  void _export(Map<String, dynamic> d) {
+    final b = StringBuffer('date,label,description,amount,balance_after\n');
+    String c(String v) => '"${v.replaceAll('"', '""')}"';
+    for (final e in d.objs('entries')) {
+      b.writeln([
+        c(_when(e.date('createdAt'))),
+        c(e.str('label')),
+        c(e.str('description')),
+        e.dbl('amount').toStringAsFixed(2),
+        e.dbl('balanceAfter').toStringAsFixed(2),
+      ].join(','));
+    }
+    Clipboard.setData(ClipboardData(text: b.toString()));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+      content: Text(tr(context, 'اتنسخ كشف الحساب (${d.objs('entries').length} حركة). الزقه في Excel.', 'Statement copied.')),
+    ));
+  }
+
+  Widget _controls(Map<String, dynamic> d) {
+    final h = _hold;
+    final until = h?.date('until')?.toLocal();
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (h != null)
+        OpsCard(
+          borderColor: AppColors.dangerBorder,
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              Icon(Icons.lock_clock_outlined, color: AppColors.dangerDark, size: 20),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Text(tr(context, 'السحب متعلّق على الحساب ده', 'Withdrawals on hold'),
+                    style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.dangerDark)),
+              ),
+            ]),
+            const SizedBox(height: 4),
+            Text(
+              [
+                h.str('reason'),
+                until == null ? tr(context, 'لحد ما يتشال', 'Until lifted') : tr(context, 'لحد ${_when(until)}', 'Until ${_when(until)}'),
+                if (h.str('createdBy').isNotEmpty) tr(context, 'من ${h.str('createdBy')}', 'by ${h.str('createdBy')}'),
+              ].where((x) => x.isNotEmpty).join(' · '),
+              style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
+            ),
+            const SizedBox(height: 8),
+            OpsButton(label: tr(context, 'شيل التعليق', 'Lift hold'), kind: OpsButtonKind.outline, onPressed: () => _liftHold(h)),
+          ]),
+        ),
+      OpsButtonRow(children: [
+        if (h == null)
+          OpsButton(label: tr(context, 'علّق السحب', 'Hold'), kind: OpsButtonKind.warning, onPressed: _addHold),
+        OpsButton(label: tr(context, 'تسوية رصيد', 'Adjust'), kind: OpsButtonKind.tonal, onPressed: _adjust),
+        OpsButton(label: tr(context, 'تصدير', 'Export'), kind: OpsButtonKind.outline, onPressed: () => _export(d)),
+      ]),
+      const SizedBox(height: 4),
+    ]);
   }
 
   @override
@@ -270,6 +363,8 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
                   ],
                 ]),
               ),
+              const SizedBox(height: 8),
+              _controls(d),
               if (platform.objs('byKind').isNotEmpty) ...[
                 OpsSectionTitle(tr(context, 'اللي التطبيق خده من الحساب ده', 'Taken by the platform')),
                 OpsCard(

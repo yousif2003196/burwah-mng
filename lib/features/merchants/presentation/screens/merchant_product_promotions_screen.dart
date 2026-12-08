@@ -152,7 +152,6 @@ class _MerchantProductPromotionsScreenState extends State<MerchantProductPromoti
         ),
       ),
     );
-    controller.dispose();
     if (note == null || !mounted) return;
 
     setState(() => _busy.add(id));

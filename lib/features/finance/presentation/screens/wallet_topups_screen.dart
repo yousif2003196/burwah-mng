@@ -6,12 +6,16 @@ import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/doc_viewer.dart';
+import 'package:barwah_app/features/finance/presentation/widgets/finance_controls_sheets.dart';
 
 /// طلبات شحن المحافظ (إيداعات العملاء والتجار): المشرف المالي بيراجع إيصال التحويل
 /// ورقم العملية ويوافق (الرصيد بيتضاف بعد خصم رسوم الطريقة، والرسوم بتدخل محفظة التطبيق)
 /// أو يرفض بسبب بيوصل لصاحب الطلب.
 class WalletTopUpsScreen extends StatefulWidget {
-  const WalletTopUpsScreen({super.key});
+  const WalletTopUpsScreen({super.key, this.embedded = false});
+
+  /// جوه تبويب «الوارد» (من غير AppBar).
+  final bool embedded;
 
   @override
   State<WalletTopUpsScreen> createState() => _WalletTopUpsScreenState();
@@ -74,29 +78,16 @@ class _WalletTopUpsScreenState extends State<WalletTopUpsScreen> {
   }
 
   Future<void> _reject(Map<String, dynamic> t) async {
-    final reason = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (c) => AlertDialog(
-        title: Text(tr(context, 'رفض الشحن', 'Reject top-up')),
-        content: TextField(
-          controller: reason,
-          maxLines: 3,
-          decoration: InputDecoration(hintText: tr(context, 'السبب (بيوصل لصاحب الطلب)', 'Reason (sent to the user)')),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(c, false), child: Text(tr(context, 'رجوع', 'Back'))),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            onPressed: () => Navigator.pop(c, true),
-            child: Text(tr(context, 'رفض', 'Reject')),
-          ),
-        ],
-      ),
+    final text = await showReasonSheet(
+      context,
+      title: tr(context, 'رفض الشحن', 'Reject top-up'),
+      subtitle: '${t.str('userName')} · ${_money(t.dbl('amount'))} ${tr(context, 'ج.م', 'EGP')}',
+      note: tr(context, 'السبب بيوصل لصاحب الطلب.', 'The reason is sent to the user.'),
+      presets: topUpRejectReasons,
+      confirmLabel: tr(context, 'رفض', 'Reject'),
+      danger: true,
     );
-    final text = reason.text.trim();
-    reason.dispose();
-    if (ok != true || !mounted) return;
+    if (text == null || !mounted) return;
     await _act(t.integer('id'), () => _api.post('$_base/${t.integer('id')}/Reject', {'reason': text}));
   }
 
@@ -114,14 +105,15 @@ class _WalletTopUpsScreenState extends State<WalletTopUpsScreen> {
   @override
   Widget build(BuildContext context) {
     final total = _items.fold<double>(0, (s, t) => s + t.dbl('amount'));
-    return OpsPage(
+    return opsPageOrBody(
+      embedded: widget.embedded,
       title: tr(context, 'طلبات شحن المحافظ', 'Wallet top-ups'),
       subtitle: tr(context, 'إيداعات العملاء والتجار مستنية موافقتك', 'Deposits waiting for your approval'),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 32),
+          padding: EdgeInsets.fromLTRB(14, 12, 14, widget.embedded ? kOpsBottomGap : 32),
           children: [
             OpsSegmented(
               labels: [tr(context, 'مستنية', 'Pending'), tr(context, 'اتقبلت', 'Approved'), tr(context, 'اترفضت', 'Rejected')],

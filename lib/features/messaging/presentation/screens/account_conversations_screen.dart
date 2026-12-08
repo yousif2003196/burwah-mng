@@ -298,7 +298,6 @@ class _AccountConversationsScreenState
       );
       _reload();
     } finally {
-      requestController.dispose();
     }
   }
 

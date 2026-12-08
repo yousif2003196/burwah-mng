@@ -51,10 +51,18 @@ class _BrandRefreshIndicatorState extends State<BrandRefreshIndicator>
   bool _armed = false;
   double _dragged = 0;
 
+  /// The current gesture really pulled the list down from its top. A refresh
+  /// runs only then: swiping up (from the bottom of the screen to the top)
+  /// used to reload the page too.
+  bool _pulledDown = false;
+
   void _pull(double distance) {
     if (!_armed) return;
     if (distance > _dragged) _dragged = distance;
-    if (_dragged >= _pullStart) _pulling = true;
+    if (_dragged >= _pullStart) {
+      _pulling = true;
+      _pulledDown = true;
+    }
   }
 
   void _endPull() {
@@ -68,6 +76,7 @@ class _BrandRefreshIndicatorState extends State<BrandRefreshIndicator>
     if (n is ScrollStartNotification) {
       _armed = n.metrics.extentBefore == 0 && n.dragDetails != null;
       _dragged = 0;
+      if (!_refreshing) _pulledDown = false;
     } else if (n is ScrollEndNotification) {
       _endPull();
     } else if (n is OverscrollNotification) {
@@ -92,6 +101,8 @@ class _BrandRefreshIndicatorState extends State<BrandRefreshIndicator>
   static const _minSpin = Duration(milliseconds: 700);
 
   Future<void> _refresh() async {
+    if (!_pulledDown || _refreshing) return;
+    _pulledDown = false;
     _refreshing = true;
     _pulling = false;
     _sync();

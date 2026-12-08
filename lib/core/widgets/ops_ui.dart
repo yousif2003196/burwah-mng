@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:barwah_app/core/state/remote_cubit.dart';
@@ -467,6 +468,8 @@ class OpsField extends StatelessWidget {
     this.readOnly = false,
     this.onTap,
     this.textDirection,
+    this.inputFormatters,
+    this.errorText,
   });
 
   final String label;
@@ -481,6 +484,10 @@ class OpsField extends StatelessWidget {
   final bool readOnly;
   final VoidCallback? onTap;
   final TextDirection? textDirection;
+  final List<TextInputFormatter>? inputFormatters;
+
+  /// Shown under the field (e.g. a wrong email format).
+  final String? errorText;
 
   @override
   Widget build(BuildContext context) {
@@ -506,8 +513,10 @@ class OpsField extends StatelessWidget {
             readOnly: readOnly,
             onTap: onTap,
             textDirection: textDirection,
+            inputFormatters: inputFormatters,
             decoration: InputDecoration(
               hintText: hint,
+              errorText: errorText,
               suffixText: suffix,
               filled: true,
               fillColor: AppColors.surface,
@@ -754,6 +763,16 @@ class OpsPage extends StatelessWidget {
     );
   }
 }
+
+/// [OpsPage] لوحدها، أو المحتوى بس لما الشاشة معروضة كتبويب جوه شاشة تانية (embedded).
+Widget opsPageOrBody({
+  required bool embedded,
+  required String title,
+  String? subtitle,
+  required Widget body,
+  List<Widget> actions = const [],
+}) =>
+    embedded ? body : OpsPage(title: title, subtitle: subtitle, body: body, actions: actions);
 
 Future<T?> pushPage<T>(BuildContext context, Widget page) =>
     Navigator.of(context).push<T>(MaterialPageRoute(builder: (_) => page));

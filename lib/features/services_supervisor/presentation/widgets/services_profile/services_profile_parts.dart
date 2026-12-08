@@ -86,6 +86,7 @@ class ServicesProfileAdministrationCard extends StatelessWidget {
               ),
             ),
           ),
+
           const Divider(height: 1, indent: 14, endIndent: 14),
           const Padding(
             padding: EdgeInsets.symmetric(horizontal: 12),

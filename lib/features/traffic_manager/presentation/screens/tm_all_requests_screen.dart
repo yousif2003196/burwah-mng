@@ -113,7 +113,7 @@ class _TmAllRequestsScreenState extends State<TmAllRequestsScreen> {
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Text(
-              tr(context, 'كل اللي المشرفين رفضوه أو علّقوه في محافظتك بيوصل هنا بسببه',
+              tr(context, 'كل اللي مشرفينك رفضوه أو علّقوه بيوصل هنا بسببه',
                   'Everything your supervisors rejected or held arrives here with its reason'),
               style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),

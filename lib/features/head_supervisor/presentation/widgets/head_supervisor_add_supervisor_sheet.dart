@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+
+import 'package:barwah_app/core/utils/account_validators.dart';
 
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_edit_permissions_sheet.dart';
@@ -120,14 +123,10 @@ class _HeadSupervisorAddSupervisorSheetState
                     _InputField(controller: _name, hint: headSupervisorText(context, arabic: 'أ. عبد الله عبد الرحمن الشمري', english: 'e.g. Alex Morgan'), icon: Icons.badge_outlined, validator: (value) => value == null || value.trim().isEmpty ? headSupervisorText(context, arabic: 'أدخل اسم المشرف', english: 'Enter the supervisor name') : null),
                     const SizedBox(height: 12),
                     _FieldTitle(title: headSupervisorText(context, arabic: 'البريد الإلكتروني المهني', english: 'Work email'), hint: headSupervisorText(context, arabic: 'نطاق المنظومة', english: 'Organization domain')),
-                    _InputField(controller: _email, hint: 'a.alshammary@almazouri.sa', icon: Icons.mail_outline, keyboardType: TextInputType.emailAddress, validator: (value) {
-                      final email = value?.trim() ?? '';
-                      if (email.isEmpty || !email.contains('@') || !email.contains('.')) return headSupervisorText(context, arabic: 'أدخل بريداً إلكترونياً صحيحاً', english: 'Enter a valid email address');
-                      return null;
-                    }),
+                    _InputField(controller: _email, hint: 'name123@berwah.app', icon: Icons.mail_outline, keyboardType: TextInputType.emailAddress, formatters: AccountValidators.emailFormatters, validator: (value) => AccountValidators.emailError(value, arabic: headSupervisorText(context, arabic: 'ar', english: 'en') == 'ar')),
                     const SizedBox(height: 12),
                     _FieldTitle(title: headSupervisorText(context, arabic: 'رقم الجوال والتحقق السريع', english: 'Phone and two-factor authentication'), hint: '2FA'),
-                    _InputField(controller: _phone, hint: '+966 50 842 1904', icon: Icons.phone_iphone_outlined, keyboardType: TextInputType.phone, validator: (value) => value == null || value.trim().length < 8 ? headSupervisorText(context, arabic: 'أدخل رقم جوال صحيحاً', english: 'Enter a valid phone number') : null),
+                    _InputField(controller: _phone, hint: '01XXXXXXXXX', icon: Icons.phone_iphone_outlined, keyboardType: TextInputType.phone, formatters: AccountValidators.phoneFormatters, validator: (value) => AccountValidators.phoneError(value, arabic: headSupervisorText(context, arabic: 'ar', english: 'en') == 'ar')),
                     const SizedBox(height: 12),
                     _FieldTitle(title: headSupervisorText(context, arabic: 'كلمة مرور الدخول', english: 'Login password'), hint: headSupervisorText(context, arabic: '9 أحرف: كبير وصغير ورمز', english: '9+ chars: upper, lower, symbol')),
                     _InputField(controller: _password, hint: '••••••••••', icon: Icons.lock_outline, obscure: true, validator: (value) => supervisorPasswordError(context, value ?? '')),
@@ -246,13 +245,15 @@ class _InputField extends StatelessWidget {
   final TextInputType keyboardType;
   final String? Function(String?)? validator;
   final bool obscure;
-  const _InputField({required this.controller, required this.hint, required this.icon, this.keyboardType = TextInputType.text, this.validator, this.obscure = false});
+  final List<TextInputFormatter>? formatters;
+  const _InputField({required this.controller, required this.hint, required this.icon, this.keyboardType = TextInputType.text, this.validator, this.obscure = false, this.formatters});
   @override
   Widget build(BuildContext context) => TextFormField(
         controller: controller,
         validator: validator,
         obscureText: obscure,
         keyboardType: keyboardType,
+        inputFormatters: formatters,
         textAlign: TextAlign.right,
         decoration: InputDecoration(
           hintText: hint,

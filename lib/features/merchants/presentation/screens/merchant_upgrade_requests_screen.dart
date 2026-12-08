@@ -304,7 +304,6 @@ class _MerchantUpgradeRequestsScreenState
         ],
       ),
     );
-    controller.dispose();
     if (reason == null || !mounted) return;
     try {
       await _saveStatus(request.id, 'rejected');

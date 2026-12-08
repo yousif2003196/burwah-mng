@@ -5,7 +5,10 @@ import 'package:barwah_app/core/widgets/rolling_app_bar.dart';
 import 'package:barwah_app/features/messaging/presentation/widgets/unread_events_dot.dart';
 import 'package:barwah_app/core/widgets/side_panel.dart';
 import 'package:barwah_app/core/widgets/edge_swipe_opener.dart';
-import 'package:barwah_app/features/finance/presentation/screens/finance_live_tabs.dart';
+import 'package:barwah_app/features/finance/presentation/screens/finance_accounts_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/finance_incoming_tab.dart';
+import 'package:barwah_app/features/finance/presentation/screens/finance_reports_tab.dart';
+import 'package:barwah_app/features/finance/presentation/screens/payouts_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/finance_my_profile_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/finance_overview_screen.dart';
 import 'package:barwah_app/features/finance/presentation/widgets/finance_navigation.dart';
@@ -34,11 +37,11 @@ class _FinanceTabsShellState extends State<FinanceTabsShell>
   int _currentIndex = 4;
 
   late final _pages = <Widget>[
-    // كل التبويبات من السيرفر: سجل قرارات المالية، النسب وإيراداتها، التحويلات، المطابقة البنكية، والرئيسية.
-    const FinanceActivityTab(),
-    const FinanceCommissionsTab(),
-    const FinanceTransfersTab(),
-    const FinanceReconciliationTab(),
+    // التقارير، الحسابات، الوارد (شحن + عهدة)، الصرف (سحوبات + قرارات)، والرئيسية.
+    const FinanceReportsTab(),
+    const FinanceAccountsScreen(embedded: true),
+    const FinanceIncomingTab(),
+    const PayoutsScreen(embedded: true),
     FinanceOverviewScreen(onLogout: widget.onLogout),
   ];
 
@@ -67,10 +70,10 @@ class _FinanceTabsShellState extends State<FinanceTabsShell>
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context)!;
     final title = switch (_currentIndex) {
-      0 => Localizations.localeOf(context).languageCode == 'ar' ? 'سجل قرارات المالية' : 'Finance activity',
-      1 => l10n.navCommissions,
-      2 => Localizations.localeOf(context).languageCode == 'ar' ? 'التحويلات' : 'Transfers',
-      3 => l10n.navReconciliation,
+      0 => Localizations.localeOf(context).languageCode == 'ar' ? 'التقارير' : 'Reports',
+      1 => Localizations.localeOf(context).languageCode == 'ar' ? 'الحسابات' : 'Accounts',
+      2 => Localizations.localeOf(context).languageCode == 'ar' ? 'الوارد' : 'Incoming',
+      3 => Localizations.localeOf(context).languageCode == 'ar' ? 'الصرف' : 'Payouts',
       _ => l10n.navHome,
     };
 

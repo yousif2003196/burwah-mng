@@ -235,7 +235,6 @@ class _VipAdDeletionRequestsScreenState extends State<VipAdDeletionRequestsScree
       ),
     );
     final text = note.text.trim();
-    note.dispose();
     if (ok != true || !mounted) return;
     await _run(r, () => _api.approve(r.id, refund: refund, note: text), 'اتحذف الإعلان وفضي مكانه في الـVIP');
   }
@@ -254,7 +253,6 @@ class _VipAdDeletionRequestsScreenState extends State<VipAdDeletionRequestsScree
       ),
     );
     final text = note.text.trim();
-    note.dispose();
     if (ok != true || !mounted) return;
     if (text.isEmpty) return _snack('اكتب سبب الرفض', ok: false);
     await _run(r, () => _api.reject(r.id, text), 'اترفض الطلب والإعلان فضل منشور');

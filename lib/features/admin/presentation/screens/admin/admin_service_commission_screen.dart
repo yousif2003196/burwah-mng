@@ -131,7 +131,6 @@ class _AdminServiceCommissionScreenState extends State<AdminServiceCommissionScr
         ),
       ),
     );
-    controller.dispose();
     if (result == null || !mounted) return;
     if (result.clear || (result.value == null)) {
       setState(() => _custom.remove(id));

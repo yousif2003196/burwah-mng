@@ -6,9 +6,9 @@ import 'package:barwah_app/features/head_supervisor/data/datasources/head_superv
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_account.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 
-/// المشرفين اللي ملهمش مدير حركة (القرار 2): من غير محافظة، أو محافظتهم لسه
-/// مفيهاش مدير. المدير التنفيذي بيختار مشرف أو أكتر ويوزّعهم على مدير حركة،
-/// فياخدوا محافظته ويظهروا عنده «غير موزّعين» لحد ما يحدد مدنهم.
+/// المشرفين اللي ملهمش مدير حركة شغال (أو لسه ما اتحددتش مدنهم). المدير التنفيذي
+/// بيختار مشرف أو أكتر ويوزّعهم على أي مدير حركة: مدير الحركة مش مربوط بمحافظة،
+/// والمشرف بيفضل بنفس محافظته ومدنه.
 /// بترجع `true` لو حصل توزيع (عشان قايمة مديرين الحركة تتحدّث).
 class HeadUnassignedSupervisorsScreen extends StatefulWidget {
   const HeadUnassignedSupervisorsScreen({super.key});
@@ -114,8 +114,8 @@ class _HeadUnassignedSupervisorsScreenState extends State<HeadUnassignedSupervis
                     children: [
                       _InfoCard(
                         text: _t(
-                          'المشرفين اللي ملهمش مدير حركة (ومنهم المشرفين القدام)، واللي مربوطين بمدير حركة بس لسه ما اتوزّعوش على المدن. اختار واحد أو أكتر ووزّعهم على مدير حركة: هياخدوا محافظته، وهو اللي هيحدد مدنهم وصلاحياتهم.',
-                          'Supervisors with no traffic manager (old ones included), and ones linked to a manager but not yet given cities. Pick one or more and assign them: they take the manager\'s governorate and he sets their cities and permissions.',
+                          'المشرفين اللي ملهمش مدير حركة شغال (ومنهم المشرفين القدام)، واللي مربوطين بمدير حركة بس لسه ما اتحددتش مدنهم. اختار واحد أو أكتر ووزّعهم على أي مدير حركة: محافظتهم ومدنهم بيفضلوا زي ما هم.',
+                          'Supervisors without an active traffic manager (old ones included), and ones linked to a manager but without cities yet. Pick one or more and assign them to any traffic manager: their governorate and cities stay as they are.',
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -123,8 +123,7 @@ class _HeadUnassignedSupervisorsScreenState extends State<HeadUnassignedSupervis
                         for (final f in [
                           ('all', _t('الكل', 'All'), _int(data['total'])),
                           ('no_governorate', _t('من غير محافظة', 'No governorate'), _int(data['noGovernorate'])),
-                          ('no_manager', _t('محافظة من غير مدير', 'Governorate without manager'), _int(data['noManager'])),
-                          ('not_linked', _t('مش مربوطين بمدير', 'Not linked to a manager'), _int(data['notLinked'])),
+                          ('no_manager', _t('من غير مدير حركة', 'No traffic manager'), _int(data['noManager'])),
                           ('with_manager', _t('عند مدير · لسه متوزّعوش', 'With a manager · no cities yet'), _int(data['withManager'])),
                           ('orphaned', _t('مديرهم اتحذف أو اتعلّق', 'Manager deleted or suspended'), _int(data['managerGone'])),
                         ])
@@ -221,7 +220,6 @@ class _SupervisorTile extends StatelessWidget {
     final managerName = _HeadUnassignedSupervisorsScreenState._text(row['managerName']);
     final badge = switch (reason) {
       'no_governorate' => t('من غير محافظة', 'No governorate'),
-      'not_linked' => t('$gov · مش مربوط بمدير', '$gov · not linked'),
       'with_manager' => t('عند $managerName · لسه متوزّعش', 'With $managerName · no cities'),
       'manager_gone' => t('$gov · مدير الحركة بتاعه اتحذف', '$gov · his traffic manager was deleted'),
       'manager_suspended' => t('$gov · مديره ($managerName) متعلّق', '$gov · manager ($managerName) suspended'),
@@ -295,12 +293,11 @@ class _AssignSheetState extends State<_AssignSheet> {
   @override
   void initState() {
     super.initState();
-    // لو كل المختارين محافظتهم واحدة وفيها مدير (نادر)، أو المشرف عارف محافظته: نقترح مديرها.
+    // لو كل المختارين من محافظة واحدة ومدير حركة واحد بس عنده مشرفين فيها: نقترحه.
     final govs = widget.supervisors.map((s) => s['governorateId']).toSet();
     if (govs.length == 1 && govs.first != null) {
-      for (final m in widget.managers) {
-        if (m['governorateId'] == govs.first) _managerId = _HeadUnassignedSupervisorsScreenState._int(m['id']);
-      }
+      final there = widget.managers.where((m) => (m['governorateIds'] as List? ?? const []).contains(govs.first)).toList();
+      if (there.length == 1) _managerId = _HeadUnassignedSupervisorsScreenState._int(there.first['id']);
     }
   }
 
@@ -372,10 +369,11 @@ class _AssignSheetState extends State<_AssignSheet> {
                   contentPadding: EdgeInsets.zero,
                   title: Text(_HeadUnassignedSupervisorsScreenState._text(m['name']),
                       style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
-                  subtitle: Text(_t('محافظة ${_HeadUnassignedSupervisorsScreenState._text(m['governorate'])}',
-                      _HeadUnassignedSupervisorsScreenState._text(m['governorateEn']).isEmpty
-                          ? _HeadUnassignedSupervisorsScreenState._text(m['governorate'])
-                          : _HeadUnassignedSupervisorsScreenState._text(m['governorateEn']))),
+                  subtitle: Text(_HeadUnassignedSupervisorsScreenState._text(m['governorate']).isEmpty
+                      ? _t('${_HeadUnassignedSupervisorsScreenState._int(m['supervisors'])} مشرف · لسه ملوش مشرفين في محافظات',
+                          '${_HeadUnassignedSupervisorsScreenState._int(m['supervisors'])} supervisors · none placed yet')
+                      : _t('${_HeadUnassignedSupervisorsScreenState._int(m['supervisors'])} مشرف · في ${_HeadUnassignedSupervisorsScreenState._text(m['governorate'])}',
+                          '${_HeadUnassignedSupervisorsScreenState._int(m['supervisors'])} supervisors · in ${_HeadUnassignedSupervisorsScreenState._text(m['governorateEn']).isEmpty ? _HeadUnassignedSupervisorsScreenState._text(m['governorate']) : _HeadUnassignedSupervisorsScreenState._text(m['governorateEn'])}')),
                 ),
             ]),
           ),

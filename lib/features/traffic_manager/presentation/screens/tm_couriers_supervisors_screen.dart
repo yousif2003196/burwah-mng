@@ -57,7 +57,7 @@ class _TmCouriersSupervisorsScreenState extends State<TmCouriersSupervisorsScree
           final totals = data.obj('totals');
           final items = data.objs('items');
           if (items.isEmpty) {
-            return [OpsEmpty(icon: Icons.delivery_dining_outlined, text: tr(context, 'مفيش مشرف مناديب في محافظتك', 'No couriers supervisor in your governorate'))];
+            return [OpsEmpty(icon: Icons.delivery_dining_outlined, text: tr(context, 'مفيش مشرف مناديب تبعك', 'No couriers supervisor reports to you'))];
           }
           return [
             if (items.length > 1) ...[

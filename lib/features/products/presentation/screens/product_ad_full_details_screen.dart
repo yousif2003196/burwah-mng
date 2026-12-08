@@ -574,7 +574,6 @@ class _ProductAdFullDetailsScreenState
         ),
       );
     } finally {
-      controller.dispose();
     }
   }
 }

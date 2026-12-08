@@ -72,7 +72,7 @@ class _TmDecisionsScreenState extends State<TmDecisionsScreen> {
     const tabs = ['held', 'rejected', 'mine'];
     return OpsPage(
       title: tr(context, 'قرارات المشرفين', 'Supervisors\' decisions'),
-      subtitle: tr(context, 'كل المحافظة · آخر 30 يوم', 'Whole governorate · last 30 days'),
+      subtitle: tr(context, 'كل مشرفينك · آخر 30 يوم', 'All your supervisors · last 30 days'),
       body: OpsRemoteList<Json>(
         cubit: _cubit,
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 30),

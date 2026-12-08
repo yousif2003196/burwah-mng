@@ -130,9 +130,6 @@ class MerchantsApi {
     return data is List ? [for (final e in data) if (e is Map) Map<String, dynamic>.from(e)] : const [];
   }
 
-  static Future<void> recommendWithdrawal(int id, {String? note}) =>
-      _api.post<Object>(ApiEndpoints.merchantWithdrawalRecommend(id), data: {'note': note});
-
   /// طلبات تمويل منتجات التجار. [status]: pending | needs_edit | running | ended | rejected | cancelled | all.
   /// بيرجّع الطلبات وعدّادات (pending / needs_edit / running).
   static Future<({List<Map<String, dynamic>> rows, Map<String, int> counts})> productPromotions({

@@ -6,24 +6,34 @@ import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
+import 'package:barwah_app/features/finance/data/datasources/finance_controls_api.dart';
 import 'package:barwah_app/features/finance/presentation/screens/platform_wallet_screen.dart' show platformMoney;
+import 'package:barwah_app/features/finance/presentation/widgets/finance_controls_sheets.dart';
 
 /// طابور الصرف الموحّد (`GET api/FinancialSupervisor/payouts`):
 /// - طلبات السحب من المحافظ (عملاء، تجار، مناديب، مشرفين): تحويل لبره التطبيق، والتنفيذ برقم التحويل.
 /// - قرارات المدير التنفيذي اللي فيها فلوس (تعويض، استرداد أوردر، أرباح كابتن، استرداد باقة):
 ///   المبلغ بيتضاف لمحفظة صاحبه.
-/// كل طلب سحب معاه مؤشرات مراجعة (أول سحب، جهة استلام مشتركة، حساب جديد، رصيد بالسالب).
+/// كل طلب سحب معاه مؤشرات مراجعة (أول سحب، جهة استلام مشتركة، حساب جديد، رصيد بالسالب)،
+/// وتعليق السحب من الحساب، والموافقة التانية للمبالغ فوق الحد، والصرف المجمّع.
 class PayoutsScreen extends StatefulWidget {
-  const PayoutsScreen({super.key, this.type = 'all'});
+  const PayoutsScreen({super.key, this.type = 'all', this.embedded = false});
 
   /// all / withdrawals / decisions
   final String type;
+
+  /// جوه تبويب «الصرف» (من غير AppBar).
+  final bool embedded;
 
   @override
   State<PayoutsScreen> createState() => _PayoutsScreenState();
 }
 
-class _PayoutsScreenState extends State<PayoutsScreen> {
+class _PayoutsScreenState extends State<PayoutsScreen>
+    with AutomaticKeepAliveClientMixin<PayoutsScreen> {
+  @override
+  bool get wantKeepAlive => widget.embedded;
+
   static const _path = 'api/FinancialSupervisor/payouts';
   static const _statuses = ['pending', 'done', 'rejected'];
   static const _types = ['all', 'withdrawals', 'decisions'];
@@ -34,6 +44,17 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
   bool _loading = true;
   String? _error;
   final _busy = <String>{};
+
+  /// فلتر الطريقة (للسحوبات): all / cash / instapay / bank.
+  static const _methods = ['all', 'cash', 'instapay', 'bank'];
+  int _methodFilter = 0;
+
+  /// الصرف المجمّع: اختيار كذا سحب بنفس الطريقة.
+  bool _batch = false;
+  final _selected = <int>{};
+
+  /// أي سحب فوقه محتاج موافقة الأدمن (0 = مفيش حد).
+  double _secondAbove = 0;
 
   OpsApi get _api => sl<OpsApi>();
 
@@ -50,7 +71,9 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
     });
     final r = await OpsApi.guard(() async =>
         asJson(await _api.get(_path, query: {'status': _statuses[_status], 'type': _types[_type]})));
+    final settings = await OpsApi.guard(() => FinanceControlsApi().settings());
     if (!mounted) return;
+    settings.fold((_) {}, (s) => _secondAbove = s.dbl('secondApprovalAbove'));
     r.fold(
       (f) => setState(() {
         _error = f.message;
@@ -68,13 +91,86 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
   Future<void> _run(Map<String, dynamic> p, Future<OpsResult> Function() call) async {
     final key = _key(p);
     setState(() => _busy.add(key));
-    final done = await runAction(context, () async {
-      final r = await OpsApi.guard(call);
-      return r.fold((f) => (ok: false, message: f.message), (s) => (ok: true, message: s.message));
-    });
+    final done = await runFinanceCall(context, call);
     if (!mounted) return;
     setState(() => _busy.remove(key));
-    if (done) _load();
+    if (done != null) _load();
+  }
+
+  Future<void> _hold(Map<String, dynamic> p) async {
+    final ok = await showHoldSheet(context, userId: p.integer('beneficiaryId'), name: p.str('beneficiary'));
+    if (ok && mounted) _load();
+  }
+
+  bool _overLimit(Map<String, dynamic> p) =>
+      _secondAbove > 0 && p.str('source') == 'withdrawal' && (p.dblOrNull('gross') ?? p.dbl('amount')) > _secondAbove;
+
+  bool _matchesMethod(Map<String, dynamic> p) {
+    if (_methodFilter == 0) return true;
+    if (p.str('source') != 'withdrawal') return false;
+    final m = p.str('method');
+    return switch (_methods[_methodFilter]) {
+      'cash' => m == 'cash' || m == 'vodafone_cash',
+      final other => m == other,
+    };
+  }
+
+  /// شيت التحويل (CSV) للطلبات المختارة: بيتنسخ عشان يتلزق في برنامج البنك أو Excel.
+  void _copySheet(List<Map<String, dynamic>> rows) {
+    final b = StringBuffer('id,name,method,destination,holder,amount\n');
+    for (final p in rows) {
+      String c(String v) => '"${v.replaceAll('"', '""')}"';
+      b.writeln([
+        p.integer('id'),
+        c(p.str('beneficiary')),
+        c(_methodName(p.str('method'))),
+        c(p.str('destination')),
+        c(p.str('holderName')),
+        platformMoney(p.dbl('amount')).replaceAll(',', ''),
+      ].join(','));
+    }
+    Clipboard.setData(ClipboardData(text: b.toString()));
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+      content: Text(tr(context, 'اتنسخ شيت ${rows.length} تحويل. الزقه في Excel أو برنامج البنك.', 'Copied ${rows.length} rows.')),
+    ));
+  }
+
+  Future<void> _batchRefs(List<Map<String, dynamic>> rows) async {
+    final done = await pushPage<bool>(context, BatchPayoutRefsScreen(rows: rows));
+    if (done == true && mounted) {
+      setState(() {
+        _batch = false;
+        _selected.clear();
+      });
+      _load();
+    }
+  }
+
+  /// The decision's kind in words: the server's label, or ours for the kinds it may not name yet.
+  String _decisionTitle(Map<String, dynamic> p) {
+    final title = p.str('title');
+    if (title.isNotEmpty && title != 'صرف') return title;
+    return switch (p.str('kind')) {
+      'order_cancel' => tr(context, 'إلغاء طلب واسترداد', 'Order cancel & refund'),
+      'airport_deposit_refund' => tr(context, 'استرداد تأمين رحلة المطار', 'Airport trip deposit refund'),
+      _ => title,
+    };
+  }
+
+  /// What executing the decision does, shown before confirming.
+  String _decisionEffect(Map<String, dynamic> p) {
+    final who = p.str('beneficiary');
+    final amount = platformMoney(p.dbl('amount'));
+    return switch (p.str('kind')) {
+      'order_cancel' => p.dbl('amount') > 0
+          ? tr(context, 'الطلب هيتلغي ويتبلّغ العميل والمتجر والمندوب، و$amount ج.م ترجع لمحفظة $who',
+              "The order is cancelled, everyone is told, and $amount EGP goes back to $who's wallet")
+          : tr(context, 'الطلب هيتلغي ويتبلّغ العميل والمتجر والمندوب (مفيش رصيد محفظة يرجع)',
+              'The order is cancelled and everyone is told (no wallet money to return)'),
+      'airport_deposit_refund' => tr(context, '$amount ج.م من تأمين رحلة المطار هترجع لمحفظة $who',
+          "$amount EGP of the airport trip deposit goes back to $who's wallet"),
+      _ => tr(context, 'المبلغ هيتضاف لمحفظة $who على طول', 'The amount is credited to $who right away'),
+    };
   }
 
   Future<void> _execute(Map<String, dynamic> p) async {
@@ -88,11 +184,17 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
           title: withdrawal ? tr(context, 'تنفيذ التحويل', 'Mark as transferred') : tr(context, 'تنفيذ القرار', 'Execute decision'),
           subtitle: withdrawal
               ? tr(context, 'حوّل ${platformMoney(p.dbl('amount'))} ج.م الأول، وبعدين اكتب رقم التحويل', 'Transfer ${platformMoney(p.dbl('amount'))} EGP first, then enter the reference')
-              : tr(context, 'المبلغ هيتضاف لمحفظة ${p.str('beneficiary')} على طول', 'The amount is credited to ${p.str('beneficiary')} right away'),
+              : _decisionEffect(p),
           icon: withdrawal ? Icons.send_to_mobile_outlined : Icons.gavel_outlined,
           iconTone: OpsTone.success,
           children: [
             if (withdrawal) ...[
+              if (_overLimit(p))
+                OpsNote(
+                  tr(context, 'المبلغ فوق حد الموافقة التانية (${platformMoney(_secondAbove)} ج.م): لما تأكد، الطلب بيروح للأدمن يوقّع وهو اللي بيقفله. متحوّلش قبل موافقته.',
+                      'Above the second-approval limit: the admin signs off before it closes. Do not transfer before.'),
+                  tone: OpsTone.warning,
+                ),
               _copyRow(c, tr(context, 'جهة الاستلام', 'Destination'), p.str('destination')),
               if (p.str('holderName').isNotEmpty) _copyRow(c, tr(context, 'اسم صاحب الحساب', 'Holder'), p.str('holderName')),
               if (p.str('bankName').isNotEmpty) _copyRow(c, tr(context, 'البنك', 'Bank'), p.str('bankName')),
@@ -121,8 +223,6 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
     );
     final refText = ref.text.trim();
     final noteText = note.text.trim();
-    ref.dispose();
-    note.dispose();
     if (ok != true || !mounted) return;
     final id = p.integer('id');
     await _run(
@@ -135,38 +235,17 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
 
   Future<void> _reject(Map<String, dynamic> p) async {
     final withdrawal = p.str('source') == 'withdrawal';
-    final reason = TextEditingController();
-    final ok = await showOpsSheet<bool>(
+    final text = await showReasonSheet(
       context,
-      (c) => StatefulBuilder(
-        builder: (c, setSheet) => OpsSheetBody(
-          title: tr(context, 'رفض', 'Reject'),
-          subtitle: withdrawal
-              ? tr(context, 'المبلغ هيرجع لمحفظة صاحب الطلب، والسبب هيوصله', 'The amount returns to the wallet; the reason is sent')
-              : tr(context, 'القرار هيرجع للمدير التنفيذي ياخد إجراء تاني', 'The decision goes back to the executive'),
-          icon: Icons.block,
-          iconTone: OpsTone.danger,
-          children: [
-            OpsField(
-              controller: reason,
-              label: tr(context, 'السبب', 'Reason'),
-              maxLines: 3,
-              onChanged: (_) => setSheet(() {}),
-            ),
-          ],
-          actions: [
-            OpsButton(
-              label: tr(context, 'رفض', 'Reject'),
-              kind: OpsButtonKind.dangerSolid,
-              onPressed: reason.text.trim().isEmpty ? null : () => Navigator.pop(c, true),
-            ),
-          ],
-        ),
-      ),
+      title: tr(context, 'رفض', 'Reject'),
+      subtitle: p.str('beneficiary'),
+      note: withdrawal
+          ? tr(context, 'المبلغ هيرجع لمحفظة صاحب الطلب على طول، والسبب هيوصله.', 'The amount returns to the wallet; the reason is sent.')
+          : tr(context, 'القرار هيرجع للمدير التنفيذي يعدّله أو ياخد إجراء تاني.', 'The decision goes back to the executive.'),
+      presets: withdrawal ? withdrawalRejectReasons : const ['المبلغ مش مطابق للشكوى', 'مفيش ما يثبت', 'مكرر'],
+      confirmLabel: withdrawal ? tr(context, 'ارفض ورجّع المبلغ', 'Reject & refund') : tr(context, 'رجّعه للمدير', 'Return'),
     );
-    final text = reason.text.trim();
-    reason.dispose();
-    if (ok != true || !mounted) return;
+    if (text == null || !mounted) return;
     final id = p.integer('id');
     await _run(
       p,
@@ -193,22 +272,27 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final d = _data;
-    final items = d?.objs('items') ?? const <Map<String, dynamic>>[];
-    return OpsPage(
-      title: tr(context, 'طابور الصرف', 'Payouts'),
-      subtitle: tr(context, 'سحوبات المحافظ وقرارات المدير التنفيذي', 'Wallet withdrawals and executive decisions'),
-      body: RefreshIndicator(
+    final all = d?.objs('items') ?? const <Map<String, dynamic>>[];
+    final items = all.where(_matchesMethod).toList();
+    final batchable = items.where((p) => p.str('source') == 'withdrawal' && !p.flag('onHold') && !p.flag('awaitingAdmin')).toList();
+    final chosen = batchable.where((p) => _selected.contains(p.integer('id'))).toList();
+    final list = RefreshIndicator(
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 32),
+          padding: EdgeInsets.fromLTRB(14, 12, 14, widget.embedded ? kOpsBottomGap : 32),
           children: [
             OpsSegmented(
               labels: [tr(context, 'مستني', 'Pending'), tr(context, 'اتنفذ', 'Done'), tr(context, 'اترفض', 'Rejected')],
               index: _status,
               onChanged: (i) {
-                setState(() => _status = i);
+                setState(() {
+                  _status = i;
+                  _batch = false;
+                  _selected.clear();
+                });
                 _load();
               },
             ),
@@ -224,6 +308,61 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
                   },
                 ),
             ]),
+            if (_type != 2)
+              OpsChips(chips: [
+                for (var i = 0; i < _methods.length; i++)
+                  OpsChipData(
+                    [tr(context, 'كل الطرق', 'All methods'), tr(context, 'كاش', 'Cash'), tr(context, 'إنستا باي', 'InstaPay'), tr(context, 'بنكي', 'Bank')][i],
+                    selected: _methodFilter == i,
+                    onTap: () => setState(() {
+                      _methodFilter = i;
+                      _selected.clear();
+                    }),
+                  ),
+              ]),
+            if (_status == 0 && _type != 2 && batchable.length > 1)
+              OpsCard(
+                padding: const EdgeInsets.all(12),
+                borderColor: _batch ? AppColors.info : null,
+                onTap: () => setState(() {
+                  _batch = !_batch;
+                  _selected.clear();
+                }),
+                child: Row(children: [
+                  Icon(_batch ? Icons.close : Icons.playlist_add_check, color: AppColors.info),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      Text(_batch ? tr(context, 'قفل الصرف المجمّع', 'Close batch payout') : tr(context, 'صرف مجمّع', 'Batch payout'),
+                          style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
+                      Text(
+                        _methodFilter == 0
+                            ? tr(context, 'اختار طريقة الأول (كاش، إنستا باي، بنكي)، وبعدين حدد الطلبات وانسخ الشيت للبنك.', 'Pick a method first, then select requests.')
+                            : tr(context, 'حدد كذا سحب، انسخ الشيت للبنك، وبعدين سجّل أرقام التحويلات مرة واحدة.', 'Select, copy the sheet, then enter all references.'),
+                        style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                      ),
+                    ]),
+                  ),
+                ]),
+              ),
+            if (_batch) ...[
+              OpsNote(tr(context, 'اتحدد ${chosen.length} طلب بإجمالي ${platformMoney(chosen.fold<double>(0, (s, p) => s + p.dbl('amount')))} ج.م',
+                  '${chosen.length} selected')),
+              OpsButtonRow(children: [
+                OpsButton(
+                  label: tr(context, 'انسخ شيت التحويل', 'Copy sheet'),
+                  kind: OpsButtonKind.outline,
+                  icon: Icons.copy,
+                  onPressed: chosen.isEmpty ? null : () => _copySheet(chosen),
+                ),
+                OpsButton(
+                  label: tr(context, 'سجّل الأرقام', 'Enter references'),
+                  icon: Icons.fact_check_outlined,
+                  onPressed: chosen.isEmpty || _methodFilter == 0 ? null : () => _batchRefs(chosen),
+                ),
+              ]),
+              const SizedBox(height: 12),
+            ],
             if (_loading && d == null)
               const Padding(padding: EdgeInsets.all(40), child: Center(child: CircularProgressIndicator()))
             else if (d == null)
@@ -239,7 +378,12 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
             ],
           ],
         ),
-      ),
+      );
+    return opsPageOrBody(
+      embedded: widget.embedded,
+      title: tr(context, 'طابور الصرف', 'Payouts'),
+      subtitle: tr(context, 'سحوبات المحافظ وقرارات المدير التنفيذي', 'Wallet withdrawals and executive decisions'),
+      body: list,
     );
   }
 
@@ -255,16 +399,36 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
       'staff' => tr(context, 'مشرف', 'Staff'),
       _ => tr(context, 'عميل', 'Customer'),
     };
+    final onHold = p.flag('onHold');
+    final awaiting = p.flag('awaitingAdmin');
+    final selectable = _batch && withdrawal && !onHold && !awaiting;
+    final selected = _selected.contains(p.integer('id'));
     return OpsCard(
-      borderColor: flags.isNotEmpty && _status == 0 ? AppColors.warningBorder : null,
+      borderColor: selected
+          ? AppColors.info
+          : onHold
+              ? AppColors.dangerBorder
+              : flags.isNotEmpty && _status == 0
+                  ? AppColors.warningBorder
+                  : null,
+      onTap: selectable
+          ? () => setState(() => selected ? _selected.remove(p.integer('id')) : _selected.add(p.integer('id')))
+          : null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
+          if (selectable) ...[
+            Icon(selected ? Icons.check_box : Icons.check_box_outline_blank, color: selected ? AppColors.info : AppColors.textMuted),
+            const SizedBox(width: 8),
+          ],
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Wrap(spacing: 6, runSpacing: 4, children: [
-                OpsBadge(withdrawal ? tr(context, 'سحب', 'Withdrawal') : p.str('title'),
+                OpsBadge(withdrawal ? tr(context, 'سحب', 'Withdrawal') : _decisionTitle(p),
                     tone: withdrawal ? OpsTone.info : OpsTone.warning),
                 OpsBadge(kindOf),
+                if (onHold && _status == 0) OpsBadge(tr(context, 'السحب متعلّق', 'On hold'), tone: OpsTone.danger, icon: Icons.pause_circle_outline),
+                if (awaiting) OpsBadge(tr(context, 'مستني موافقة الأدمن', 'Awaiting admin'), tone: OpsTone.info, icon: Icons.verified_user_outlined),
+                if (!awaiting && _overLimit(p) && _status == 0) OpsBadge(tr(context, 'فوق الحد', 'Above limit'), tone: OpsTone.warning),
               ]),
               const SizedBox(height: 6),
               Text(p.str('beneficiary'), style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
@@ -283,7 +447,7 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
         ]),
         const SizedBox(height: 8),
         if (withdrawal) ...[
-          OpsInfo(tr(context, 'الطريقة', 'Method'), _method(p.str('method'))),
+          OpsInfo(tr(context, 'الطريقة', 'Method'), _methodName(p.str('method'))),
           OpsInfo(tr(context, 'جهة الاستلام', 'Destination'),
               [p.str('destination'), p.str('holderName'), p.str('bankName')].where((x) => x.isNotEmpty).join(' · ')),
           if (_status == 0)
@@ -319,26 +483,141 @@ class _PayoutsScreenState extends State<PayoutsScreen> {
             for (final f in flags) OpsBadge(f, tone: OpsTone.warning, icon: Icons.warning_amber_rounded),
           ]),
         ],
-        if (_status == 0) ...[
+        if (_status == 0 && !_batch) ...[
           const SizedBox(height: 10),
-          OpsButtonRow(children: [
-            OpsButton(label: tr(context, 'رفض', 'Reject'), kind: OpsButtonKind.danger, onPressed: busy ? null : () => _reject(p)),
-            OpsButton(
-              label: withdrawal ? tr(context, 'اتحوّل', 'Transferred') : tr(context, 'نفّذ', 'Execute'),
-              busy: busy,
-              onPressed: busy ? null : () => _execute(p),
-            ),
-          ]),
+          if (awaiting)
+            OpsNote(tr(context, 'اتبعت للأدمن يوقّع لأن المبلغ فوق الحد. بيتقفل لما يوافق، أو ترفضه انت.', 'Sent to the admin for a second signature.'),
+                margin: const EdgeInsets.only(bottom: 8)),
+          if (onHold)
+            OpsNote(tr(context, 'السحب من الحساب ده متعلّق. فك التعليق من كشف الحساب الأول، أو ارفض الطلب.', 'Lift the hold from the statement first, or reject.'),
+                tone: OpsTone.danger, margin: const EdgeInsets.only(bottom: 8)),
+          OpsButtonRow(
+            flex: withdrawal ? const [1, 1, 2] : null,
+            children: [
+              OpsButton(label: tr(context, 'رفض', 'Reject'), kind: OpsButtonKind.danger, onPressed: busy ? null : () => _reject(p)),
+              if (withdrawal)
+                OpsButton(
+                  label: tr(context, 'علّق', 'Hold'),
+                  kind: OpsButtonKind.outline,
+                  onPressed: busy || onHold ? null : () => _hold(p),
+                ),
+              OpsButton(
+                label: withdrawal ? tr(context, 'اتحوّل', 'Transferred') : tr(context, 'نفّذ', 'Execute'),
+                busy: busy,
+                onPressed: busy || onHold || awaiting ? null : () => _execute(p),
+              ),
+            ],
+          ),
         ],
       ]),
     );
   }
 
-  String _method(String key) => switch (key) {
+  String _methodName(String key) => switch (key) {
         'cash' || 'vodafone_cash' => tr(context, 'محفظة كاش', 'Cash wallet'),
         'instapay' => tr(context, 'إنستا باي', 'InstaPay'),
         'visa' => tr(context, 'كارت فيزا', 'Visa card'),
         'bank' => tr(context, 'تحويل بنكي', 'Bank transfer'),
         _ => key,
       };
+}
+
+
+/// الصرف المجمّع، الخطوة الأخيرة: رقم التحويل لكل طلب، وبعدين بيتنفذوا واحد واحد.
+/// اللي رقمه فاضي بيفضل مستني ومحدش بيتقفل غلط.
+class BatchPayoutRefsScreen extends StatefulWidget {
+  const BatchPayoutRefsScreen({super.key, required this.rows});
+  final List<Map<String, dynamic>> rows;
+
+  @override
+  State<BatchPayoutRefsScreen> createState() => _BatchPayoutRefsScreenState();
+}
+
+class _BatchPayoutRefsScreenState extends State<BatchPayoutRefsScreen> {
+  late final Map<int, TextEditingController> _refs = {
+    for (final p in widget.rows) p.integer('id'): TextEditingController(),
+  };
+  final _result = <int, String>{};
+  final _done = <int>{};
+  bool _busy = false;
+
+  @override
+  void dispose() {
+    for (final c in _refs.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    setState(() => _busy = true);
+    final api = sl<OpsApi>();
+    for (final p in widget.rows) {
+      final id = p.integer('id');
+      final ref = _refs[id]!.text.trim();
+      if (ref.isEmpty || _done.contains(id)) continue;
+      final r = await OpsApi.guard(() => api.post('api/Wallet/Admin/Withdrawals/$id/Approve', {'transferRef': ref}));
+      if (!mounted) return;
+      setState(() => r.fold((f) => _result[id] = f.message, (s) {
+            _done.add(id);
+            _result[id] = s.message;
+          }));
+    }
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final left = widget.rows.length - _done.length;
+    ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
+      backgroundColor: left == 0 ? AppColors.success : AppColors.warning,
+      content: Text(left == 0
+          ? tr(context, 'اتقفلوا كلهم', 'All done')
+          : tr(context, 'اتقفل ${_done.length}، وفاضل $left (رقم ناقص أو رد من السيرفر)', '${_done.length} done, $left left')),
+    ));
+    if (left == 0) Navigator.of(context).pop(true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final total = widget.rows.fold<double>(0, (s, p) => s + p.dbl('amount'));
+    return PopScope(
+      canPop: !_busy,
+      onPopInvokedWithResult: (didPop, _) {},
+      child: OpsPage(
+        title: tr(context, 'أرقام التحويلات', 'Transfer references'),
+        subtitle: tr(context, '${widget.rows.length} طلب · ${platformMoney(total)} ج.م', '${widget.rows.length} · ${platformMoney(total)} EGP'),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 32),
+          children: [
+            OpsNote(tr(context, 'اكتب رقم العملية جنب كل طلب حوّلته. اللي رقمه فاضي مش هيتقفل.', 'Enter each reference; empty ones stay pending.')),
+            for (final p in widget.rows)
+              OpsCard(
+                borderColor: _done.contains(p.integer('id'))
+                    ? AppColors.successBorder
+                    : _result.containsKey(p.integer('id'))
+                        ? AppColors.dangerBorder
+                        : null,
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Row(children: [
+                    Expanded(child: Text(p.str('beneficiary'), style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink))),
+                    Text('${platformMoney(p.dbl('amount'))} ${tr(context, 'ج.م', 'EGP')}', style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.ink)),
+                  ]),
+                  CopyRow(tr(context, 'جهة الاستلام', 'Destination'), p.str('destination')),
+                  OpsField(
+                    controller: _refs[p.integer('id')],
+                    label: tr(context, 'رقم التحويل', 'Reference'),
+                    readOnly: _done.contains(p.integer('id')),
+                  ),
+                  if (_result[p.integer('id')] case final msg?)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 6),
+                      child: Text(msg,
+                          style: TextStyle(fontSize: 12, color: _done.contains(p.integer('id')) ? AppColors.successDark : AppColors.dangerDark)),
+                    ),
+                ]),
+              ),
+            OpsButton(label: tr(context, 'تأكيد: اتحوّلوا', 'Confirm transfers'), busy: _busy, onPressed: _busy ? null : _submit),
+          ],
+        ),
+      ),
+    );
+  }
 }

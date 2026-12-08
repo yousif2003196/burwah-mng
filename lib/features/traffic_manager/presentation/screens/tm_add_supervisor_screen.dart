@@ -3,13 +3,17 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/core/utils/account_validators.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/traffic_manager/data/traffic_manager_api.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_sup_common.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart' show TmCities;
 
 /// Add a supervisor (TM_AddSup.png): type, name, phone, email, password (set
-/// by the traffic manager), every city of the governorate in a 4-column grid
-/// with «select all», and the type's permissions as switches.
+/// by the traffic manager), the supervisor's governorate (the traffic manager
+/// is not tied to one: his supervisors can be in any governorate), every city
+/// of that governorate in a 4-column grid with «select all», and the type's
+/// permissions as switches.
 /// With [supervisor] (a row from the supervisors list) the same screen edits
 /// an existing supervisor's cities and permissions, or distributes one that
 /// is not distributed yet. Pops `true` on success.
@@ -30,6 +34,10 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
   late Set<String> _perms = _editing ? widget.supervisor!.strs('permissions').toSet() : tmPermissionsOf(_type).toSet();
   final _cities = <int>{};
   Json? _gov;
+  /// The supervisor's governorate (his own; null until picked when adding).
+  late int? _govId = widget.supervisor == null || widget.supervisor!.integer('governorateId') == 0
+      ? null
+      : widget.supervisor!.integer('governorateId');
   String? _govError;
   bool _busy = false;
 
@@ -52,17 +60,31 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
 
   Future<void> _loadCities() async {
     setState(() => _govError = null);
-    final result = await tmApi.cities();
+    final result = await tmApi.cities(governorateId: _govId);
     if (!mounted) return;
     setState(() => result.fold((f) => _govError = f.message, (g) {
           _gov = g;
+          // Adding: no default governorate, the manager picks it.
+          if (_govId == null && widget.supervisor == null) {
+            _gov = {...g, 'cities': const <Json>[]};
+            return;
+          }
+          _govId ??= g.integer('governorateId') == 0 ? null : g.integer('governorateId');
+          _cities.clear();
           final s = widget.supervisor;
-          if (s != null) {
-            _cities
-              ..clear()
-              ..addAll(s.flag('allCities') ? g.objs('cities').map((c) => c.integer('id')) : s.objs('cities').map((c) => c.integer('id')));
+          if (s != null && s.integer('governorateId') == _govId) {
+            _cities.addAll(s.flag('allCities') ? g.objs('cities').map((c) => c.integer('id')) : s.objs('cities').map((c) => c.integer('id')));
           }
         }));
+  }
+
+  void _pickGovernorate(int? id) {
+    if (id == null || id == _govId) return;
+    setState(() {
+      _govId = id;
+      _cities.clear();
+    });
+    _loadCities();
   }
 
   ({String first, String last}) get _nameParts {
@@ -72,18 +94,31 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
   }
 
   bool get _valid {
-    if (_cities.isEmpty) return false;
+    if (_govId == null || _cities.isEmpty) return false;
     if (_editing) return true;
     final n = _nameParts;
-    return n.first.isNotEmpty && n.last.isNotEmpty && _email.text.contains('@') && _password.text.length >= 8;
+    return n.first.isNotEmpty &&
+        n.last.isNotEmpty &&
+        AccountValidators.isValidEmail(_email.text) &&
+        AccountValidators.isValidPhone(_phone.text) &&
+        _passwordOk(_password.text);
   }
+
+  /// Same policy as the server: 9+ characters, upper, lower and a symbol.
+  static bool _passwordOk(String v) =>
+      v.length >= 9 &&
+      v.contains(RegExp(r'[A-Z]')) &&
+      v.contains(RegExp(r'[a-z]')) &&
+      v.contains(RegExp(r'[^A-Za-z0-9]'));
+
+  String? _errorIf(bool show, String? error) => show ? error : null;
 
   Future<void> _submit() async {
     setState(() => _busy = true);
     final perms = tmPermissionsOf(_type).where(_perms.contains).toList();
     final cities = _cities.toList();
     final TmResult<OpsResult> Function() call = _editing
-        ? () => tmApi.updateScope(widget.supervisor!.integer('id'), cityIds: cities, permissions: perms)
+        ? () => tmApi.updateScope(widget.supervisor!.integer('id'), governorateId: _govId, cityIds: cities, permissions: perms)
         : () => tmApi.createSupervisor(
               firstName: _nameParts.first,
               lastName: _nameParts.last,
@@ -91,26 +126,32 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
               phone: _phone.text.trim(),
               password: _password.text,
               type: _type,
+              governorateId: _govId!,
               cityIds: cities,
               permissions: perms,
             );
     final ok = await tmRun(context, call);
     if (!mounted) return;
     setState(() => _busy = false);
-    if (ok) Navigator.of(context).pop(true);
+    if (ok) {
+      TmCities.reset();
+      Navigator.of(context).pop(true);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final ar = isArabic(context);
-    final govName = _gov == null ? '' : (ar ? _gov!.str('governorate') : _gov!.str('governorateEn', _gov!.str('governorate')));
-    final cities = _gov?.objs('cities') ?? const <Json>[];
+    final governorates = _gov?.objs('governorates') ?? const <Json>[];
+    final picked = governorates.where((g) => g.integer('id') == _govId).firstOrNull;
+    final govName = picked == null ? '' : (ar ? picked.str('ar') : picked.str('en', picked.str('ar')));
+    final cities = _govId == null ? const <Json>[] : _gov?.objs('cities') ?? const <Json>[];
     final s = widget.supervisor;
     return OpsPage(
       title: _editing
           ? (s!.str('status') == 'undistributed' ? tr(context, 'توزيع ${s.str('name')}', 'Distribute ${s.str('name')}') : tr(context, 'المدن والصلاحيات', 'Cities & permissions'))
           : tr(context, 'إضافة مشرف', 'Add supervisor'),
-      subtitle: _editing ? s!.str('name') : tr(context, 'هيتبعك في محافظة $govName', 'Will report to you in $govName'),
+      subtitle: _editing ? s!.str('name') : tr(context, 'هيتبعك إنت، في أي محافظة تختارها', 'Will report to you, in any governorate you pick'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 30),
         children: [
@@ -147,8 +188,12 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
                   label: tr(context, 'رقم التليفون', 'Phone'),
                   hint: '01X XXXX XXXX',
                   controller: _phone,
+                  required: true,
                   keyboardType: TextInputType.phone,
                   textDirection: TextDirection.ltr,
+                  inputFormatters: AccountValidators.phoneFormatters,
+                  errorText: _errorIf(_phone.text.isNotEmpty, AccountValidators.phoneError(_phone.text, arabic: ar)),
+                  onChanged: (_) => setState(() {}),
                 ),
                 OpsField(
                   label: tr(context, 'الإيميل', 'Email'),
@@ -157,14 +202,18 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
                   required: true,
                   keyboardType: TextInputType.emailAddress,
                   textDirection: TextDirection.ltr,
+                  inputFormatters: AccountValidators.emailFormatters,
+                  errorText: _errorIf(_email.text.isNotEmpty, AccountValidators.emailError(_email.text, arabic: ar)),
                   onChanged: (_) => setState(() {}),
                 ),
                 OpsField(
                   label: tr(context, 'كلمة المرور', 'Password'),
-                  hint: tr(context, 'بتحددها إنت · 8 حروف على الأقل', 'You set it · at least 8 characters'),
+                  hint: tr(context, 'بتحددها إنت · 9 حروف فيها كابيتال وسمول ورمز', 'You set it · 9+ chars, upper, lower and a symbol'),
                   controller: _password,
                   required: true,
                   textDirection: TextDirection.ltr,
+                  errorText: _errorIf(_password.text.isNotEmpty && !_passwordOk(_password.text),
+                      tr(context, '9 حروف على الأقل فيها حرف كبير وحرف صغير ورمز (مثل @)', 'At least 9 characters with upper, lower and a symbol')),
                   onChanged: (_) => setState(() {}),
                 ),
               ]),
@@ -195,11 +244,39 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
               else if (_gov == null)
                 const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator()))
               else ...[
-                Text(
-                  tr(context, 'كل مدن محافظة $govName · ${cities.length} مدينة · اخترت ${_cities.length}',
-                      'All cities of $govName · ${cities.length} cities · ${_cities.length} selected'),
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                OpsLabel(tr(context, 'المحافظة', 'Governorate'), required: true),
+                DropdownButtonFormField<int>(
+                  initialValue: _govId,
+                  isExpanded: true,
+                  hint: Text(tr(context, 'اختار محافظة المشرف', "Pick the supervisor's governorate")),
+                  decoration: InputDecoration(
+                    filled: true,
+                    fillColor: AppColors.surface,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                  ),
+                  items: [
+                    for (final g in governorates)
+                      DropdownMenuItem(
+                        value: g.integer('id'),
+                        child: Text(
+                          (ar ? g.str('ar') : g.str('en', g.str('ar'))) +
+                              (g.integer('supervisors') > 0
+                                  ? tr(context, ' · ${g.integer('supervisors')} من مشرفينك', ' · ${g.integer('supervisors')} of yours')
+                                  : ''),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: _pickGovernorate,
                 ),
+                const SizedBox(height: 10),
+                if (_govId != null)
+                  Text(
+                    tr(context, 'كل مدن محافظة $govName · ${cities.length} مدينة · اخترت ${_cities.length}',
+                        'All cities of $govName · ${cities.length} cities · ${_cities.length} selected'),
+                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  ),
                 const SizedBox(height: 10),
                 GridView.count(
                   crossAxisCount: 4,

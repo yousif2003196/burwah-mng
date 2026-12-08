@@ -5,10 +5,6 @@ import 'package:barwah_app/core/localization/app_locale_controller.dart';
 import 'package:barwah_app/core/theme/app_theme_switcher.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/theme/floating_bar.dart';
-import 'package:barwah_app/features/finance/presentation/screens/bank_reconciliation_screen.dart';
-import 'package:barwah_app/features/finance/presentation/screens/commissions_screen.dart';
-import 'package:barwah_app/features/finance/presentation/screens/financial_activity_log_screen.dart';
-import 'package:barwah_app/features/finance/presentation/screens/settlements_screen.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/money_bag_icon.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
@@ -131,58 +127,6 @@ class FinancePageAppBar extends StatelessWidget implements PreferredSizeWidget {
   }
 }
 
-class FinanceNavigation {
-  const FinanceNavigation._();
-
-  static void openTab(
-    BuildContext context,
-    int index, {
-    required int currentIndex,
-  }) {
-    if (index == currentIndex) return;
-
-    if (index == 4) {
-      Navigator.popUntil(context, (route) => route.isFirst);
-      return;
-    }
-
-    final screen = switch (index) {
-      0 => const FinancialActivityLogScreen(),
-      1 => const CommissionsScreen(),
-      2 => const SettlementsScreen(),
-      3 => const BankReconciliationScreen(),
-      _ => null,
-    };
-    if (screen == null) return;
-
-    final beginX = index < currentIndex ? 1.0 : -1.0;
-    final route = PageRouteBuilder<void>(
-      transitionDuration: const Duration(milliseconds: 280),
-      reverseTransitionDuration: const Duration(milliseconds: 240),
-      pageBuilder: (_, __, ___) => screen,
-      transitionsBuilder: (_, animation, __, child) {
-        final curvedAnimation = CurvedAnimation(
-          parent: animation,
-          curve: Curves.easeOutCubic,
-          reverseCurve: Curves.easeInCubic,
-        );
-        return SlideTransition(
-          position: Tween<Offset>(
-            begin: Offset(beginX, 0),
-            end: Offset.zero,
-          ).animate(curvedAnimation),
-          child: child,
-        );
-      },
-    );
-
-    Navigator.of(context).pushAndRemoveUntil(
-      route,
-      (route) => route.isFirst,
-    );
-  }
-}
-
 class FinanceNavigationItem {
   final IconData icon;
   final String label;
@@ -233,20 +177,20 @@ class FinanceBottomNavigationBar extends StatelessWidget {
     final navItems = items ??
         [
           FinanceNavigationItem(
-            icon: Icons.history_edu,
-            label: _ar(context) ? 'السجل' : 'Activity',
+            icon: Icons.insert_chart_outlined,
+            label: _ar(context) ? 'التقارير' : 'Reports',
           ),
           FinanceNavigationItem(
-            icon: Icons.percent,
-            label: l10n.navCommissions,
+            icon: Icons.people_alt_outlined,
+            label: _ar(context) ? 'الحسابات' : 'Accounts',
           ),
           FinanceNavigationItem(
-            icon: Icons.sync_alt,
-            label: _ar(context) ? 'التحويلات' : 'Transfers',
+            icon: Icons.south_west,
+            label: _ar(context) ? 'الوارد' : 'Incoming',
           ),
           FinanceNavigationItem(
-            icon: Icons.fact_check_outlined,
-            label: l10n.navReconciliation,
+            icon: Icons.north_east,
+            label: _ar(context) ? 'الصرف' : 'Payouts',
           ),
           FinanceNavigationItem(
             icon: Icons.account_balance,
@@ -257,17 +201,7 @@ class FinanceBottomNavigationBar extends StatelessWidget {
     final isRtl = Directionality.of(context) == TextDirection.rtl;
     final selected = currentIndex.clamp(0, navItems.length - 1);
 
-    void select(int index) {
-      if (onTap != null) {
-        onTap!(index);
-      } else {
-        FinanceNavigation.openTab(
-          context,
-          index,
-          currentIndex: currentIndex,
-        );
-      }
-    }
+    void select(int index) => onTap?.call(index);
 
     return SizedBox(
       height: heightOf(context),
@@ -574,64 +508,6 @@ class TabPageTransition extends StatelessWidget {
           child: TabPageActive(active: distance < 0.5, child: child!),
         );
       },
-    );
-  }
-}
-
-class FinanceSwipeNavigation extends StatefulWidget {
-  final int currentIndex;
-  final Widget child;
-  final bool enabled;
-
-  const FinanceSwipeNavigation({
-    super.key,
-    required this.currentIndex,
-    required this.child,
-    this.enabled = true,
-  });
-
-  @override
-  State<FinanceSwipeNavigation> createState() => _FinanceSwipeNavigationState();
-}
-
-class _FinanceSwipeNavigationState extends State<FinanceSwipeNavigation> {
-  double _dragDistance = 0;
-
-  @override
-  Widget build(BuildContext context) {
-    if (!widget.enabled) return widget.child;
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onHorizontalDragStart: (_) => _dragDistance = 0,
-      onHorizontalDragUpdate: (details) => _dragDistance += details.delta.dx,
-      onHorizontalDragEnd: (details) {
-        final velocity = details.primaryVelocity ?? 0;
-        final dragDistance = _dragDistance;
-        _dragDistance = 0;
-
-        const velocityThreshold = 350.0;
-        const distanceThreshold = 72.0;
-        if (velocity.abs() < velocityThreshold &&
-            dragDistance.abs() < distanceThreshold) {
-          return;
-        }
-
-        final swipedLeft = velocity.abs() >= velocityThreshold
-            ? velocity < 0
-            : dragDistance < 0;
-        final targetIndex =
-            swipedLeft ? widget.currentIndex - 1 : widget.currentIndex + 1;
-        if (targetIndex >= 0 && targetIndex <= 4) {
-          FinanceNavigation.openTab(
-            context,
-            targetIndex,
-            currentIndex: widget.currentIndex,
-          );
-        }
-      },
-      onHorizontalDragCancel: () => _dragDistance = 0,
-      child: widget.child,
     );
   }
 }

@@ -5,11 +5,16 @@ import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
+import 'package:barwah_app/features/finance/data/datasources/finance_controls_api.dart';
 import 'package:barwah_app/features/finance/presentation/screens/custody_deposits_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/finance_approvals_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/finance_day_close_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/admin_rates_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/finance_gate_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/merchant_commissions_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/service_disputes_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/platform_wallet_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/wallet_topups_screen.dart';
-import 'package:barwah_app/features/finance/presentation/screens/finance_accounts_screen.dart';
-import 'package:barwah_app/features/finance/presentation/screens/operating_expenses_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/payouts_screen.dart';
 
 /// الرئيسية بتاعة المشرف المالي، من السيرفر (`GET api/FinancialSupervisor/overview`):
@@ -34,6 +39,11 @@ class _FinanceOverviewScreenState extends State<FinanceOverviewScreen>
   String? _error;
   bool _loading = true;
 
+  /// أيام فاتت ما اتقفلتش، وطلباتي اللي مستنية الأدمن، وهل السحب متوقف.
+  List<String> _openDays = const [];
+  List<Map<String, dynamic>> _myApprovals = const [];
+  bool _paused = false;
+
   OpsApi get _api => sl<OpsApi>();
 
   @override
@@ -51,7 +61,14 @@ class _FinanceOverviewScreenState extends State<FinanceOverviewScreen>
       _error = null;
     });
     final r = await OpsApi.guard(() async => asJson(await _api.get(_path, query: {'period': _periods[_period]})));
+    final controls = FinanceControlsApi();
+    final day = await OpsApi.guard(() => controls.dayClose());
+    final mine = await OpsApi.guard(() => controls.approvals(mine: true));
+    final settings = await OpsApi.guard(() => controls.settings());
     if (!mounted) return;
+    day.fold((_) {}, (d) => _openDays = d.strs('openDays'));
+    mine.fold((_) {}, (l) => _myApprovals = l);
+    settings.fold((_) {}, (s) => _paused = s.flag('withdrawalsPaused'));
     r.fold(
       (f) => setState(() {
         _error = f.message;
@@ -102,6 +119,25 @@ class _FinanceOverviewScreenState extends State<FinanceOverviewScreen>
             },
           ),
           if (_error != null) OpsNote(_error!, tone: OpsTone.danger),
+          if (_paused)
+            OpsNote(tr(context, 'الأدمن وقّف تنفيذ السحوبات مؤقتًا. الطلبات بتتجمع لحد ما يرجّعها.', 'Admin paused withdrawals.'),
+                tone: OpsTone.danger),
+          if (_openDays.isNotEmpty)
+            OpsCard(
+              onTap: () => _open(const FinanceDayCloseScreen()),
+              borderColor: AppColors.dangerBorder,
+              child: Row(children: [
+                Icon(Icons.lock_clock_outlined, color: AppColors.dangerDark),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    tr(context, '${_openDays.length} يوم ما اتقفلش. طابق رصيد البنك واقفله.', '${_openDays.length} days not closed.'),
+                    style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.dangerDark),
+                  ),
+                ),
+                Icon(Icons.chevron_left, color: AppColors.textMuted),
+              ]),
+            ),
 
           // ───── مستني قرارك ─────
           OpsSectionTitle(
@@ -143,6 +179,41 @@ class _FinanceOverviewScreenState extends State<FinanceOverviewScreen>
             oldest: deposits.date('oldestAt'),
             onTap: () => _open(const CustodyDepositsScreen()),
           ),
+
+          if (_myApprovals.isNotEmpty)
+            _QueueCard(
+              icon: Icons.outbox_outlined,
+              title: tr(context, 'طلباتي مستنية موافقة الأدمن', 'My requests awaiting admin'),
+              hint: tr(context, 'تسويات، سحوبات فوق الحد، إلغاء مصروفات', 'Adjustments, large withdrawals, voids'),
+              count: _myApprovals.length,
+              amount: _myApprovals.fold<double>(0, (s, a) => s + a.dbl('amount').abs()),
+              oldest: _myApprovals.map((a) => a.date('requestedAt')).whereType<DateTime>().fold<DateTime?>(
+                  null, (m, d) => m == null || d.isBefore(m) ? d : m),
+              onTap: () => _open(const FinanceApprovalsScreen(mine: true)),
+            ),
+
+          // ───── موافقات الأدمن والنسب ─────
+          const SizedBox(height: 6),
+          OpsSectionTitle(tr(context, 'الأدمن والنسب والأسعار', 'Admin, rates & prices')),
+          FinanceGateTiles(fs: true, extra: [
+            OpsMenuTile(
+              icon: Icons.percent,
+              title: tr(context, 'النسب والأسعار', 'Rates & prices'),
+              hint: tr(context, 'عمولة التجار، سعر التوصيل، الدفع عند الاستلام، الخدمات، الكاش', 'Merchants, delivery, COD, services, cash'),
+              onTap: () => _open(const AdminRatesScreen()),
+            ),
+            OpsMenuTile(
+              icon: Icons.storefront_outlined,
+              title: tr(context, 'عمولة كل تاجر', 'Per-merchant commission'),
+              onTap: () => _open(const MerchantCommissionsScreen()),
+            ),
+            OpsMenuTile(
+              icon: Icons.gavel_outlined,
+              title: tr(context, 'اعتراضات الخدمات', 'Service disputes'),
+              hint: tr(context, 'فلوس خدمات محجوزة لحد قرارك', 'Held service money awaiting you'),
+              onTap: () => _open(const ServiceDisputesScreen()),
+            ),
+          ]),
 
           // ───── محفظة التطبيق ─────
           const SizedBox(height: 6),
@@ -232,35 +303,6 @@ class _FinanceOverviewScreenState extends State<FinanceOverviewScreen>
             ]),
           ),
 
-          // ───── أدوات ─────
-          OpsSectionTitle(tr(context, 'أدوات', 'Tools')),
-          OpsCard(
-            padding: EdgeInsets.zero,
-            child: Column(children: [
-              OpsMenuTile(
-                icon: Icons.person_search_outlined,
-                title: tr(context, 'حسابات وكشوف حساب', 'Accounts & statements'),
-                hint: tr(context, 'تجار، مناديب، عملاء', 'Merchants, couriers...'),
-                onTap: () => _open(const FinanceAccountsScreen()),
-              ),
-              OpsMenuTile(
-                icon: Icons.receipt_long_outlined,
-                title: tr(context, 'مصروفات التشغيل', 'Operating expenses'),
-                onTap: () => _open(const OperatingExpensesScreen()),
-              ),
-              OpsMenuTile(
-                icon: Icons.account_balance_outlined,
-                title: tr(context, 'محفظة التطبيق', 'Platform wallet'),
-                onTap: () => _open(const PlatformWalletScreen()),
-              ),
-              OpsMenuTile(
-                icon: Icons.history,
-                title: tr(context, 'سجل الصرف', 'Payout history'),
-                hint: tr(context, 'اللي اتنفذ واللي اترفض', 'Done and rejected'),
-                onTap: () => _open(const PayoutsScreen()),
-              ),
-            ]),
-          ),
         ],
       ),
     );

@@ -145,7 +145,8 @@ class _TmBroadcastScreenState extends State<TmBroadcastScreen> {
                     future: TmCities.load(),
                     builder: (context, snap) => OpsChips(chips: [
                       for (final c in snap.data ?? const <TmCity>[])
-                        OpsChipData(c.label(context), selected: _cityId == c.id, onTap: () => setState(() => _cityId = c.id)),
+                        OpsChipData('${c.label(context)} · ${c.governorateLabel(context)}',
+                            selected: _cityId == c.id, onTap: () => setState(() => _cityId = c.id)),
                     ]),
                   ),
                 if (_target == 'supervisors')

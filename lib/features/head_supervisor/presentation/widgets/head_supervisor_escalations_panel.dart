@@ -96,7 +96,6 @@ class _HeadSupervisorEscalationsPanelState
         ],
       ),
     );
-    controller.dispose();
     if (note == null || !mounted) return;
     setState(() => _busyId = item.id);
     String message;

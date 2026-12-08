@@ -185,7 +185,6 @@ class _HeadSupervisorNameChangeScreenState extends State<HeadSupervisorNameChang
     for (final c in parts) {
       c.dispose();
     }
-    english.dispose();
     if (ok != true || !mounted) return;
     await _decide(
       r,
@@ -217,7 +216,6 @@ class _HeadSupervisorNameChangeScreenState extends State<HeadSupervisorNameChang
       ),
     );
     final reason = controller.text.trim();
-    controller.dispose();
     if (ok != true || !mounted) return;
     if (reason.isEmpty) {
       _notice('اكتب سبب الرفض');

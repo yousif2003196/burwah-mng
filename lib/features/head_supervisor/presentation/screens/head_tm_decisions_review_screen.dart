@@ -86,7 +86,6 @@ class _HeadTmDecisionsReviewScreenState extends State<HeadTmDecisionsReviewScree
       ),
     );
     final text = note.text.trim();
-    note.dispose();
     if (ok != true || !mounted) return;
     setState(() => _busy.add(id));
     final done = await runAction(context, () async {

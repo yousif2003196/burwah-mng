@@ -82,7 +82,6 @@ class _CashLimitsScreenState extends State<CashLimitsScreen> {
         ],
       ),
     );
-    controller.dispose();
     if (result == null || !mounted) return;
     if (await perform(context, csRepo.setCourierLimit(c.courierId, result.clear ? null : result.value))) _cubit.load();
   }

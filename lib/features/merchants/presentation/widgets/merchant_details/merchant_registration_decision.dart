@@ -92,7 +92,6 @@ abstract final class MerchantRegistrationDialogs {
         ),
       );
     } finally {
-      controller.dispose();
     }
   }
 }

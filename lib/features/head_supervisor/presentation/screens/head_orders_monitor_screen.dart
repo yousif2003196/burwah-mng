@@ -79,8 +79,8 @@ class _HeadOrdersMonitorScreenState extends State<HeadOrdersMonitorScreen> {
       context,
       (sheet) => OpsSheetBody(
         title: tr(sheet, 'تنبيه على الطلب #$id', 'Alert on order #$id'),
-        subtitle: tr(sheet, 'لمشرفين المناديب ومدير الحركة في ${o.str('governorate')}',
-            'To the couriers supervisors and traffic manager of ${o.str('governorate')}'),
+        subtitle: tr(sheet, 'لمشرفين المناديب في ${o.str('governorate')} ومدير الحركة بتاعهم',
+            'To the couriers supervisors in ${o.str('governorate')} and their traffic manager'),
         icon: Icons.campaign_outlined,
         iconTone: OpsTone.warning,
         children: [
@@ -94,7 +94,6 @@ class _HeadOrdersMonitorScreenState extends State<HeadOrdersMonitorScreen> {
       ),
     );
     final text = note.text.trim();
-    note.dispose();
     if (ok != true || !mounted) return;
     setState(() => _busy.add(id));
     await runAction(context, () async {
@@ -182,6 +181,32 @@ class _HeadOrdersMonitorScreenState extends State<HeadOrdersMonitorScreen> {
     );
   }
 
+  /// «من ساعتين و10 دقايق · اتعمل 14:05» بدل «من 130 دقيقة».
+  /// وقت الطلب بيتحسب من الدقايق اللي السيرفر حسبها (بتوقيت الجهاز)، عشان
+  /// تاريخ الطلب الخام من السيرفر من غير منطقة زمنية وكان بيظهر بفرق ساعات.
+  String _since(int minutes) {
+    final m = minutes < 0 ? 0 : minutes;
+    final String ago;
+    if (m < 60) {
+      ago = tr(context, 'من $m دقيقة', '$m min ago');
+    } else if (m < 24 * 60) {
+      final h = m ~/ 60, r = m % 60;
+      ago = r == 0
+          ? tr(context, 'من $h ساعة', '${h}h ago')
+          : tr(context, 'من $h ساعة و$r دقيقة', '${h}h ${r}m ago');
+    } else {
+      final d = m ~/ (24 * 60), h = (m % (24 * 60)) ~/ 60;
+      ago = h == 0
+          ? tr(context, 'من $d يوم', '${d}d ago')
+          : tr(context, 'من $d يوم و$h ساعة', '${d}d ${h}h ago');
+    }
+    final at = DateTime.now().subtract(Duration(minutes: m));
+    final now = DateTime.now();
+    final sameDay = at.year == now.year && at.month == now.month && at.day == now.day;
+    final when = sameDay ? timeOf(at) : '${dateOf(at)} ${timeOf(at)}';
+    return '$ago · ${tr(context, 'اتعمل', 'placed')} $when';
+  }
+
   Widget _card(Map<String, dynamic> o) {
     final id = o.integer('id');
     final stuck = o.str('stuck').isNotEmpty;
@@ -205,8 +230,7 @@ class _HeadOrdersMonitorScreenState extends State<HeadOrdersMonitorScreen> {
           style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
         ),
         Text(
-          tr(context, 'من ${o.integer('minutes')} دقيقة${o.flag('cash') ? ' · كاش' : ''}',
-              '${o.integer('minutes')} min${o.flag('cash') ? ' · cash' : ''}'),
+          '${_since(o.integer('minutes'))}${o.flag('cash') ? tr(context, ' · كاش', ' · cash') : ''}',
           style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
         ),
         if (stuck) ...[

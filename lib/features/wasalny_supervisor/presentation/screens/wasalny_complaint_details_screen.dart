@@ -375,7 +375,6 @@ class WasalnyComplaintDetailsScreen extends StatelessWidget {
         ),
       ),
     );
-    controller.dispose();
     return result;
   }
 

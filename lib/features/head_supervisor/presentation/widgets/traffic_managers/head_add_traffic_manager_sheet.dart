@@ -1,13 +1,17 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/core/utils/account_validators.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_add_supervisor_sheet.dart' show supervisorPasswordError;
 import 'package:barwah_app/features/head_supervisor/data/datasources/head_supervisor_api_data_source.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_account.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 
-/// HS_AddTM: إضافة مدير حركة (بدل إضافة مشرف). مدير واحد لكل محافظة، والمحافظات
-/// اللي عندها مدير مقفولة. يرجع رسالة السيرفر لما الإضافة تنجح.
+/// HS_AddTM: إضافة مدير حركة (بدل إضافة مشرف). مدير الحركة مش مربوط بمحافظة:
+/// هو مدير للمشرفين اللي معاه، ومشرفينه ممكن يكونوا من أي محافظة.
+/// يرجع رسالة السيرفر لما الإضافة تنجح.
 Future<String?> showAddTrafficManagerSheet(BuildContext context) =>
     showModalBottomSheet<String>(
       context: context,
@@ -32,20 +36,11 @@ class _HeadAddTrafficManagerSheetState
   final _phone = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  late Future<List<Map<String, dynamic>>> _governorates;
-  int? _governorateId;
-  bool _showAll = false;
   bool _hidePassword = true;
   bool _saving = false;
   String? _error;
 
   HeadSupervisorApiDataSource get _api => sl<HeadSupervisorApiDataSource>();
-
-  @override
-  void initState() {
-    super.initState();
-    _governorates = _api.getTrafficGovernorates();
-  }
 
   @override
   void dispose() {
@@ -59,11 +54,9 @@ class _HeadAddTrafficManagerSheetState
   String _t(String ar, String en) =>
       headSupervisorText(context, arabic: ar, english: en);
 
+  bool get _arabic => _t('ar', 'en') == 'ar';
+
   Future<void> _submit() async {
-    if (_governorateId == null) {
-      setState(() => _error = _t('اختار المحافظة الأول', 'Pick a governorate first'));
-      return;
-    }
     if (!_form.currentState!.validate()) return;
     setState(() {
       _saving = true;
@@ -75,7 +68,6 @@ class _HeadAddTrafficManagerSheetState
         email: _email.text.trim().toLowerCase(),
         phoneNumber: _phone.text.trim(),
         password: _password.text,
-        governorateId: _governorateId!,
       );
       if (mounted) Navigator.of(context).pop(message.isEmpty ? _t('تم إضافة مدير الحركة', 'Traffic manager added') : message);
     } on HeadSupervisorApiRejection catch (e) {
@@ -126,63 +118,10 @@ class _HeadAddTrafficManagerSheetState
                 border: Border.all(color: AppColors.warning.withValues(alpha: .4)),
               ),
               child: Text(
-                _t('مدير الحركة هو اللي بيضيف مشرفين محافظته (تجار، منتجات، مستعمل، وصلني، خدمات، مناديب).',
-                    'The traffic manager adds the supervisors of their governorate.'),
+                _t('مدير الحركة مش مربوط بمحافظة: هو اللي بيضيف مشرفينه (تجار، منتجات، مستعمل، وصلني، خدمات، مناديب) في أي محافظة، وكل مشرف ليه محافظته ومدنه.',
+                    'A traffic manager is not tied to a governorate: they add their own supervisors in any governorate, each with their own governorate and cities.'),
                 style: TextStyle(fontSize: 12.5, height: 1.6, color: AppColors.warningDark, fontWeight: FontWeight.w600),
               ),
-            ),
-            const SizedBox(height: 12),
-            _card(
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Row(children: [
-                  Expanded(
-                    child: Text(_t('المحافظة', 'Governorate'),
-                        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.ink)),
-                  ),
-                  Text(_t('مدير واحد لكل محافظة', 'One manager per governorate'),
-                      style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
-                ]),
-                const SizedBox(height: 10),
-                FutureBuilder<List<Map<String, dynamic>>>(
-                  future: _governorates,
-                  builder: (context, snap) {
-                    if (snap.hasError) {
-                      return TextButton.icon(
-                        onPressed: () => setState(() => _governorates = _api.getTrafficGovernorates()),
-                        icon: const Icon(Icons.refresh),
-                        label: Text(_t('تعذر تحميل المحافظات، إعادة المحاولة', 'Could not load governorates, retry')),
-                      );
-                    }
-                    if (!snap.hasData) {
-                      return const Padding(
-                        padding: EdgeInsets.all(16),
-                        child: Center(child: CircularProgressIndicator()),
-                      );
-                    }
-                    final all = snap.data!;
-                    final shown = _showAll ? all : all.take(6).toList();
-                    return Column(children: [
-                      GridView.count(
-                        crossAxisCount: 3,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        mainAxisSpacing: 8,
-                        crossAxisSpacing: 8,
-                        childAspectRatio: 1.9,
-                        children: [for (final g in shown) _governorateTile(g)],
-                      ),
-                      if (all.length > 6)
-                        TextButton(
-                          onPressed: () => setState(() => _showAll = !_showAll),
-                          child: Text(
-                            _showAll ? _t('أقل ▴', 'Less ▴') : _t('كل المحافظات ▾', 'All governorates ▾'),
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                        ),
-                    ]);
-                  },
-                ),
-              ]),
             ),
             const SizedBox(height: 12),
             _card(
@@ -193,23 +132,19 @@ class _HeadAddTrafficManagerSheetState
                         : null),
                 _field(_phone, _t('رقم التليفون', 'Phone'), '01X XXXX XXXX',
                     keyboard: TextInputType.phone,
-                    validator: (v) => RegExp(r'^01[0125]\d{8}$').hasMatch((v ?? '').trim())
-                        ? null
-                        : _t('رقم موبايل مصري صحيح', 'A valid Egyptian mobile number')),
+                    formatters: AccountValidators.phoneFormatters,
+                    validator: (v) => AccountValidators.phoneError(v, arabic: _arabic)),
                 _field(_email, _t('الإيميل', 'Email'), 'name@berwah.app',
                     keyboard: TextInputType.emailAddress,
-                    validator: (v) => RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch((v ?? '').trim())
-                        ? null
-                        : _t('إيميل غير صحيح', 'Invalid email')),
+                    formatters: AccountValidators.emailFormatters,
+                    validator: (v) => AccountValidators.emailError(v, arabic: _arabic)),
                 _field(_password, _t('كلمة المرور', 'Password'), _t('بتحددها إنت', 'You set it'),
                     obscure: _hidePassword,
                     suffix: IconButton(
                       icon: Icon(_hidePassword ? Icons.visibility_outlined : Icons.visibility_off_outlined),
                       onPressed: () => setState(() => _hidePassword = !_hidePassword),
                     ),
-                    validator: (v) => (v ?? '').length < 8
-                        ? _t('8 حروف على الأقل', 'At least 8 characters')
-                        : null),
+                    validator: (v) => supervisorPasswordError(context, v ?? '')),
               ]),
             ),
             const SizedBox(height: 12),
@@ -219,12 +154,12 @@ class _HeadAddTrafficManagerSheetState
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.ink)),
                 const SizedBox(height: 6),
                 for (final line in [
-                  _t('يضيف مشرفين محافظته ويحدد منطقتهم وصلاحياتهم وكلمة مرورهم',
-                      'Adds the governorate supervisors and sets their area, permissions and password'),
+                  _t('يضيف مشرفينه في أي محافظة ويحدد منطقتهم وصلاحياتهم وكلمة مرورهم',
+                      'Adds their supervisors in any governorate and sets their area, permissions and password'),
                   _t('يعلّق ويوجّه ويطلب حذف مشرفينه، ويعدّل قراراتهم',
                       'Suspends, directs and requests deletion of supervisors, and overrides their decisions'),
                   _t('يستقبل تصعيداتهم وشكاوى التجار ضدهم', 'Receives their escalations and merchant complaints against them'),
-                  _t('يتابع مشرف المناديب بتاع محافظته', 'Follows the couriers supervisor of the governorate'),
+                  _t('يتابع مشرفين المناديب بتوعه ونزاعات مناطقهم', 'Follows their couriers supervisors and their areas\' disputes'),
                 ])
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
@@ -257,49 +192,6 @@ class _HeadAddTrafficManagerSheetState
     );
   }
 
-  Widget _governorateTile(Map<String, dynamic> g) {
-    final id = (g['id'] as num?)?.toInt();
-    final taken = g['managerId'] != null;
-    final selected = id != null && id == _governorateId;
-    final name = headSupervisorText(context, arabic: '${g['ar'] ?? ''}', english: '${g['en'] ?? g['ar'] ?? ''}');
-    return Tooltip(
-      message: taken ? '${g['managerName'] ?? ''}' : '',
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: taken || id == null ? null : () => setState(() {
-              _governorateId = id;
-              _error = null;
-            }),
-        child: Container(
-          alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 4),
-          decoration: BoxDecoration(
-            color: selected
-                ? AppColors.primaryDark
-                : taken
-                    ? AppColors.infoLight
-                    : AppColors.surface,
-            borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: selected ? AppColors.primaryDark : AppColors.cardBorder),
-          ),
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Text(name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w800,
-                  color: selected ? Colors.white : taken ? AppColors.textSecondary : AppColors.textPrimary,
-                )),
-            if (taken)
-              Text(_t('عندها مدير', 'Has a manager'),
-                  style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary, fontWeight: FontWeight.w600)),
-          ]),
-        ),
-      ),
-    );
-  }
-
   Widget _card(Widget child) => Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
@@ -318,6 +210,7 @@ class _HeadAddTrafficManagerSheetState
     bool obscure = false,
     Widget? suffix,
     String? Function(String?)? validator,
+    List<TextInputFormatter>? formatters,
   }) =>
       Padding(
         padding: const EdgeInsets.only(bottom: 10),
@@ -326,6 +219,7 @@ class _HeadAddTrafficManagerSheetState
           keyboardType: keyboard,
           obscureText: obscure,
           validator: validator,
+          inputFormatters: formatters,
           decoration: InputDecoration(
             labelText: label,
             hintText: hint,

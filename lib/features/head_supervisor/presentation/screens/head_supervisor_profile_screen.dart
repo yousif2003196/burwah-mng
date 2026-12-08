@@ -164,8 +164,6 @@ class _ProfileBodyState extends State<_ProfileBody> {
     );
     final fullName = name.text.trim();
     final phoneNumber = phone.text.trim();
-    name.dispose();
-    phone.dispose();
     if (saved != true || !mounted) return;
     await _run(
       (api) => api.updateMe(fullName: fullName, phoneNumber: phoneNumber),
@@ -228,9 +226,6 @@ class _ProfileBodyState extends State<_ProfileBody> {
     );
     final currentPassword = current.text;
     final newPassword = next.text;
-    current.dispose();
-    next.dispose();
-    confirm.dispose();
     if (ok != true || !mounted) return;
     await _run(
       (api) => api.changeMyPassword(currentPassword: currentPassword, newPassword: newPassword),

@@ -98,7 +98,6 @@ class _DeliveryDisputesScreenState extends State<DeliveryDisputesScreen> {
       ),
     );
     final text = ruling.text.trim();
-    ruling.dispose();
     if (ok != true || !mounted) return;
     setState(() => _busy.add(id));
     final done = await runAction(context, () async {

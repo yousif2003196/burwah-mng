@@ -166,7 +166,6 @@ class _HeadMerchantCaseSheetState extends State<_HeadMerchantCaseSheet> {
         ),
       ),
     );
-    controller.dispose();
     return result;
   }
 

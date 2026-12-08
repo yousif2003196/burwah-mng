@@ -6,11 +6,10 @@ import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
+import 'package:barwah_app/core/widgets/ops_ui.dart' show OpsPage;
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
-import 'package:barwah_app/features/head_supervisor/presentation/screens/head_cod_fee_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applications_screen.dart' show CourierApplicationsScreen;
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_market_branches_screen.dart';
-import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_merchant_commission_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_merchants_without_manager_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_name_change_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_radius_settings_screen.dart';
@@ -32,9 +31,6 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
   /// The current ranges from the server (shown under the ranges settings card).
   String? _ranges;
 
-  /// The current general commission on merchants.
-  String? _commission;
-
   @override
   void initState() {
     super.initState();
@@ -55,22 +51,12 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
       setState(() {
         _ranges = profileText(
           context,
-          'التجار ${_km(data['storeServiceRadiusKm'])} كم • الكباتن ${_km(data['courierMaxTripKm'])} كم • الدراجة ${_km(data['bicycleMaxTripKm'])} كم\nالتوصيل ${_km(data['baseDeliveryFee'])} ج لأول ${_km(data['deliveryFreeDistanceKm'])} كم + ${_km(data['deliveryPricePerExtraKm'])} ج للكيلو',
-          'Stores ${_km(data['storeServiceRadiusKm'])} km • Captains ${_km(data['courierMaxTripKm'])} km • Bicycle ${_km(data['bicycleMaxTripKm'])} km\nDelivery ${_km(data['baseDeliveryFee'])} EGP for ${_km(data['deliveryFreeDistanceKm'])} km + ${_km(data['deliveryPricePerExtraKm'])} EGP/km',
+          'التجار ${_km(data['storeServiceRadiusKm'])} كم • الكباتن ${_km(data['courierMaxTripKm'])} كم • الدراجة ${_km(data['bicycleMaxTripKm'])} كم',
+          'Stores ${_km(data['storeServiceRadiusKm'])} km • Captains ${_km(data['courierMaxTripKm'])} km • Bicycle ${_km(data['bicycleMaxTripKm'])} km',
         );
       });
     } on Object {
       // The card keeps its general description if the server isn't available.
-    }
-    try {
-      final response = await sl<ApiConsumer>(instanceName: 'berwah').get<Object>(ApiEndpoints.bossMerchantCommission);
-      final body = response.data;
-      final data = body is Map ? body['data'] : null;
-      final global = data is Map ? data['global'] : null;
-      if (global is! Map || !mounted) return;
-      setState(() => _commission = 'العامة: ${global['label'] ?? '—'}');
-    } on Object {
-      // Same as above: the card keeps its general description.
     }
   }
 
@@ -134,36 +120,11 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
               icon: Icons.radar_outlined,
               tint: AppColors.infoDark,
               background: AppColors.infoLight,
-              title: profileText(context, 'النطاقات وسعر التوصيل', 'Ranges & delivery price'),
+              title: profileText(context, 'النطاقات', 'Ranges'),
               subtitle: _ranges ??
-                  profileText(context, 'نطاقات التجار والكباتن، وسعر التوصيل والكيلو الزيادة',
-                      'Store and captain ranges, delivery price and extra km'),
+                  profileText(context, 'نطاقات التجار والكباتن (سعر التوصيل عند المشرف المالي)',
+                      'Store and captain ranges (delivery price is set by finance)'),
               onTap: () => _open(const HeadSupervisorRadiusSettingsScreen()),
-            ),
-          ),
-          const SizedBox(height: 10),
-          ScrollFx(
-            child: _MoreEntry(
-              icon: Icons.percent_rounded,
-              tint: AppColors.successDark,
-              background: AppColors.successLight,
-              title: profileText(context, 'عمولة المنصة على التجار', 'Merchant platform commission'),
-              subtitle: _commission ??
-                  profileText(context, 'نسبة أو مبلغ ثابت من كل طلب، عامة أو خاصة لكل تاجر',
-                      'Percent or fixed amount per order, global or per merchant'),
-              onTap: () => _open(const HeadSupervisorMerchantCommissionScreen()),
-            ),
-          ),
-          const SizedBox(height: 10),
-          ScrollFx(
-            child: _MoreEntry(
-              icon: Icons.payments_outlined,
-              tint: AppColors.warningDark,
-              background: AppColors.warningLight,
-              title: profileText(context, 'رسوم الدفع عند الاستلام', 'Cash on delivery fee'),
-              subtitle: profileText(context, 'نسبة من المنتجات (2%–15%) عامة أو لكل محافظة، ونصيب المندوب منها',
-                  'Percent of products (2%–15%), general or per governorate, and the courier share'),
-              onTap: () => _open(const HeadCodFeeScreen()),
             ),
           ),
           const SizedBox(height: 10),
@@ -172,10 +133,15 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
               icon: Icons.how_to_reg_outlined,
               tint: AppColors.infoDark,
               background: AppColors.infoLight,
-              title: profileText(context, 'طلبات مناديب من غير مشرف ولا مدير حركة', 'Courier requests with no supervisor or manager'),
-              subtitle: profileText(context, 'مناديب جداد ملهمش محافظة أو محافظتهم مفيهاش مشرف مناديب ولا مدير حركة: إنت اللي بتقرر',
-                  'New couriers with no governorate, or whose governorate has no couriers supervisor or traffic manager'),
-              onTap: () => _open(const CourierApplicationsScreen()),
+              title: profileText(context, 'طلبات مناديب من غير مشرف', 'Courier requests without a supervisor'),
+              subtitle: profileText(context, 'مناديب جداد مكانهم مفيهوش مشرف مناديب (أو ملهمش مكان): إنت اللي بتقرر أو بتوزّع',
+                  'New couriers whose place has no couriers supervisor (or no place): you decide or distribute'),
+              // الشاشة معمولة كتاب جوه شاشة مشرف المناديب (من غير Scaffold)، فكانت
+              // بتفتح من غير صفحة ولا رجوع وتطلع خطأ. هنا لازم صفحة كاملة بعنوان ورجوع.
+              onTap: () => _open(OpsPage(
+                title: profileText(context, 'طلبات مناديب من غير مشرف ولا مدير حركة', 'Courier requests with no supervisor or manager'),
+                body: const CourierApplicationsScreen(asManager: true),
+              )),
             ),
           ),
           const SizedBox(height: 10),

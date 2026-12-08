@@ -6,10 +6,11 @@ import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 
-/// Executive manager: a section supervisor's real scope — the cities of his
-/// governorate he covers (none picked = all of them) and his permissions —
+/// Executive manager: a section supervisor's real scope — his governorate, the
+/// cities of it he covers (none picked = all of them) and his permissions —
 /// the same thing his traffic manager sets (`api/BossOfSupervisor/supervisors/{id}/scope`).
-/// The governorate itself changes by moving him to another traffic manager.
+/// The governorate belongs to the supervisor (traffic managers are not tied to
+/// one), so it is picked here, not by moving him to another traffic manager.
 /// Pops `true` when saved.
 class HeadSupervisorScopeScreen extends StatefulWidget {
   const HeadSupervisorScopeScreen({super.key, required this.supervisorId});
@@ -24,6 +25,8 @@ class _HeadSupervisorScopeScreenState extends State<HeadSupervisorScopeScreen> {
   String get _path => 'api/BossOfSupervisor/supervisors/${widget.supervisorId}/scope';
 
   Map<String, dynamic> _data = const {};
+  /// The governorate shown (his own until the executive picks another).
+  int? _govId;
   final _cities = <int>{};
   final _perms = <String>{};
   bool _loading = true;
@@ -41,7 +44,7 @@ class _HeadSupervisorScopeScreenState extends State<HeadSupervisorScopeScreen> {
       _loading = true;
       _error = null;
     });
-    final r = await OpsApi.guard(() async => asJson(await _api.get(_path)));
+    final r = await OpsApi.guard(() async => asJson(await _api.get(_path, query: {'governorateId': _govId})));
     if (!mounted) return;
     r.fold(
       (f) => setState(() {
@@ -51,6 +54,7 @@ class _HeadSupervisorScopeScreenState extends State<HeadSupervisorScopeScreen> {
       (d) => setState(() {
         _loading = false;
         _data = d;
+        _govId = d.intOrNull('governorateId');
         final all = d.objs('cities').map((c) => c.integer('id'));
         _cities
           ..clear()
@@ -66,6 +70,7 @@ class _HeadSupervisorScopeScreenState extends State<HeadSupervisorScopeScreen> {
     setState(() => _saving = true);
     final ok = await runAction(context, () async {
       final r = await OpsApi.guard(() => _api.put(_path, {
+            'governorateId': _govId,
             'cityIds': _cities.toList(),
             'permissions': _perms.toList(),
           }));
@@ -92,10 +97,38 @@ class _HeadSupervisorScopeScreenState extends State<HeadSupervisorScopeScreen> {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(14, 10, 14, kOpsBottomGap),
                   children: [
+                    OpsCard(
+                      padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
+                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        OpsSectionTitle(tr(context, 'المحافظة', 'Governorate')),
+                        DropdownButtonFormField<int>(
+                          initialValue: _govId,
+                          isExpanded: true,
+                          hint: Text(tr(context, 'اختار محافظة المشرف', "Pick the supervisor's governorate")),
+                          decoration: InputDecoration(
+                            filled: true,
+                            fillColor: AppColors.surface,
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                            border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          items: [
+                            for (final g in _data.objs('governorates'))
+                              DropdownMenuItem(value: g.integer('id'), child: Text(ar ? g.str('ar') : g.str('en', g.str('ar')))),
+                          ],
+                          onChanged: _saving
+                              ? null
+                              : (id) {
+                                  if (id == null || id == _govId) return;
+                                  _govId = id;
+                                  _load();
+                                },
+                        ),
+                      ]),
+                    ),
                     OpsNote(
                       _data.intOrNull('governorateId') == null
-                          ? tr(context, 'المشرف ده ملوش محافظة. انقله لمدير حركة الأول (من شاشة مديرين الحركة) وبعدين حدد مدنه.',
-                              'This supervisor has no governorate. Move him to a traffic manager first, then pick his cities.')
+                          ? tr(context, 'المشرف ده ملوش محافظة. اختار محافظته وبعدين حدد مدنه.',
+                              'This supervisor has no governorate. Pick it, then pick his cities.')
                           : tr(
                               context,
                               'محافظة ${_data.str('governorate')}${manager.isEmpty ? ' · من غير مدير حركة' : ' · مدير الحركة: $manager'}. '

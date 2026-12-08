@@ -60,6 +60,11 @@ class _HeadSupervisorSupervisorDetailsScreenState
 
   /// The supervisor's server id when signed in as executive manager,
   /// otherwise `null`.
+  /// مدير حركة: صلاحياته كاملة على محافظته، مش مدن وصلاحيات إعلانات زي
+  /// مشرف القسم (شاشة النطاق كانت بترجع «ده مش مشرف قسم»).
+  bool get _isTrafficManager =>
+      widget.supervisor.accountId == HeadSupervisorApiDataSource.trafficManagerAccount;
+
   int? get _serverId => HeadSupervisorApiDataSource.canUse
       ? HeadSupervisorApiDataSource.numberFrom(widget.supervisor.id)
       : null;
@@ -240,7 +245,6 @@ class _HeadSupervisorSupervisorDetailsScreenState
         ],
       ),
     );
-    controller.dispose();
     if (password == null || !mounted) return;
     await _runAccountAction(
       (api, id) => api.resetSupervisorPassword(id, password),
@@ -476,7 +480,10 @@ class _HeadSupervisorSupervisorDetailsScreenState
             ),
           ),
           // النطاق الفعلي (مدن محافظته) وصلاحياته — نفس اللي مدير الحركة بيحدده.
-          if (_serverId != null) ...[
+          if (_isTrafficManager) ...[
+            const SizedBox(height: 12),
+            _TrafficManagerPermissionsCard(area: widget.supervisor.area),
+          ] else if (_serverId != null) ...[
             const SizedBox(height: 12),
             SizedBox(
               height: 48,
@@ -689,3 +696,56 @@ class _HeadSupervisorSupervisorDetailsScreenState
   }
 }
 
+/// What a traffic manager can do: everything inside their governorate. Shown
+/// instead of the city/ad permissions of a section supervisor.
+class _TrafficManagerPermissionsCard extends StatelessWidget {
+  const _TrafficManagerPermissionsCard({required this.area});
+
+  final String area;
+
+  @override
+  Widget build(BuildContext context) {
+    String t(String ar, String en) => headSupervisorText(context, arabic: ar, english: en);
+    final items = [
+      t('يضيف مشرفينه في أي محافظة ويحدد مدنهم', 'Adds their supervisors in any governorate and sets their cities'),
+      t('يحدد صلاحيات مشرفينه ويغيّر كلمات مرورهم', 'Sets their permissions and passwords'),
+      t('يعلّق مشرفينه أو يرجّعهم وينهي جلساتهم', 'Suspends or reactivates them and ends their sessions'),
+      t('يتابع ويتدخل في طلبات وقرارات مشرفينه', 'Follows and overrides the requests and decisions of their supervisors'),
+    ];
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.cardBorder),
+      ),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Icon(Icons.admin_panel_settings_outlined, size: 20, color: AppColors.infoDark),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(t('صلاحيات مدير الحركة', 'Traffic manager permissions'),
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.ink)),
+          ),
+        ]),
+        const SizedBox(height: 4),
+        Text(
+          area.isEmpty
+              ? t('صلاحيات كاملة على محافظته', 'Full permissions over their governorate')
+              : t('صلاحيات كاملة على محافظة $area', 'Full permissions over $area'),
+          style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+        ),
+        const SizedBox(height: 8),
+        for (final item in items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 4),
+            child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.check_circle_outline, size: 16, color: AppColors.successDark),
+              const SizedBox(width: 6),
+              Expanded(child: Text(item, style: TextStyle(fontSize: 12.5, color: AppColors.textPrimary))),
+            ]),
+          ),
+      ]),
+    );
+  }
+}

@@ -9,7 +9,7 @@ import 'package:barwah_app/features/unassigned_reviews/presentation/widgets/unas
 enum UnassignedReviewAction { assign, decide }
 
 /// One item of «إعلانات بدون مشرف»: assign its review to a supervisor of the
-/// same section in the same governorate, or (when there is none) accept /
+/// same section (any governorate, same one first), or (when there is none) accept /
 /// reject / hold it yourself. Pops `true` when saved.
 class UnassignedReviewActionScreen extends StatefulWidget {
   const UnassignedReviewActionScreen({super.key, required this.item, required this.action});
@@ -85,7 +85,9 @@ class _UnassignedReviewActionScreenState extends State<UnassignedReviewActionScr
         .map((x) => ar || x.str('nameEn').isEmpty ? x.str('name') : x.str('nameEn'))
         .where((s) => s.isNotEmpty)
         .toList();
-    return names.isEmpty ? tr(context, 'كل المحافظة', 'Whole governorate') : names.join('، ');
+    final gov = ar || c.str('governorateEn').isEmpty ? c.str('governorate') : c.str('governorateEn');
+    final where = names.isEmpty ? tr(context, 'كل المدن', 'All cities') : names.join('، ');
+    return gov.isEmpty ? where : '$where · $gov';
   }
 
   List<Widget> _assignSection(BuildContext context) {
@@ -103,8 +105,8 @@ class _UnassignedReviewActionScreenState extends State<UnassignedReviewActionScr
     if (_candidates!.isEmpty) {
       return [
         OpsNote(
-          tr(context, 'مفيش مشرف من نفس القسم في المحافظة. راجعه بنفسك من «مراجعة بنفسي».',
-              'No supervisor of this section in the governorate. Review it yourself instead.'),
+          tr(context, 'مفيش ولا مشرف شغال من نفس القسم. راجعه بنفسك من «مراجعة بنفسي».',
+              'No active supervisor of this section. Review it yourself instead.'),
           tone: OpsTone.warning,
         ),
       ];
@@ -145,8 +147,8 @@ class _UnassignedReviewActionScreenState extends State<UnassignedReviewActionScr
     ];
     return [
       OpsNote(
-        tr(context, 'مفيش مشرف من نفس القسم في المحافظة، فإنت اللي بتراجع العنصر ده.',
-            'There is no supervisor of this section in the governorate, so you review this item.'),
+        tr(context, 'مفيش ولا مشرف شغال من نفس القسم، فإنت اللي بتراجع العنصر ده.',
+            'There is no active supervisor of this section, so you review this item.'),
         tone: OpsTone.warning,
       ),
       for (final (key, title, hint) in options)

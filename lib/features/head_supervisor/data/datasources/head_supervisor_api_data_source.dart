@@ -109,13 +109,14 @@ class HeadSupervisorApiDataSource {
 
   static const _tm = 'api/BossOfSupervisor/traffic-managers';
 
-  /// [{id, name, email, phone, governorateId, governorate, governorateEn,
+  /// [{id, name, email, phone, governorate (محافظات مشرفينه), areas,
   /// isFrozen, isOnline, lastActivityAt, supervisorsCount, undistributedCount,
-  /// onlineSupervisors, suspendedSupervisors, decisionsLast30Days}]
+  /// onlineSupervisors, suspendedSupervisors, decisionsLast30Days}].
+  /// مدير الحركة مش مربوط بمحافظة؛ [governorateId] = اللي ليهم مشرفين فيها.
   Future<List<Map<String, dynamic>>> getTrafficManagers({int? governorateId}) =>
       _getList(governorateId == null ? _tm : '$_tm?governorateId=$governorateId');
 
-  /// المحافظات: [{id, ar, en, managerId, managerName}] (اللي عندها مدير مقفولة).
+  /// المحافظات: [{id, ar, en, managers: [{id, name}]}] (مديرين الحركة اللي ليهم مشرفين فيها).
   Future<List<Map<String, dynamic>>> getTrafficGovernorates() =>
       _getList('$_tm/governorates');
 
@@ -129,7 +130,6 @@ class HeadSupervisorApiDataSource {
     required String email,
     required String phoneNumber,
     required String password,
-    required int governorateId,
   }) async {
     final response = await _send(() => apiConsumer.post<Object>(
           _tm,
@@ -138,7 +138,6 @@ class HeadSupervisorApiDataSource {
             'email': email,
             'phoneNumber': phoneNumber,
             'password': password,
-            'governorateId': governorateId,
           },
         ));
     return _text(_map(response.data)['message']);
@@ -167,7 +166,7 @@ class HeadSupervisorApiDataSource {
     return _text(_map(response.data)['message']);
   }
 
-  /// توزيع مشرفين على مدير حركة (بياخدوا محافظته ويظهروا عنده «غير موزّعين»).
+  /// توزيع مشرفين على مدير حركة (محافظتهم ومدنهم بيفضلوا زي ما هم).
   /// يرجع رسالة السيرفر.
   Future<String> assignSupervisorsToManager({
     required int managerId,

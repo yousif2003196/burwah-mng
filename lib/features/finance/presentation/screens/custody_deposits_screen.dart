@@ -15,7 +15,10 @@ import 'package:barwah_app/features/finance/data/datasources/custody_deposits_ap
 /// ونتيجة المطابقة مع العهدة، وتوزيعه (للتجار / للتطبيق)، والمناديب اللي الفلوس جت منهم،
 /// والإيصال، والقرار.
 class CustodyDepositsScreen extends StatefulWidget {
-  const CustodyDepositsScreen({super.key});
+  const CustodyDepositsScreen({super.key, this.embedded = false});
+
+  /// جوه تبويب «الوارد» (من غير AppBar).
+  final bool embedded;
 
   @override
   State<CustodyDepositsScreen> createState() => _CustodyDepositsScreenState();
@@ -199,14 +202,15 @@ class _CustodyDepositsScreenState extends State<CustodyDepositsScreen> {
 
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: OpsPage(
+      child: opsPageOrBody(
+        embedded: widget.embedded,
         title: 'إيداعات العهدة',
         subtitle: 'فلوس مشرفين المناديب في حساب الشركة',
         body: BrandRefreshIndicator(
           onRefresh: () => _load(quiet: true),
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
-            padding: EdgeInsets.fromLTRB(14, 12, 14, 24 + MediaQuery.paddingOf(context).bottom),
+            padding: EdgeInsets.fromLTRB(14, 12, 14, widget.embedded ? kOpsBottomGap : 24 + MediaQuery.paddingOf(context).bottom),
             children: [
               _PendingHero(
                 count: _pending,

@@ -233,7 +233,9 @@ class _SupervisorRow extends StatelessWidget {
             Text(
               [
                 '${row['typeAr'] ?? ''}',
-                cities.isEmpty ? t('كل مدن المحافظة', 'All cities') : cities.join('، '),
+                row['allCities'] == true || cities.isEmpty ? t('كل المدن', 'All cities') : cities.join('، '),
+                // مدير الحركة مش مربوط بمحافظة: كل مشرف بمحافظته.
+                '${row['governorate'] ?? ''}',
               ].where((e) => e.isNotEmpty).join(' · '),
               style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),

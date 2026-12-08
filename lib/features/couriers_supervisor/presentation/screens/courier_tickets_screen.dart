@@ -105,7 +105,6 @@ class _TicketCard extends StatelessWidget {
         ),
       ),
     );
-    controller.dispose();
     if (ok == true) onChanged();
   }
 

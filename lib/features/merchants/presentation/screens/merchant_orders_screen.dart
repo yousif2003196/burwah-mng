@@ -80,10 +80,11 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
       if (!mounted) return;
       final refund = (r['walletRefund'] as num?)?.toDouble() ?? 0;
       final card = r['cardRefundManual'] == true;
+      // Nothing is cancelled yet: the finance supervisor executes the request.
       _snack([
-        '${r['message'] ?? 'تم إلغاء الطلب'}',
-        if (refund > 0) 'رجع للعميل ${_money(refund)} ج.م في محفظته',
-        if (card) 'الطلب مدفوع بالفيزا: رد المبلغ يدوي من Paymob',
+        '${r['message'] ?? 'اتبعت طلب الإلغاء للمشرف المالي'}',
+        if (refund > 0) 'بعد موافقته هيرجع للعميل ${_money(refund)} ج.م في محفظته',
+        if (card) 'الطلب مدفوع بالفيزا: رد المبلغ يدوي من Paymob بعد الموافقة',
       ].join('\n'));
       await _load();
     } on Object catch (error) {
@@ -323,6 +324,7 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
     final captain = '${o['captainName'] ?? ''}'.trim();
     final note = '${o['note'] ?? ''}'.trim();
     final canCancel = o['canCancel'] == true;
+    final cancelPending = o['cancelPending'] == true;
     final busy = _cancelling == (o['id'] as num?)?.toInt();
     return Container(
       padding: const EdgeInsets.all(12),
@@ -372,7 +374,7 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
             const SizedBox(height: 8),
             Text(items, style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
           ],
-          if (canCancel && stage.isNotEmpty) ...[
+          if ((canCancel || cancelPending) && stage.isNotEmpty) ...[
             const SizedBox(height: 6),
             Row(
               children: [
@@ -390,6 +392,13 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
           if (note.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(note, style: TextStyle(fontSize: 11.5, color: AppColors.dangerDark)),
+          ],
+          if (cancelPending) ...[
+            const SizedBox(height: 8),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: _pill('طلب الإلغاء عند المشرف المالي', AppColors.warningDark, AppColors.warningLight),
+            ),
           ],
           if (canCancel) ...[
             const SizedBox(height: 8),
@@ -460,7 +469,7 @@ class _CancelOrderDialogState extends State<_CancelOrderDialog> {
               Text('الطلب دلوقتي: ${widget.stage}', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
             const SizedBox(height: 6),
             Text(
-              'هيتلغي الطلب كله، ويتبلغ العميل والتاجر والمندوب بالسبب، ويرجع للعميل اللي دفعه من محفظته.',
+              'طلب الإلغاء هيروح للمشرف المالي. بعد موافقته بس هيتلغي الطلب كله، ويتبلغ العميل والتاجر والمندوب بالسبب، ويرجع للعميل اللي دفعه من محفظته.',
               style: TextStyle(fontSize: 12, height: 1.5, color: AppColors.ink),
             ),
             const SizedBox(height: 12),
@@ -482,7 +491,7 @@ class _CancelOrderDialogState extends State<_CancelOrderDialog> {
           FilledButton(
             onPressed: _confirm,
             style: FilledButton.styleFrom(backgroundColor: AppColors.dangerDark),
-            child: const Text('تأكيد الإلغاء'),
+            child: const Text('ابعت للمشرف المالي'),
           ),
         ],
       ),

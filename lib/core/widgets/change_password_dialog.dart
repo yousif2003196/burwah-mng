@@ -99,8 +99,5 @@ Future<bool> showChangePasswordDialog(BuildContext context, {required bool arabi
       },
     ),
   );
-  current.dispose();
-  next.dispose();
-  confirm.dispose();
   return changed == true;
 }

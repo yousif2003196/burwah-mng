@@ -614,7 +614,8 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
     }
   }
 
-  /// إلزام المزود بتعويض: القرار بيقفل الشكوى ويوصل للعميل والمزود.
+  /// إلزام المزود بتعويض: القرار بيقفل الشكوى ويوصل للعميل والمزود، وبتتفتح محادثة بينهم
+  /// يتفقوا فيها على التعويض بره التطبيق (مفيش فلوس بتتحرك).
   Future<void> _enforceCompensation(
     _ServiceComplaint complaint,
     AppLocalizations l10n,
@@ -655,13 +656,15 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
         ],
       ),
     );
-    controller.dispose();
     if (note == null || !mounted) return;
+    String? serverMessage;
     try {
-      await sl<ApiConsumer>(instanceName: 'berwah').post<Object>(
+      final response = await sl<ApiConsumer>(instanceName: 'berwah').post<Object>(
         ApiEndpoints.serviceEnforceCompensation(ticketId),
         data: {'supervisorNote': note, 'sendNotification': true},
       );
+      final body = response.data;
+      if (body is Map && body['message'] is String) serverMessage = body['message'] as String;
     } on Object catch (error) {
       debugPrint('Enforce compensation failed: $error');
       if (mounted) {
@@ -673,8 +676,8 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
     setState(() => complaint.status = _ComplaintStatus.closed);
     Navigator.of(context).pop();
     _showMessage(isAr
-        ? 'اتسجل قرار التعويض ووصل للعميل والمزود.'
-        : 'Compensation decision sent.');
+        ? (serverMessage ?? 'اتبعت قرار التعويض للعميل والمزود، واتفتحت محادثة بينهم يتفقوا فيها على التعويض.')
+        : 'Compensation decision sent; a chat was opened between the provider and the customer.');
     unawaited(_loadRemote());
   }
 
@@ -715,7 +718,6 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
         ],
       ),
     );
-    controller.dispose();
     if (resolution == null || !mounted) return;
     final previousStatus = complaint.status;
     final previousAction = complaint.action;

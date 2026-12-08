@@ -12,9 +12,9 @@ ApiConsumer get _api => sl<ApiConsumer>(instanceName: 'berwah');
 
 const _base = 'api/BossOfSupervisor/traffic-managers';
 
-/// المدير التنفيذي: التجار اللي محافظتهم مفيهاش مدير حركة (ومش متسلّمين لحد).
-/// بيختار تاجر أو أكتر ويسلّمهم لمدير حركة متاح، والمدير يوزّعهم على مشرفين
-/// التجار بتوعه. لو اتعيّن مدير حركة لمحافظتهم بعد كده بينتقلوا له تلقائي.
+/// المدير التنفيذي: التجار اللي ملهمش مشرف تجار ولا مدير حركة متسلّمين له.
+/// بيختار تاجر أو أكتر ويسلّمهم لأي مدير حركة (مش مربوط بمحافظة)، والمدير
+/// يوزّعهم على مشرفين التجار بتوعه.
 class HeadMerchantsWithoutManagerScreen extends StatefulWidget {
   const HeadMerchantsWithoutManagerScreen({super.key});
 
@@ -149,8 +149,8 @@ class _HeadMerchantsWithoutManagerScreenState extends State<HeadMerchantsWithout
                       ),
                       title: Text('${m['name']}', style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w700)),
                       subtitle: Text(
-                        _t('محافظة ${m['governorate'] ?? '—'} · مسلّمله ${m['handedMerchants'] ?? 0} تاجر من محافظات تانية',
-                            '${m['governorateEn'] ?? m['governorate'] ?? '—'} · ${m['handedMerchants'] ?? 0} merchants from other governorates'),
+                        _t('مسلّمله ${m['handedMerchants'] ?? 0} تاجر',
+                            '${m['handedMerchants'] ?? 0} merchants handed over'),
                         style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5),
                       ),
                       onTap: () => Navigator.of(sheet).pop((m['id'] as num).toInt()),
@@ -163,7 +163,6 @@ class _HeadMerchantsWithoutManagerScreenState extends State<HeadMerchantsWithout
       ),
     );
     final text = note.text.trim();
-    note.dispose();
     if (picked == null || !mounted) return;
     setState(() => _sending = true);
     try {
@@ -220,10 +219,10 @@ class _HeadMerchantsWithoutManagerScreenState extends State<HeadMerchantsWithout
               padding: const EdgeInsets.all(11),
               decoration: BoxDecoration(color: AppColors.infoLight, borderRadius: BorderRadius.circular(12)),
               child: Text(
-                _t('توزيع التجار على المشرفين بقى عند مدير حركة كل محافظة. هنا بس التجار اللي محافظتهم مفيهاش مدير حركة ($_total): '
-                        'سلّمهم لمدير حركة متاح، ولو اتعيّن مدير لمحافظتهم بعد كده بينتقلوا له تلقائي.',
-                    'Each traffic manager assigns their governorate\'s merchants. Only merchants of governorates without a manager '
-                        'are here ($_total): hand them to an available manager; they move automatically once their governorate gets one.'),
+                _t('التجار اللي ملهمش مشرف تجار ولا مدير حركة مسئول ($_total): '
+                        'سلّمهم لأي مدير حركة، وهو يوزّعهم على مشرفين التجار بتوعه.',
+                    'Merchants with no merchants supervisor and no traffic manager ($_total): '
+                        'hand them to any traffic manager, who assigns them to their merchants supervisors.'),
                 style: TextStyle(color: AppColors.infoDark, fontSize: 12, fontWeight: FontWeight.w600, height: 1.45),
               ),
             ),

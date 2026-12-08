@@ -165,7 +165,6 @@ class _MerchantEscalationsScreenState extends State<MerchantEscalationsScreen> {
         ],
       ),
     );
-    controller.dispose();
     if (reason == null) return;
     await _run(() => _store.escalateToHead(issue, reason));
   }
@@ -196,7 +195,6 @@ class _MerchantEscalationsScreenState extends State<MerchantEscalationsScreen> {
         ],
       ),
     );
-    controller.dispose();
     if (note == null) return;
     await _run(() => _store.close(issue, note));
   }

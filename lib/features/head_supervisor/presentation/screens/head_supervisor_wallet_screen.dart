@@ -4,7 +4,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
+import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
+import 'package:barwah_app/features/finance/presentation/screens/my_finance_decisions_screen.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/boss_wallet.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/controllers/boss_load_state.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/controllers/boss_wallet_cubit.dart';
@@ -198,6 +200,17 @@ class _WalletBodyState extends State<_WalletBody> {
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
           ScrollFx(child: WalletSummaryCard(wallet: wallet)),
+          const SizedBox(height: 12),
+          OpsCard(
+            padding: EdgeInsets.zero,
+            child: OpsMenuTile(
+              icon: Icons.gavel_outlined,
+              title: headSupervisorText(context, arabic: 'قراراتي المالية', english: 'My finance decisions'),
+              hint: headSupervisorText(context,
+                  arabic: 'تعويضات واستردادات وأرباح كباتن: حالتها عند المالية', english: 'Status at finance'),
+              onTap: () => pushPage<void>(context, const MyFinanceDecisionsScreen()),
+            ),
+          ),
           const SizedBox(height: 22),
           ScrollFx(
             child: WalletSectionTitle(

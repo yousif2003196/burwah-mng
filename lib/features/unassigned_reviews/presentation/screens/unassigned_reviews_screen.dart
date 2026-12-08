@@ -9,10 +9,10 @@ import 'package:barwah_app/features/unassigned_reviews/presentation/screens/unas
 import 'package:barwah_app/features/unassigned_reviews/presentation/widgets/unassigned_review_common.dart';
 
 /// «إعلانات بدون مشرف»: ads, service requests and Wasalny requests waiting in
-/// an area with no supervisor of their section. The traffic manager (his
-/// governorate) and the executive manager (every governorate) assign the
-/// review to a supervisor of the same section in the same governorate, or —
-/// when there is none — review it themselves. An item goes back to its area
+/// an area with no supervisor of their section. Only the executive manager
+/// sees them (traffic managers are not tied to a governorate): he assigns the
+/// review to a supervisor of the same section (same governorate first), or —
+/// when the section has none at all — reviews it himself. An item goes back to its area
 /// supervisor by itself once one is added there.
 class UnassignedReviewsScreen extends StatefulWidget {
   const UnassignedReviewsScreen({super.key, this.focusId});
@@ -82,8 +82,8 @@ class _UnassignedReviewsScreenState extends State<UnassignedReviewsScreen> {
         header: [
           OpsNote(tr(
             context,
-            'اسند المراجعة لمشرف من نفس القسم في نفس المحافظة لحد ما يتوفر مشرف للمنطقة. لو مفيش، راجعها بنفسك. أول ما مشرف يتضاف للمنطقة العنصر بيرجعله لوحده.',
-            'Assign the review to a supervisor of the same section in the same governorate until the area has one. If there is none, review it yourself. Once a supervisor is added to the area, the item goes back to them by itself.',
+            'وزّع المراجعة على مشرف من نفس القسم (اللي من نفس المحافظة الأول) لحد ما يتوفر مشرف للمنطقة. لو القسم مفيهوش ولا مشرف، راجعها بنفسك. أول ما مشرف يتضاف للمنطقة العنصر بيرجعله لوحده.',
+            'Assign the review to a supervisor of the same section (same governorate first) until the area has one. If the section has no supervisor at all, review it yourself. Once a supervisor is added to the area, the item goes back to them by itself.',
           )),
           OpsSegmented(
             labels: [

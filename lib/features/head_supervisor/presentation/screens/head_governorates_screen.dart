@@ -7,9 +7,10 @@ import 'package:barwah_app/features/head_supervisor/presentation/screens/head_un
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/traffic_managers/head_add_traffic_manager_sheet.dart';
 
-/// المحافظات عند المدير التنفيذي: الـ 27 محافظة وحالة مدير الحركة في كل واحدة
-/// (شغال / متعلّق / مفيش). المحافظة اللي مفيهاش مدير حركة شغال كل حاجتها
-/// (المشرفين، طلبات المناديب، النزاعات) بتطلع للمدير التنفيذي، فبتظهر هنا الأول.
+/// خريطة التغطية عند المدير التنفيذي: الـ 27 محافظة، وكام مدينة فيها مشرفين
+/// وكام لأ (لكل قسم)، والمدن اللي فيها نقص، ومديرين الحركة اللي ليهم مشرفين فيها.
+/// مدير الحركة مش مربوط بمحافظة: التغطية بنطاق المشرفين نفسهم. المكان اللي مفيهوش
+/// مشرف من قسم، شغل القسم ده فيه (إعلانات، مناديب، نزاعات) بيوصلك إنت توزّعه.
 /// بترجع `true` لو اتضاف مدير حركة أو اتوزّع مشرفين (عشان القايمة اللي قبلها تتحدّث).
 class HeadGovernoratesScreen extends StatefulWidget {
   const HeadGovernoratesScreen({super.key});
@@ -65,7 +66,7 @@ class _HeadGovernoratesScreenState extends State<HeadGovernoratesScreen> {
       child: Scaffold(
         backgroundColor: AppColors.scaffold,
         appBar: AppBar(
-          title: Text(_t('المحافظات ومديرين الحركة', 'Governorates & traffic managers')),
+          title: Text(_t('التغطية بالمشرفين', 'Supervisor coverage')),
           actions: [
             IconButton(
               tooltip: _t('إضافة مدير حركة', 'Add traffic manager'),
@@ -83,31 +84,32 @@ class _HeadGovernoratesScreenState extends State<HeadGovernoratesScreen> {
             if (snap.hasError) {
               return _Message(
                 icon: Icons.cloud_off_outlined,
-                text: _t('تعذر تحميل المحافظات من السيرفر.', 'Could not load governorates.'),
+                text: _t('تعذر تحميل التغطية من السيرفر.', 'Could not load coverage.'),
                 action: TextButton(onPressed: _reload, child: Text(_t('حاول تاني', 'Retry'))),
               );
             }
             final data = snap.data ?? const {};
             final all = [for (final i in (data['items'] as List? ?? const [])) if (i is Map) Map<String, dynamic>.from(i)];
             final items = all.where((g) {
-              final s = g['managerStatus'];
+              final c = g['coverage'];
               return switch (_filter) {
-                'attention' => s != 'active',
-                'none' => s == 'none',
-                'suspended' => s == 'suspended',
-                'active' => s == 'active',
+                'attention' => c != 'full',
+                'none' => c == 'none',
+                'partial' => c == 'partial',
+                'full' => c == 'full',
                 _ => true,
               };
             }).toList()
-              // الأولوية: اللي فيها شغل أكتر من غير مدير.
+              // الأولوية: اللي فيها شغل أكتر ومغطّية أقل.
               ..sort((a, b) {
-                int rank(Map g) => g['managerStatus'] == 'active' ? 1 : 0;
+                int rank(Map g) => switch (g['coverage']) { 'none' => 0, 'partial' => 1, _ => 2 };
                 final r = rank(a).compareTo(rank(b));
                 if (r != 0) return r;
                 return _load(b).compareTo(_load(a));
               });
             final orphaned = _int(data['orphanedSupervisors']);
             final noGov = _int(data['supervisorsWithoutGovernorate']);
+            final citiesTotal = _int(data['citiesTotal']);
             return RefreshIndicator(
               onRefresh: _reload,
               child: ListView(
@@ -115,17 +117,23 @@ class _HeadGovernoratesScreenState extends State<HeadGovernoratesScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 14, 16, 32),
                 children: [
                   Row(children: [
-                    _Stat(label: _t('عندها مدير', 'With manager'), value: _int(data['withManager']), color: AppColors.successDark),
+                    _Stat(label: _t('متغطية بالكامل', 'Fully covered'), value: _int(data['fullyCovered']), color: AppColors.successDark),
                     const SizedBox(width: 8),
-                    _Stat(label: _t('من غير مدير', 'No manager'), value: _int(data['withoutManager']), color: AppColors.dangerDark),
+                    _Stat(label: _t('متغطية جزئيًا', 'Partly covered'), value: _int(data['partlyCovered']), color: AppColors.warningDark),
                     const SizedBox(width: 8),
-                    _Stat(label: _t('مديرها متعلّق', 'Suspended'), value: _int(data['suspended']), color: AppColors.warningDark),
+                    _Stat(label: _t('مفيهاش مشرفين', 'Not covered'), value: _int(data['uncovered']), color: AppColors.dangerDark),
                   ]),
+                  const SizedBox(height: 8),
+                  Text(
+                    _t('${_int(data['citiesCovered'])} من $citiesTotal مدينة فيها مشرف · ${_int(data['citiesFullyCovered'])} فيها مشرف من كل قسم',
+                        '${_int(data['citiesCovered'])} of $citiesTotal cities have a supervisor · ${_int(data['citiesFullyCovered'])} have every department'),
+                    style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, fontWeight: FontWeight.w700),
+                  ),
                   const SizedBox(height: 12),
                   _Info(
                     text: _t(
-                      'المحافظة اللي مفيهاش مدير حركة شغال: مشرفينها، وطلبات المناديب اللي ملهمش مشرف، والنزاعات بتاعتها بتوصلك إنت لحد ما تضيف لها مدير حركة.',
-                      'A governorate without an active traffic manager sends its supervisors, unsupervised courier applications and disputes to you until you add a manager.',
+                      'مدير الحركة مش مربوط بمحافظة: التغطية هنا بنطاق المشرفين نفسهم. المكان اللي مفيهوش مشرف من قسم، إعلاناته ومناديبه ونزاعاته بتوصلك إنت توزّعها على مشرفين القسم.',
+                      'Traffic managers are not tied to governorates: coverage comes from the supervisors\' own areas. Where a department has no supervisor, its ads, couriers and disputes come to you to distribute.',
                     ),
                   ),
                   if (orphaned + noGov > 0) ...[
@@ -144,7 +152,7 @@ class _HeadGovernoratesScreenState extends State<HeadGovernoratesScreen> {
                             Expanded(
                               child: Text(
                                 [
-                                  if (orphaned > 0) _t('$orphaned مشرف مديرهم اتحذف أو اتعلّق', '$orphaned supervisors whose manager is gone or suspended'),
+                                  if (orphaned > 0) _t('$orphaned مشرف من غير مدير حركة شغال', '$orphaned supervisors without an active traffic manager'),
                                   if (noGov > 0) _t('$noGov مشرف من غير محافظة', '$noGov supervisors without a governorate'),
                                 ].join(' · '),
                                 style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink),
@@ -159,10 +167,10 @@ class _HeadGovernoratesScreenState extends State<HeadGovernoratesScreen> {
                   const SizedBox(height: 12),
                   Wrap(spacing: 8, runSpacing: 8, children: [
                     for (final f in [
-                      ('attention', _t('محتاجة مدير', 'Need a manager'), all.where((g) => g['managerStatus'] != 'active').length),
-                      ('none', _t('من غير مدير', 'No manager'), _int(data['withoutManager'])),
-                      ('suspended', _t('مديرها متعلّق', 'Suspended'), _int(data['suspended'])),
-                      ('active', _t('عندها مدير', 'With manager'), _int(data['withManager'])),
+                      ('attention', _t('فيها نقص', 'Has gaps'), all.where((g) => g['coverage'] != 'full').length),
+                      ('none', _t('مفيهاش مشرفين', 'Not covered'), _int(data['uncovered'])),
+                      ('partial', _t('جزئي', 'Partial'), _int(data['partlyCovered'])),
+                      ('full', _t('كاملة', 'Full'), _int(data['fullyCovered'])),
                       ('all', _t('الكل', 'All'), all.length),
                     ])
                       ChoiceChip(
@@ -180,11 +188,10 @@ class _HeadGovernoratesScreenState extends State<HeadGovernoratesScreen> {
                   if (items.isEmpty)
                     _Message(
                       icon: Icons.verified_outlined,
-                      text: _t('مفيش محافظات هنا. كل المحافظات ليها مدير حركة شغال.', 'Nothing here. Every governorate has an active manager.'),
+                      text: _t('مفيش محافظات هنا. كل المدن فيها مشرفين من كل الأقسام.', 'Nothing here. Every city has supervisors of every department.'),
                     )
                   else
-                    for (final g in items)
-                      _GovernorateCard(row: g, onAddManager: _addManager, onOpenUnassigned: _openUnassigned),
+                    for (final g in items) _GovernorateCard(row: g, onOpenUnassigned: _openUnassigned),
                 ],
               ),
             );
@@ -200,7 +207,7 @@ class _HeadGovernoratesScreenState extends State<HeadGovernoratesScreen> {
   static int _int(Object? v) => v is int ? v : v is num ? v.toInt() : int.tryParse('${v ?? ''}') ?? 0;
 }
 
-/// يتحط فوق قايمة مديرين الحركة: عدد المحافظات اللي مفيهاش مدير حركة شغال.
+/// يتحط فوق قايمة مديرين الحركة: كام محافظة فيها أماكن مفيهاش مشرفين.
 class HeadGovernoratesBanner extends StatefulWidget {
   const HeadGovernoratesBanner({super.key, this.onChanged});
 
@@ -235,9 +242,10 @@ class _HeadGovernoratesBannerState extends State<HeadGovernoratesBanner> {
       future: _data,
       builder: (context, snap) {
         if (!snap.hasData) return const SizedBox.shrink();
-        final none = _HeadGovernoratesScreenState._int(snap.data?['withoutManager']);
-        final suspended = _HeadGovernoratesScreenState._int(snap.data?['suspended']);
-        final attention = none + suspended;
+        int n(String k) => _HeadGovernoratesScreenState._int(snap.data?[k]);
+        final none = n('uncovered');
+        final partial = n('partlyCovered');
+        final attention = none + partial;
         final color = attention > 0 ? AppColors.dangerLight : AppColors.infoLight;
         final fg = attention > 0 ? AppColors.dangerDark : AppColors.infoDark;
         return Padding(
@@ -257,12 +265,14 @@ class _HeadGovernoratesBannerState extends State<HeadGovernoratesBanner> {
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                       Text(
                         attention > 0
-                            ? t('$none محافظة من غير مدير حركة${suspended > 0 ? ' · $suspended مديرها متعلّق' : ''}',
-                                '$none governorates without a manager${suspended > 0 ? ' · $suspended suspended' : ''}')
-                            : t('كل المحافظات ليها مدير حركة', 'Every governorate has a manager'),
+                            ? t('$none محافظة مفيهاش مشرفين${partial > 0 ? ' · $partial متغطية جزئيًا' : ''}',
+                                '$none governorates not covered${partial > 0 ? ' · $partial partly covered' : ''}')
+                            : t('كل المدن فيها مشرفين من كل الأقسام', 'Every city has supervisors of every department'),
                         style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.ink),
                       ),
-                      Text(t('شغلها بيوصلك لحد ما تضيف لها مدير · اضغط للتفاصيل', 'Their work comes to you until you add a manager · tap for details'),
+                      Text(
+                          t('${n('citiesCovered')} من ${n('citiesTotal')} مدينة فيها مشرف · شغل الباقي بيوصلك · اضغط للتفاصيل',
+                              '${n('citiesCovered')} of ${n('citiesTotal')} cities covered · the rest comes to you · tap for details'),
                           style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                     ]),
                   ),
@@ -277,11 +287,19 @@ class _HeadGovernoratesBannerState extends State<HeadGovernoratesBanner> {
   }
 }
 
+String _typeLabel(String Function(String, String) t, String type) => switch (type) {
+      'merchants' => t('التجار', 'Merchants'),
+      'products' => t('المنتجات', 'Products'),
+      'used' => t('المستعمل ووصلني', 'Used & Wasalny'),
+      'services' => t('الخدمات', 'Services'),
+      'couriers' => t('المناديب', 'Couriers'),
+      _ => type,
+    };
+
 class _GovernorateCard extends StatelessWidget {
-  const _GovernorateCard({required this.row, required this.onAddManager, required this.onOpenUnassigned});
+  const _GovernorateCard({required this.row, required this.onOpenUnassigned});
 
   final Map<String, dynamic> row;
-  final VoidCallback onAddManager;
   final VoidCallback onOpenUnassigned;
 
   @override
@@ -290,17 +308,20 @@ class _GovernorateCard extends StatelessWidget {
     int n(String k) => _HeadGovernoratesScreenState._int(row[k]);
     final arabic = Directionality.of(context) == TextDirection.rtl;
     final name = '${(arabic ? row['ar'] : row['en']) ?? row['ar'] ?? ''}';
-    final status = row['managerStatus'];
-    final manager = '${row['managerName'] ?? ''}';
-    final (badge, bg, fg) = switch (status) {
-      'active' => (t('مدير الحركة: $manager', 'Manager: $manager'), AppColors.successLight, AppColors.successDark),
-      'suspended' => (t('مديرها ($manager) متعلّق', 'Manager ($manager) suspended'), AppColors.warningLight, AppColors.warningDark),
-      _ => (t('من غير مدير حركة · شغلها عندك', 'No manager · its work is yours'), AppColors.dangerLight, AppColors.dangerDark),
+    final coverage = row['coverage'];
+    final total = n('citiesTotal');
+    final covered = n('citiesCovered');
+    final (badge, bg, fg) = switch (coverage) {
+      'full' => (t('متغطية بالكامل', 'Fully covered'), AppColors.successLight, AppColors.successDark),
+      'partial' => (t('متغطية جزئيًا · $covered/$total مدينة', 'Partly covered · $covered/$total cities'), AppColors.warningLight, AppColors.warningDark),
+      _ => (t('مفيهاش مشرفين · شغلها عندك', 'Not covered · its work is yours'), AppColors.dangerLight, AppColors.dangerDark),
     };
+    final byType = row['coveredByType'] is Map ? Map<String, dynamic>.from(row['coveredByType'] as Map) : const <String, dynamic>{};
+    final gaps = [for (final g in (row['gaps'] as List? ?? const [])) if (g is Map) Map<String, dynamic>.from(g)];
+    final managers = [for (final m in (row['managers'] as List? ?? const [])) if (m is Map) Map<String, dynamic>.from(m)];
     final unassigned = n('unassignedSupervisors');
     final facts = [
       t('${n('supervisors')} مشرف', '${n('supervisors')} supervisors'),
-      if (n('couriersSupervisors') > 0) t('${n('couriersSupervisors')} مشرف مناديب', '${n('couriersSupervisors')} courier sups'),
       t('${n('couriers')} مندوب', '${n('couriers')} couriers'),
       if (n('couriersWithoutCity') > 0) t('${n('couriersWithoutCity')} مندوب من غير مدينة', '${n('couriersWithoutCity')} couriers without a city'),
       t('${n('merchants')} تاجر', '${n('merchants')} merchants'),
@@ -332,30 +353,88 @@ class _GovernorateCard extends StatelessWidget {
             ),
           ]),
           const SizedBox(height: 8),
+          // كام مدينة فيها مشرف من كل قسم.
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final type in const ['merchants', 'products', 'used', 'services', 'couriers'])
+              Builder(builder: (context) {
+                final c = _HeadGovernoratesScreenState._int(byType[type]);
+                final ok = total > 0 && c == total;
+                final zero = c == 0;
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                  decoration: BoxDecoration(
+                    color: ok ? AppColors.successLight : zero ? AppColors.dangerLight : AppColors.warningLight,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                  child: Text('${_typeLabel(t, type)} $c/$total',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: ok ? AppColors.successDark : zero ? AppColors.dangerDark : AppColors.warningDark,
+                      )),
+                );
+              }),
+          ]),
+          const SizedBox(height: 8),
           Text(facts.join(' · '), style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, height: 1.5)),
+          if (managers.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              t('مديرين الحركة هنا: ', 'Traffic managers here: ') +
+                  managers
+                      .map((m) => '${m['name'] ?? ''} (${_HeadGovernoratesScreenState._int(m['supervisors'])})'
+                          '${m['isFrozen'] == true ? t(' · متعلّق', ' · suspended') : ''}')
+                      .join('، '),
+              style: TextStyle(fontSize: 12.5, color: AppColors.ink, fontWeight: FontWeight.w700, height: 1.5),
+            ),
+          ],
           if (unassigned > 0) ...[
             const SizedBox(height: 6),
             Text(
-              t('$unassigned مشرف مش موزّع أو مديره مش شغال', '$unassigned supervisors not assigned or without an active manager'),
+              t('$unassigned مشرف من غير مدير حركة شغال أو لسه ما اتحددتش مدنه', '$unassigned supervisors without an active manager or cities'),
               style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w800, color: AppColors.warningDark),
             ),
           ],
-          if (status != 'active' || unassigned > 0) ...[
-            const SizedBox(height: 10),
-            Wrap(spacing: 8, runSpacing: 8, children: [
-              if (status == 'none')
-                FilledButton.tonalIcon(
-                  onPressed: onAddManager,
-                  icon: const Icon(Icons.person_add_alt_1_outlined, size: 18),
-                  label: Text(t('إضافة مدير حركة', 'Add manager')),
-                ),
-              if (unassigned > 0 || status == 'suspended')
-                OutlinedButton.icon(
-                  onPressed: onOpenUnassigned,
-                  icon: const Icon(Icons.swap_horiz, size: 18),
-                  label: Text(t('توزيع المشرفين', 'Assign supervisors')),
-                ),
-            ]),
+          if (gaps.isNotEmpty)
+            Theme(
+              data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+              child: ExpansionTile(
+                tilePadding: EdgeInsets.zero,
+                childrenPadding: const EdgeInsets.only(bottom: 4),
+                dense: true,
+                title: Text(t('${gaps.length} مدينة فيها نقص', '${gaps.length} cities with gaps'),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                children: [
+                  for (final g in gaps)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 3),
+                      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                        SizedBox(
+                          width: 110,
+                          child: Text('${(arabic ? g['name'] : g['nameEn']) ?? g['name'] ?? ''}',
+                              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+                        ),
+                        Expanded(
+                          child: Text(
+                            (g['missing'] as List? ?? const []).length == 5
+                                ? t('مفيهاش أي مشرف', 'No supervisor at all')
+                                : t('ناقص: ', 'Missing: ') +
+                                    [for (final m in (g['missing'] as List? ?? const [])) _typeLabel(t, '$m')].join('، '),
+                            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                          ),
+                        ),
+                      ]),
+                    ),
+                ],
+              ),
+            ),
+          if (unassigned > 0) ...[
+            const SizedBox(height: 6),
+            OutlinedButton.icon(
+              onPressed: onOpenUnassigned,
+              icon: const Icon(Icons.swap_horiz, size: 18),
+              label: Text(t('توزيع المشرفين', 'Assign supervisors')),
+            ),
           ],
         ]),
       ),

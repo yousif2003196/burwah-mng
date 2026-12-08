@@ -19,35 +19,68 @@ String tmTypeLabel(BuildContext context, String type) => switch (type) {
       _ => type,
     };
 
-/// One city of the manager's governorate, from `GET cities`.
+/// One place of the manager's supervisors, from `GET cities` → `areas`.
+/// [id] is a [TmPlace] key (governorate + city), because the traffic manager
+/// is not tied to one governorate and city ids repeat between governorates.
 class TmCity {
   final int id;
+  final int governorateId;
   final String name;
   final String nameEn;
-  const TmCity(this.id, this.name, this.nameEn);
+  final String governorate;
+  final String governorateEn;
+  const TmCity(this.id, this.governorateId, this.name, this.nameEn, this.governorate, this.governorateEn);
 
+  String label(BuildContext context) => isArabic(context) || nameEn.isEmpty ? name : nameEn;
+  String governorateLabel(BuildContext context) =>
+      isArabic(context) || governorateEn.isEmpty ? governorate : governorateEn;
+}
+
+/// One governorate where the manager has supervisors, with their cities.
+class TmArea {
+  final int governorateId;
+  final String name;
+  final String nameEn;
+  final List<TmCity> cities;
+  const TmArea(this.governorateId, this.name, this.nameEn, this.cities);
+
+  int get key => TmPlace.key(governorateId);
   String label(BuildContext context) => isArabic(context) || nameEn.isEmpty ? name : nameEn;
 }
 
-/// The governorate's cities, loaded once per app run.
+/// The governorates and cities of the manager's supervisors, loaded once per
+/// app run ([reset] after adding a supervisor or changing a scope).
 class TmCities {
-  static Future<List<TmCity>>? _future;
+  static Future<List<TmArea>>? _future;
 
-  static Future<List<TmCity>> load() => _future ??= tmApi.cities().then((r) => r.fold(
+  static Future<List<TmArea>> areas() => _future ??= tmApi.cities().then((r) => r.fold(
         (_) {
           _future = null;
-          return const <TmCity>[];
+          return const <TmArea>[];
         },
-        (data) => data
-            .objs('cities')
-            .map((c) => TmCity(c.integer('id'), c.str('name'), c.str('nameEn')))
-            .toList(),
+        (data) => [
+          for (final a in data.objs('areas'))
+            TmArea(
+              a.integer('governorateId'),
+              a.str('governorate'),
+              a.str('governorateEn'),
+              [
+                for (final c in a.objs('cities'))
+                  TmCity(TmPlace.key(a.integer('governorateId'), c.integer('id')), a.integer('governorateId'),
+                      c.str('name'), c.str('nameEn'), a.str('governorate'), a.str('governorateEn')),
+              ],
+            ),
+        ],
       ));
+
+  /// Every city of every area (for pickers that need a city).
+  static Future<List<TmCity>> load() => areas().then((list) => [for (final a in list) ...a.cities]);
 
   static void reset() => _future = null;
 }
 
-/// "All the governorate" + one pill per city.
+/// "All my supervisors' places" + a pill per governorate (when there is more
+/// than one) + a pill per city. Values are [TmPlace] keys.
 class TmCityFilter extends StatelessWidget {
   const TmCityFilter({super.key, required this.cityId, required this.onChanged});
 
@@ -56,15 +89,19 @@ class TmCityFilter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<List<TmCity>>(
-      future: TmCities.load(),
+    return FutureBuilder<List<TmArea>>(
+      future: TmCities.areas(),
       builder: (context, snap) {
-        final cities = snap.data ?? const <TmCity>[];
+        final areas = snap.data ?? const <TmArea>[];
+        final many = areas.length > 1;
         return OpsChips(chips: [
-          OpsChipData(tr(context, 'كل المحافظة', 'Whole governorate'),
-              selected: cityId == null, onTap: () => onChanged(null)),
-          for (final c in cities)
-            OpsChipData(c.label(context), selected: cityId == c.id, onTap: () => onChanged(c.id)),
+          OpsChipData(tr(context, 'كل المناطق', 'All areas'), selected: cityId == null, onTap: () => onChanged(null)),
+          for (final a in areas) ...[
+            if (many) OpsChipData(a.label(context), selected: cityId == a.key, onTap: () => onChanged(a.key)),
+            for (final c in a.cities)
+              OpsChipData(many ? '${c.label(context)} · ${a.label(context)}' : c.label(context),
+                  selected: cityId == c.id, onTap: () => onChanged(c.id)),
+          ],
         ]);
       },
     );

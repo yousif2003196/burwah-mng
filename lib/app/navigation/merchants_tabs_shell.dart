@@ -12,7 +12,6 @@ import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/features/finance/presentation/widgets/finance_navigation.dart';
 import 'package:barwah_app/features/merchants/presentation/controllers/merchants_cubit.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/ads_management_screen.dart';
-import 'package:barwah_app/features/merchants/presentation/screens/merchant_withdrawals_review_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_profile_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_registration_review_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchants_dashboard_screen.dart';
@@ -92,10 +91,6 @@ class _MerchantsTabsShellState extends State<MerchantsTabsShell>
           icon: Icons.inventory_2_outlined,
           label: l10n.localeName.startsWith('ar') ? 'المنتجات' : 'Products'),
       FinanceNavigationItem(
-        icon: Icons.receipt_long_outlined,
-        label: l10n.navFinancialRequests,
-      ),
-      FinanceNavigationItem(
         icon: Icons.how_to_reg_outlined,
         label: l10n.localeName.startsWith('ar')
             ? 'تسجيل التجار'
@@ -106,7 +101,6 @@ class _MerchantsTabsShellState extends State<MerchantsTabsShell>
     final titles = [
       l10n.navMerchants,
       l10n.localeName.startsWith('ar') ? 'منتجات التجار' : 'Merchant products',
-      l10n.navFinancialRequests,
       l10n.localeName.startsWith('ar') ? 'تسجيل التجار' : 'Registrations',
       l10n.navAccount,
     ];
@@ -115,11 +109,10 @@ class _MerchantsTabsShellState extends State<MerchantsTabsShell>
         create: (_) => sl<MerchantsCubit>()..loadMerchants(),
         child: MerchantsDashboardScreen(
           showAppBar: false,
-          onProfileTap: () => _selectPage(4),
+          onProfileTap: () => _selectPage(3),
         ),
       ),
       const AdsManagementScreen(),
-      const MerchantWithdrawalsReviewScreen(),
       const MerchantRegistrationReviewScreen(),
       MerchantProfileScreen(
         onLogout: widget.onLogout,
@@ -137,7 +130,7 @@ class _MerchantsTabsShellState extends State<MerchantsTabsShell>
                 title: titles[_currentIndex],
                 subtitle: l10n.merchantSupervisorRoleBadge,
                 showProfileButton: _currentIndex == 0,
-                onProfilePressed: () => _selectPage(4),
+                onProfilePressed: () => _selectPage(3),
                 additionalActions: [
                   if (widget.onSwitchSection != null)
                     SwitchSectionButton(onPressed: widget.onSwitchSection!),

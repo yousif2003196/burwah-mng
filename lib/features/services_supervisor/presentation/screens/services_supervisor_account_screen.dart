@@ -174,9 +174,6 @@ class _ServicesSupervisorAccountScreenState
         'profileUpdated',
       );
     } finally {
-      nameController.dispose();
-      phoneController.dispose();
-      coverageController.dispose();
     }
   }
 

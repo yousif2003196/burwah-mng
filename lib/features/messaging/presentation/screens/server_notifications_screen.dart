@@ -28,7 +28,7 @@ import 'package:barwah_app/features/merchants/presentation/screens/merchant_prod
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_complaints_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_server_escalations_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_registration_review_screen.dart';
-import 'package:barwah_app/features/merchants/presentation/screens/merchant_withdrawals_review_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/finance_gate_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/vip_ad_deletion_requests_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/ad_quick_review_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/auction_mismatch_reports_screen.dart';
@@ -386,8 +386,10 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         return const HeadSupervisorRequestsScreen();
       case 'merchant_pending':
         return const MerchantRegistrationReviewScreen();
-      case 'merchant_withdrawal':
-        return const MerchantWithdrawalsReviewScreen();
+      case 'finance_gate':
+        final gate = n.refId;
+        if (gate != null) return FinanceGateDetailScreen(id: gate);
+        return FinanceGateScreen(box: AuthSession.backendRole == 'Admin' ? 'admin_inbox' : 'fs_mine');
       case 'support_ticket':
         if (AuthSession.backendRole == 'SupervisorForMerchant') {
           return const MerchantComplaintsScreen();

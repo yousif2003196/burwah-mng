@@ -246,9 +246,6 @@ class _ProductSupervisorProfileScreenState
         },
       ),
     );
-    current.dispose();
-    next.dispose();
-    confirm.dispose();
     if (changed == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(ar ? 'تم تغيير كلمة المرور' : 'Password changed')),

@@ -11,10 +11,8 @@ import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 /// - the service radius of all merchants (the circle around the store),
 /// - the radius for bicycle captains (on its own),
 /// - the radius for the other delivery methods (shared),
-/// - the delivery price: the base per order, the normal range it covers, and
-/// the price per extra km after it.
-/// Changes apply to everyone immediately and notify them (old orders keep their
-/// price).
+/// Changes apply to everyone immediately and notify them. سعر التوصيل بقى عند
+/// المشرف المالي بس (api/FinanceRates/delivery-pricing).
 class HeadSupervisorRadiusSettingsScreen extends StatefulWidget {
   const HeadSupervisorRadiusSettingsScreen({super.key});
 
@@ -44,9 +42,6 @@ class _HeadSupervisorRadiusSettingsScreenState
   final _store = _RadiusField(1, 100, 1);
   final _courier = _RadiusField(1, 100, 1);
   final _bicycle = _RadiusField(0.5, 30, 0.5);
-  final _baseFee = _RadiusField(5, 200, 1, unit: 'ج');
-  final _freeKm = _RadiusField(1, 50, 0.5);
-  final _perKm = _RadiusField(1, 50, 0.5, unit: 'ج');
   List<Map<String, dynamic>> _history = const [];
   bool _loading = true;
   bool _saving = false;
@@ -74,9 +69,6 @@ class _HeadSupervisorRadiusSettingsScreenState
     set(_store, 'storeServiceRadiusKm', 20);
     set(_courier, 'courierMaxTripKm', 30);
     set(_bicycle, 'bicycleMaxTripKm', 4);
-    set(_baseFee, 'baseDeliveryFee', 30);
-    set(_freeKm, 'deliveryFreeDistanceKm', 10);
-    set(_perKm, 'deliveryPricePerExtraKm', 5);
     _history = [
       for (final h in (data['history'] as List? ?? const []))
         if (h is Map) Map<String, dynamic>.from(h),
@@ -115,10 +107,6 @@ class _HeadSupervisorRadiusSettingsScreenState
         'نطاق الكباتن: ${_km(_courier.current)} ← ${_km(_courier.value)} كم (إشعار لكباتن الموتوسيكل والعربية والتوك توك)',
       if (_bicycle.changed)
         'نطاق الدراجة الهوائية: ${_km(_bicycle.current)} ← ${_km(_bicycle.value)} كم (إشعار لكباتن الدراجة)',
-      if (_baseFee.changed) 'سعر التوصيل: ${_km(_baseFee.current)} ← ${_km(_baseFee.value)} ج',
-      if (_freeKm.changed) 'الرينج الطبيعي: ${_km(_freeKm.current)} ← ${_km(_freeKm.value)} كم',
-      if (_perKm.changed) 'الكيلو الزيادة: ${_km(_perKm.current)} ← ${_km(_perKm.value)} ج',
-      if (_pricingChanged) 'إشعار لكل الكباتن بالسعر الجديد، والطلبات اللي اتعملت قبل كده بسعرها القديم.',
     ];
     if (changes.isEmpty) return;
     final ok = await showDialog<bool>(
@@ -164,9 +152,6 @@ class _HeadSupervisorRadiusSettingsScreenState
           if (_store.changed) 'storeServiceRadiusKm': _store.value,
           if (_courier.changed) 'courierMaxTripKm': _courier.value,
           if (_bicycle.changed) 'bicycleMaxTripKm': _bicycle.value,
-          if (_baseFee.changed) 'baseDeliveryFee': _baseFee.value,
-          if (_freeKm.changed) 'deliveryFreeDistanceKm': _freeKm.value,
-          if (_perKm.changed) 'deliveryPricePerExtraKm': _perKm.value,
         },
       );
       final body = response.data;
@@ -191,19 +176,9 @@ class _HeadSupervisorRadiusSettingsScreenState
     }
   }
 
-  bool get _pricingChanged => _baseFee.changed || _freeKm.changed || _perKm.changed;
-
-  /// A price example with the values on screen: an order 3 km beyond the range.
-  String get _example {
-    final km = _freeKm.value + 3;
-    final total = _baseFee.value + 3 * _perKm.value;
-    return 'مثال: طلب على بعد ${_km(km)} كم = ${_km(_baseFee.value)} + 3 × ${_km(_perKm.value)} = ${_km(total)} ج. '
-        'أي جزء من كيلو بيتحسب كيلو كامل.';
-  }
-
   @override
   Widget build(BuildContext context) {
-    final anyChange = _store.changed || _courier.changed || _bicycle.changed || _pricingChanged;
+    final anyChange = _store.changed || _courier.changed || _bicycle.changed;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -214,7 +189,7 @@ class _HeadSupervisorRadiusSettingsScreenState
           elevation: 0,
           centerTitle: true,
           title: const Text(
-            'النطاقات وسعر التوصيل',
+            'النطاقات',
             style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
           ),
         ),
@@ -278,52 +253,6 @@ class _HeadSupervisorRadiusSettingsScreenState
                   title: 'نطاق الدراجة الهوائية',
                   detail: 'نطاق منفصل لكباتن الدراجة الهوائية بس (الرحلة كلها).',
                   onChanged: (v) => setState(() => _bicycle.value = v),
-                ),
-                const SizedBox(height: 22),
-                Text(
-                  'سعر التوصيل',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w900, color: AppColors.ink),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'بيتطبّق على الطلبات الجديدة بس، وكل الكباتن بيوصلهم إشعار بالسعر الجديد.',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                ),
-                const SizedBox(height: 10),
-                _RadiusCard(
-                  field: _baseFee,
-                  icon: Icons.local_shipping_outlined,
-                  title: 'سعر التوصيل لكل طلب',
-                  detail: 'السعر الأساسي اللي العميل بيدفعه على أي طلب توصيل جوه الرينج الطبيعي.',
-                  onChanged: (v) => setState(() => _baseFee.value = v),
-                ),
-                const SizedBox(height: 12),
-                _RadiusCard(
-                  field: _freeKm,
-                  icon: Icons.social_distance_outlined,
-                  title: 'الرينج الطبيعي',
-                  detail: 'المسافة بين المحل والعميل اللي السعر الأساسي بيغطيها من غير زيادة.',
-                  onChanged: (v) => setState(() => _freeKm.value = v),
-                ),
-                const SizedBox(height: 12),
-                _RadiusCard(
-                  field: _perKm,
-                  icon: Icons.add_road_outlined,
-                  title: 'سعر الكيلو الزيادة',
-                  detail: 'بيتضاف على السعر الأساسي لكل كيلو بعد الرينج الطبيعي.',
-                  onChanged: (v) => setState(() => _perKm.value = v),
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.infoLight,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    _example,
-                    style: TextStyle(fontSize: 12, height: 1.5, color: AppColors.infoDark, fontWeight: FontWeight.w600),
-                  ),
                 ),
                 const SizedBox(height: 10),
                 Text(

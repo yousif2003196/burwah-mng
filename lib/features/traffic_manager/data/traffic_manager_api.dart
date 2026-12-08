@@ -6,7 +6,31 @@ import 'package:barwah_app/core/network/ops_api.dart';
 typedef Json = Map<String, dynamic>;
 typedef TmResult<T> = Future<Either<Failure, T>>;
 
+/// A place filter for the traffic manager. He is not tied to a governorate:
+/// his supervisors can be anywhere, and city ids repeat between governorates,
+/// so the screens keep one int per place: `governorateId * 10000 + cityId`
+/// (cityId 0 = the whole governorate). [split] turns it back into the
+/// `governorateId` / `cityId` query parameters the server takes.
+class TmPlace {
+  static const _factor = 10000;
+
+  static int key(int governorateId, [int cityId = 0]) => governorateId * _factor + cityId;
+
+  static ({int? governorateId, int? cityId}) split(int? key) {
+    if (key == null) return (governorateId: null, cityId: null);
+    if (key < _factor) return (governorateId: null, cityId: key);
+    final city = key % _factor;
+    return (governorateId: key ~/ _factor, cityId: city == 0 ? null : city);
+  }
+
+  static Map<String, Object?> query(int? key) {
+    final p = split(key);
+    return {'governorateId': p.governorateId, 'cityId': p.cityId};
+  }
+}
+
 /// Traffic manager (SupervisorOfGovernorate) endpoints, `api/TrafficManager/*`.
+/// Every `cityId` argument here is a [TmPlace] key.
 /// Every read returns the server's `data` as JSON; screens read it with the
 /// `json_read` helpers. Actions return the server message in [OpsResult].
 class TrafficManagerApi {
@@ -26,12 +50,12 @@ class TrafficManagerApi {
 
   // Home, flow, requests and decisions.
   TmResult<Json> home({int? cityId, int? supervisorId}) =>
-      _obj('home', {'cityId': cityId, 'supervisorId': supervisorId});
+      _obj('home', {...TmPlace.query(cityId), 'supervisorId': supervisorId});
 
   /// Flowchart per department; each node carries `supervisorsList` with every
   /// supervisor's numbers. [supervisorId] narrows the whole chart to one.
   TmResult<Json> flow({int? cityId, String? type, int? supervisorId}) =>
-      _obj('flow', {'cityId': cityId, 'type': type, 'supervisorId': supervisorId});
+      _obj('flow', {...TmPlace.query(cityId), 'type': type, 'supervisorId': supervisorId});
 
   /// Every action of the manager's supervisors (approved / held / rejected /
   /// deleted / other), newest first, 50 a page.
@@ -48,7 +72,7 @@ class TrafficManagerApi {
         'outcome': outcome,
         'type': type,
         'supervisorId': supervisorId,
-        'cityId': cityId,
+        ...TmPlace.query(cityId),
         'days': days,
         'search': search,
         'page': page,
@@ -56,10 +80,10 @@ class TrafficManagerApi {
 
   /// tab: waiting | decided. kind: products | used | services | merchants.
   TmResult<Json> requests({String tab = 'waiting', String? kind, String? status, int? cityId, String? search}) =>
-      _obj('requests', {'tab': tab, 'kind': kind, 'status': status, 'cityId': cityId, 'search': search});
+      _obj('requests', {'tab': tab, 'kind': kind, 'status': status, ...TmPlace.query(cityId), 'search': search});
 
   TmResult<Json> decisions({String? status, String? kind, int? cityId, String? search}) =>
-      _obj('decisions', {'status': status, 'kind': kind, 'cityId': cityId, 'search': search});
+      _obj('decisions', {'status': status, 'kind': kind, ...TmPlace.query(cityId), 'search': search});
 
   TmResult<List<Json>> redirectCandidates({required String kind, int? excludeId}) =>
       _list('redirect-candidates', {'kind': kind, 'excludeId': excludeId});
@@ -71,7 +95,7 @@ class TrafficManagerApi {
   // Supervisors.
   /// status: all | active | suspended | undistributed.
   TmResult<Json> supervisors({String? type, int? cityId, String? status, String? q}) =>
-      _obj('supervisors', {'type': type, 'cityId': cityId, 'status': status, 'q': q});
+      _obj('supervisors', {'type': type, ...TmPlace.query(cityId), 'status': status, 'q': q});
   TmResult<Json> supervisor(int id) => _obj('supervisors/$id');
   /// outcome: approved | held | rejected | deleted | other (null = all).
   TmResult<Json> supervisorLog(int id, {int page = 1, String? outcome}) =>
@@ -84,6 +108,7 @@ class TrafficManagerApi {
     required String phone,
     required String password,
     required String type,
+    required int governorateId,
     required List<int> cityIds,
     required List<String> permissions,
   }) =>
@@ -94,12 +119,15 @@ class TrafficManagerApi {
         'phone': phone,
         'password': password,
         'type': type,
+        'governorateId': governorateId,
         'cityIds': cityIds,
         'permissions': permissions,
       });
 
-  TmResult<OpsResult> updateScope(int id, {required List<int> cityIds, required List<String> permissions}) =>
-      OpsApi.guard(() => _api.put('$_base/supervisors/$id/scope', {'cityIds': cityIds, 'permissions': permissions}));
+  /// [governorateId] = the supervisor's governorate (his own; null keeps it).
+  TmResult<OpsResult> updateScope(int id, {int? governorateId, required List<int> cityIds, required List<String> permissions}) =>
+      OpsApi.guard(() => _api.put('$_base/supervisors/$id/scope',
+          {'governorateId': governorateId, 'cityIds': cityIds, 'permissions': permissions}));
   TmResult<OpsResult> setPassword(int id, String newPassword, {bool logoutAll = true}) =>
       _post('supervisors/$id/password', {'newPassword': newPassword, 'logoutAll': logoutAll});
   TmResult<OpsResult> logoutAll(int id) => _post('supervisors/$id/logout-all');
@@ -110,8 +138,10 @@ class TrafficManagerApi {
   TmResult<OpsResult> message(int id, {required String title, required String message}) =>
       _post('supervisors/$id/message', {'title': title, 'message': message});
 
-  /// {governorateId, governorate, governorateEn, cities[{id,name,nameEn,supervisors,byType}]}
-  TmResult<Json> cities() => _obj('cities');
+  /// {governorateId, governorate, governorateEn, cities[{id,name,nameEn,supervisors,byType}],
+  ///  governorates[{id,ar,en,supervisors}], areas[{governorateId,governorate,governorateEn,supervisors,allCities,cities}]}
+  /// The cities are those of [governorateId] (default: where most of his supervisors are).
+  TmResult<Json> cities({int? governorateId}) => _obj('cities', {'governorateId': governorateId});
   TmResult<Json> profile() => _obj('profile');
   TmResult<Json> audit({int page = 1, String? q}) => _obj('audit', {'page': page, 'q': q});
 
@@ -140,7 +170,7 @@ class TrafficManagerApi {
       _post('broadcast', {
         'target': target,
         'type': type,
-        'cityId': cityId,
+        ...TmPlace.query(cityId),
         'supervisorIds': supervisorIds,
         'title': title,
         'message': message,

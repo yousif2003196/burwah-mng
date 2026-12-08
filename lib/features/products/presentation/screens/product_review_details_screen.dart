@@ -1012,7 +1012,6 @@ class _ProductReviewDetailsScreenState
         ),
       ),
     );
-    controller.dispose();
     if (reason == null || !mounted) return;
     final sent = await send(reason);
     if (sent && mounted) Navigator.of(context).maybePop();

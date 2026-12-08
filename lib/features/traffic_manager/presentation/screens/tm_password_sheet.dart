@@ -32,6 +32,12 @@ class _PasswordSheetState extends State<_PasswordSheet> {
     super.dispose();
   }
 
+  static bool _strong(String v) =>
+      v.length >= 9 &&
+      v.contains(RegExp(r'[A-Z]')) &&
+      v.contains(RegExp(r'[a-z]')) &&
+      v.contains(RegExp(r'[^A-Za-z0-9]'));
+
   Future<void> _save() async {
     setState(() => _busy = true);
     final ok = await tmRun(context, () => tmApi.setPassword(widget.supervisorId, _new.text, logoutAll: _logoutAll));
@@ -42,9 +48,12 @@ class _PasswordSheetState extends State<_PasswordSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final tooShort = _new.text.isNotEmpty && _new.text.length < 8;
+    // Same policy as the server (Identity): 9+ characters, upper, lower and a
+    // symbol. A weaker password used to reach the server and fail there.
+    final strong = _strong(_new.text);
+    final tooShort = _new.text.isNotEmpty && !strong;
     final mismatch = _confirm.text.isNotEmpty && _confirm.text != _new.text;
-    final valid = _new.text.length >= 8 && _confirm.text == _new.text;
+    final valid = strong && _confirm.text == _new.text;
     return OpsSheetBody(
       title: tr(context, 'تغيير كلمة المرور', 'Change password'),
       subtitle: widget.name,
@@ -61,7 +70,7 @@ class _PasswordSheetState extends State<_PasswordSheet> {
         if (tooShort)
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
-            child: Text(tr(context, '8 حروف على الأقل', 'At least 8 characters'), style: TextStyle(fontSize: 12, color: AppColors.danger)),
+            child: Text(tr(context, '9 حروف على الأقل فيها حرف كبير وحرف صغير ورمز (مثل @)', 'At least 9 characters with upper, lower and a symbol'), style: TextStyle(fontSize: 12, color: AppColors.danger)),
           ),
         OpsField(
           label: tr(context, 'تأكيد كلمة المرور', 'Confirm password'),

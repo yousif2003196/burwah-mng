@@ -116,22 +116,25 @@ class _CourierApplicantScreenState extends State<CourierApplicantScreen> {
                   trailing: Text(tr(context, 'اضغط على أي مستند للتكبير', 'Tap to enlarge'),
                       style: TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
                 ),
-                GridView.count(
-                  crossAxisCount: 3,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 12,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: 0.62,
+                // Wrap بدل GridView بنسبة ثابتة: كل مستند بياخد الطول اللي محتاجه
+                // (التاريخ تحت المستند كان بيعمل overflow).
+                LayoutBuilder(builder: (context, box) {
+                  const gap = 10.0;
+                  final tile = (box.maxWidth - gap * 2) / 3;
+                  return Wrap(
+                  spacing: gap,
+                  runSpacing: 12,
                   children: [
                     for (final doc in d.documents)
-                      Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                      SizedBox(width: tile, child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                         DocThumb(url: doc.url, onTap: () => openDocument(context, doc.url, isArabic(context) ? doc.label : doc.labelEn)),
                         const SizedBox(height: 6),
                         Text(isArabic(context) ? doc.label : doc.labelEn,
                             maxLines: 1, overflow: TextOverflow.ellipsis,
                             style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: AppColors.ink)),
                         Text(
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           doc.expiresAt != null && doc.state == 'ok'
                               ? tr(context, 'سارية لـ ${doc.expiresAt!.year}', 'Valid to ${doc.expiresAt!.year}')
                               : docStateLabel(context, doc.state),
@@ -146,9 +149,10 @@ class _CourierApplicantScreenState extends State<CourierApplicantScreen> {
                             date: doc.shownDate,
                             onChanged: _cubit.load,
                           ),
-                      ]),
+                      ])),
                   ],
-                ),
+                );
+                }),
               ]),
             ),
             OpsNote(tr(context,

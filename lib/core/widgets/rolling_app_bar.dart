@@ -169,7 +169,9 @@ class _RollingAppBarState extends State<RollingAppBar>
           alignment: Alignment.topLeft,
           child: CompositedTransformFollower(
             link: _link,
-            showWhenUnlinked: false,
+            // true: if the page under the bar fails to lay out (an error),
+            // the bar stays visible so the user can still go back or sign out.
+            showWhenUnlinked: true,
             child: SizedBox(
               width: width,
               height: barHeight,

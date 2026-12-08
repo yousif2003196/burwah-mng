@@ -77,7 +77,6 @@ class _ProviderManagementPanelState extends State<ServiceProviderManagementPanel
         ),
       ),
     );
-    controller.dispose();
     return result;
   }
 

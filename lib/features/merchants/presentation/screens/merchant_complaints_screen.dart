@@ -150,7 +150,6 @@ class _MerchantComplaintsScreenState extends State<MerchantComplaintsScreen> {
         ),
       ),
     );
-    ctrl.dispose();
     if (resolution == null || !mounted) return;
     try {
       await _inbox.close(t.id, resolution: resolution);

@@ -62,7 +62,6 @@ class ApiEndpoints {
   static String merchantRequestInfo(int id) => '$_supervisorMerchant/merchants/$id/request-info';
   static String merchantSuspend(int id) => '$_supervisorMerchant/merchants/$id/suspend';
   static String merchantReactivate(int id) => '$_supervisorMerchant/merchants/$id/reactivate';
-  static String merchantCommission(int id) => '$_supervisorMerchant/merchants/$id/commission';
   static String merchantOrders(int id) => '$_supervisorMerchant/merchants/$id/orders';
   static String merchantOrderCancel(int orderId) => '$_supervisorMerchant/orders/$orderId/cancel';
   static String merchantProductHide(int id) => '$_supervisorMerchant/products/$id/hide';
@@ -74,7 +73,6 @@ class ApiEndpoints {
   /// [decision]: approve | reject | suspend | reopen
   static String merchantProductDecision(int id, String decision) => '$_supervisorMerchant/products/$id/$decision';
   static const merchantWithdrawals = '$_supervisorMerchant/withdrawals';
-  static String merchantWithdrawalRecommend(int id) => '$_supervisorMerchant/withdrawals/$id/recommend';
   // تمويل منتجات التجار (مميز / VIP): مشرف التجار بيوافق أو يرفض أو يطلب تعديل.
   static const productPromotions = 'api/ProductPromotions/supervisor';
   static const productPromotionsPendingCount = 'api/ProductPromotions/supervisor/pending-count';
@@ -266,12 +264,13 @@ class ApiEndpoints {
   static const bossRadiusSettings = '$_boss/radius-settings';
   /// Platform commission on merchants: the general rate plus per-merchant
   /// rates.
-  static const bossMerchantCommission = '$_boss/merchant-commission';
+  static const financeMerchantCommission = 'api/FinanceRates/merchant-commission';
+  static const financeDeliveryPricing = 'api/FinanceRates/delivery-pricing';
   /// Assigns merchants to merchant supervisors (filter=unassigned|all) and
   /// approves new merchants without a supervisor.
   static const bossMerchantAssignment = '$_boss/merchant-assignment';
   static String bossAssignMerchant(int merchantId) => '$_boss/merchant-assignment/$merchantId';
-  static String bossMerchantCommissionFor(int merchantId) => '$_boss/merchant-commission/$merchantId';
+  static String financeMerchantCommissionFor(int merchantId) => 'api/FinanceRates/merchant-commission/$merchantId';
 
   /// Name-change requests from the user app (`?status=pending|done`); the head
   /// of supervisors approves (optionally with a corrected name) or rejects.
