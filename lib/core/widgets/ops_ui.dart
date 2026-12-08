@@ -937,10 +937,15 @@ class OpsMenuTile extends StatelessWidget {
       onTap: onTap,
       leading: Icon(icon, color: color),
       title: Text(title, style: TextStyle(fontWeight: FontWeight.w700, color: color, fontSize: 14)),
+      // The hint goes under the title: in the trailing slot a long hint took all the width and
+      // squeezed the title into one letter per line.
+      subtitle: hint == null
+          ? null
+          : Text(hint!, maxLines: 2, overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (hint != null) Text(hint!, style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
           if ((badge ?? 0) > 0) ...[
             const SizedBox(width: 6),
             OpsBadge('${badge!}', tone: OpsTone.danger),
