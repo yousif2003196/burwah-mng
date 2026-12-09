@@ -8,15 +8,21 @@ import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart' show OpsPage;
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
+import 'package:barwah_app/features/admin/presentation/screens/admin/admin_cash_blocked_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applications_screen.dart' show CourierApplicationsScreen;
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_market_branches_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_merchants_without_manager_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_name_change_screen.dart';
+import 'package:barwah_app/features/merchants/presentation/screens/merchant_location_requests_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_radius_settings_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_vip_screen.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/head_settlements_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/stale_orders_screen.dart' show StaleOrdersScreen;
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_broadcast_sheet.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/profile/profile_cards.dart';
 import 'package:barwah_app/features/unassigned_reviews/presentation/screens/unassigned_reviews_screen.dart';
+import 'package:barwah_app/features/services_supervisor/presentation/screens/airport_trips_screen.dart';
 
 /// The executive manager' "more" tab: platform management tools and general
 /// notifications (moved here from the profile).
@@ -130,6 +136,54 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
           const SizedBox(height: 10),
           ScrollFx(
             child: _MoreEntry(
+              icon: Icons.fact_check_outlined,
+              tint: AppColors.infoDark,
+              background: AppColors.infoLight,
+              title: profileText(context, 'مراجعة طلبات المناديب', 'Courier order review'),
+              subtitle: profileText(context, 'صور الاستلام والتسليم، والطلبات اللي مفيش مشرف مناديب يراجعها',
+                  'Pickup / delivery photos, and orders with no couriers supervisor to review them'),
+              onTap: () => _open(const CourierOrderReviewScreen()),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ScrollFx(
+            child: _MoreEntry(
+              icon: Icons.hourglass_bottom_rounded,
+              tint: AppColors.warning,
+              background: AppColors.infoLight,
+              title: profileText(context, 'طلبات محدش قبلها', 'Orders nobody accepted'),
+              subtitle: profileText(context, 'طلبات عدّى عليها ساعتين من غير مندوب: اللي اتصعّدت ليك واللي مفيش مشرف مناديب يغطيها',
+                  'Orders with no courier after 2 hours: escalated to you or with no couriers supervisor'),
+              onTap: () => _open(const StaleOrdersScreen()),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ScrollFx(
+            child: _MoreEntry(
+              icon: Icons.account_balance_wallet_outlined,
+              tint: AppColors.successDark,
+              background: AppColors.infoLight,
+              title: profileText(context, 'طلبات التسوية', 'Settlement requests'),
+              subtitle: profileText(context, 'ابعت للمشرف المالي مين يستلم كام وليه، وتابع موافقة الأدمن',
+                  'Ask finance to pay someone, and follow the admin approval'),
+              onTap: () => _open(const HeadSettlementsScreen()),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ScrollFx(
+            child: _MoreEntry(
+              icon: Icons.lock_person_outlined,
+              tint: AppColors.danger,
+              background: AppColors.infoLight,
+              title: profileText(context, 'حسابات الكاش المقفول', 'Cash-locked accounts'),
+              subtitle: profileText(context, 'عملاء اتقفل عليهم الدفع عند الاستلام بسبب طلب ماتستلمش، وفك القفل',
+                  'Customers locked out of cash after a not-received order; unlock them'),
+              onTap: () => _open(const AdminCashBlockedScreen()),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ScrollFx(
+            child: _MoreEntry(
               icon: Icons.how_to_reg_outlined,
               tint: AppColors.infoDark,
               background: AppColors.infoLight,
@@ -159,6 +213,18 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
           const SizedBox(height: 10),
           ScrollFx(
             child: _MoreEntry(
+              icon: Icons.flight_takeoff_rounded,
+              tint: AppColors.info,
+              background: AppColors.infoLight,
+              title: profileText(context, 'رحلات المطار', 'Airport trips'),
+              subtitle: profileText(context, 'كل رحلات المطار: راجع وسعّر ورتّب العربية، خصوصًا اللي في أماكن مفيهاش مشرف خدمات',
+                  'All airport trips: review, price and arrange the car, especially where no services supervisor covers'),
+              onTap: () => _open(const AirportTripsScreen()),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ScrollFx(
+            child: _MoreEntry(
               icon: Icons.hub_outlined,
               tint: AppColors.warningDark,
               background: AppColors.warningLight,
@@ -178,6 +244,18 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
               subtitle: profileText(context, 'وافق على الاسم الجديد أو عدّله قبل الموافقة أو ارفضه بسبب',
                   'Approve, correct then approve, or reject with a reason'),
               onTap: () => _open(const HeadSupervisorNameChangeScreen()),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ScrollFx(
+            child: _MoreEntry(
+              icon: Icons.edit_location_alt_outlined,
+              tint: AppColors.infoDark,
+              background: AppColors.infoLight,
+              title: profileText(context, 'طلبات تغيير عنوان المحلات', 'Shop address change requests'),
+              subtitle: profileText(context, 'كل طلبات التجار لتغيير مكان المحل: تقدر توافق أو ترفض أي طلب، خصوصًا اللي ملهاش مشرف',
+                  'Every merchant request to move the shop: approve or reject any, especially those with no supervisor'),
+              onTap: () => _open(const MerchantLocationRequestsScreen()),
             ),
           ),
           const SizedBox(height: 18),

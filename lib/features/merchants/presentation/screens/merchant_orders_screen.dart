@@ -159,6 +159,8 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
   static (String, Color, Color) _status(String raw) => switch (raw) {
         'Delivered' => ('اتسلّم', AppColors.successDark, AppColors.successLight),
         'Cancelled' => ('ملغي', AppColors.dangerDark, AppColors.dangerLight),
+        // The customer didn't receive a cash / pickup order: cash is locked on their account.
+        'NoShow' => ('ماتستلمش', AppColors.dangerDark, AppColors.dangerLight),
         'OutForDelivery' || 'Shipped' => ('في الطريق', AppColors.infoDark, AppColors.infoLight),
         'Processing' => ('بيتجهّز', AppColors.warningDark, AppColors.warningLight),
         'PendingAdminApproval' => ('بانتظار الموافقة', AppColors.warningDark, AppColors.warningLight),
@@ -173,7 +175,7 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
 
   static String _group(String raw) => switch (raw) {
         'Delivered' => 'done',
-        'Cancelled' => 'cancelled',
+        'Cancelled' || 'NoShow' => 'cancelled',
         _ => 'open',
       };
 

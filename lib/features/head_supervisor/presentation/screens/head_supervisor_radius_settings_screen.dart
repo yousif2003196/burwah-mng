@@ -11,6 +11,9 @@ import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 /// - the service radius of all merchants (the circle around the store),
 /// - the radius for bicycle captains (on its own),
 /// - the radius for the other delivery methods (shared),
+/// - the new-order notification radius: only couriers within it (by their
+///   current GPS position, from the pickup point) are told about a new order
+///   (api/CourierReview/NotifyRadius, 20 km by default),
 /// Changes apply to everyone immediately and notify them. سعر التوصيل بقى عند
 /// المشرف المالي بس (api/FinanceRates/delivery-pricing).
 class HeadSupervisorRadiusSettingsScreen extends StatefulWidget {
@@ -42,6 +45,9 @@ class _HeadSupervisorRadiusSettingsScreenState
   final _store = _RadiusField(1, 100, 1);
   final _courier = _RadiusField(1, 100, 1);
   final _bicycle = _RadiusField(0.5, 30, 0.5);
+  /// نطاق إشعارات الطلبات الجديدة للمناديب (بالموقع الحالي).
+  final _notify = _RadiusField(1, 100, 1);
+  static const _notifyPath = 'api/CourierReview/NotifyRadius';
   List<Map<String, dynamic>> _history = const [];
   bool _loading = true;
   bool _saving = false;
@@ -75,7 +81,29 @@ class _HeadSupervisorRadiusSettingsScreenState
     ];
   }
 
+  Future<void> _loadNotify() async {
+    try {
+      final response = await _api.get<Object>(_notifyPath);
+      final body = response.data;
+      final data = body is Map ? body['data'] : null;
+      if (data is! Map || !mounted) return;
+      setState(() {
+        _notify.fallback = 20;
+        _notify.current = _num(data['radiusKm'], 20);
+        _notify.value = _notify.current;
+      });
+    } on Object {
+      // The backend without this setting yet: the card shows the default.
+    }
+  }
+
   Future<void> _load() async {
+    _notify.fallback = 20;
+    if (_notify.current == 0) {
+      _notify.current = 20;
+      _notify.value = 20;
+    }
+    await _loadNotify();
     try {
       final response = await _api.get<Object>(ApiEndpoints.bossRadiusSettings);
       final body = response.data;
@@ -107,6 +135,8 @@ class _HeadSupervisorRadiusSettingsScreenState
         'نطاق الكباتن: ${_km(_courier.current)} ← ${_km(_courier.value)} كم (إشعار لكباتن الموتوسيكل والعربية والتوك توك)',
       if (_bicycle.changed)
         'نطاق الدراجة الهوائية: ${_km(_bicycle.current)} ← ${_km(_bicycle.value)} كم (إشعار لكباتن الدراجة)',
+      if (_notify.changed)
+        'نطاق إشعارات الطلبات للمناديب: ${_km(_notify.current)} ← ${_km(_notify.value)} كم',
     ];
     if (changes.isEmpty) return;
     final ok = await showDialog<bool>(
@@ -145,6 +175,27 @@ class _HeadSupervisorRadiusSettingsScreenState
     );
     if (ok != true || !mounted) return;
     setState(() => _saving = true);
+    if (_notify.changed) {
+      try {
+        await _api.put<Object>(_notifyPath, data: {'radiusKm': _notify.value});
+        if (mounted) setState(() => _notify.current = _notify.value);
+      } on DioException catch (error) {
+        final body = error.response?.data;
+        final message = body is Map ? '${body['message'] ?? ''}'.trim() : '';
+        if (!mounted) return;
+        setState(() => _saving = false);
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(message.isEmpty ? 'تعذر حفظ نطاق الإشعارات. حاول تاني.' : message),
+        ));
+        return;
+      }
+    }
+    if (!_store.changed && !_courier.changed && !_bicycle.changed) {
+      if (!mounted) return;
+      setState(() => _saving = false);
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('اتحفظ نطاق الإشعارات')));
+      return;
+    }
     try {
       final response = await _api.put<Object>(
         ApiEndpoints.bossRadiusSettings,
@@ -178,7 +229,7 @@ class _HeadSupervisorRadiusSettingsScreenState
 
   @override
   Widget build(BuildContext context) {
-    final anyChange = _store.changed || _courier.changed || _bicycle.changed;
+    final anyChange = _store.changed || _courier.changed || _bicycle.changed || _notify.changed;
     return Directionality(
       textDirection: TextDirection.rtl,
       child: Scaffold(
@@ -253,6 +304,15 @@ class _HeadSupervisorRadiusSettingsScreenState
                   title: 'نطاق الدراجة الهوائية',
                   detail: 'نطاق منفصل لكباتن الدراجة الهوائية بس (الرحلة كلها).',
                   onChanged: (v) => setState(() => _bicycle.value = v),
+                ),
+                const SizedBox(height: 12),
+                _RadiusCard(
+                  field: _notify,
+                  icon: Icons.notifications_active_outlined,
+                  title: 'نطاق إشعارات الطلبات للمناديب',
+                  detail:
+                      'إشعار الطلب الجديد بيوصل بس للمناديب اللي موقعهم الحالي (GPS) في النطاق ده من مكان الاستلام، واللي مش معاهم طلب لسه ما سلّموهوش.',
+                  onChanged: (v) => setState(() => _notify.value = v),
                 ),
                 const SizedBox(height: 10),
                 Text(

@@ -10,6 +10,8 @@ import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cou
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/custody_deposit_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/decision_log_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/delivery_disputes_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/stale_orders_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/cs_common.dart';
 import 'package:barwah_app/features/supervisor_wallet/presentation/withdraw_requests_screen.dart';
 
@@ -94,6 +96,12 @@ class _CouriersSupervisorProfileScreenState extends State<CouriersSupervisorProf
           OpsCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(children: [
+              OpsMenuTile(icon: Icons.fact_check_outlined, title: tr(context, 'مراجعة طلبات المناديب', 'Courier order review'),
+                  hint: tr(context, 'صور الاستلام والتسليم وتأكيد الطلب', 'Pickup / delivery photos and confirmation'),
+                  onTap: () => pushPage<void>(context, const CourierOrderReviewScreen())),
+              OpsMenuTile(icon: Icons.hourglass_bottom_rounded, title: tr(context, 'طلبات محدش قبلها', 'Orders nobody accepted'),
+                  hint: tr(context, 'عدّى عليها ساعتين ومندوب ماقبلهاش', 'No courier accepted within 2 hours'),
+                  onTap: () => pushPage<void>(context, const StaleOrdersScreen())),
               OpsMenuTile(icon: Icons.report_problem_outlined, title: tr(context, 'نزاعات التوصيل', 'Delivery disputes'),
                   hint: tr(context, 'العميل بيقول ما وصلش', 'Not received'),
                   onTap: () => pushPage<void>(context, const DeliveryDisputesScreen())),

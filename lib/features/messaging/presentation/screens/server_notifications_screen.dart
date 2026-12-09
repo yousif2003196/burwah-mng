@@ -9,14 +9,22 @@ import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/realtime/realtime_hub.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/features/admin/presentation/screens/admin/admin_escalations_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/assign_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applicant_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applications_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_profile_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/custody_deposit_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/finance_approvals_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/my_finance_decisions_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/custody_deposits_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/payouts_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/platform_wallet_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/wallet_topups_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/delivery_disputes_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/stale_orders_screen.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/head_settlements_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_orders_monitor_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_decisions_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_complaints_screen.dart';
@@ -27,16 +35,20 @@ import 'package:barwah_app/features/merchants/presentation/screens/ads_managemen
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_product_details_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_product_promotions_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_complaints_screen.dart';
+import 'package:barwah_app/features/merchants/presentation/screens/merchant_location_requests_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_server_escalations_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_registration_review_screen.dart';
+import 'package:barwah_app/features/merchants/presentation/screens/supervised_merchants_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/finance_gate_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/vip_ad_deletion_requests_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/ad_quick_review_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/product_escalations_screen.dart';
+import 'package:barwah_app/features/products/presentation/screens/product_promotions_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/auction_mismatch_reports_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/product_supervisor_complaints_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_complaints_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_requests_review_screen.dart';
+import 'package:barwah_app/features/services_supervisor/presentation/screens/airport_trips_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_escalations_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/provider_applications_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_activity_screen.dart';
@@ -227,6 +239,7 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         'review_assignment_ended' => Icons.assignment_return_outlined,
         'wasalny_request_new' => Icons.handshake_outlined,
         'name_change' => Icons.badge_outlined,
+        'merchant_location_change' => Icons.edit_location_alt_outlined,
         'tm_directive' || 'tm_broadcast' => Icons.campaign_outlined,
         'tm_decision_overridden' || 'tm_decision_confirmed' => Icons.rule_outlined,
         'tm_redirected' => Icons.alt_route_outlined,
@@ -237,11 +250,21 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         'tm_merchants_unassigned' || 'tm_merchants_moved' => Icons.storefront_outlined,
         'complaint_against_supervisor' => Icons.report_gmailerrorred_outlined,
         'supervisor_escalation' => Icons.trending_up,
+        'stale_courier_order' => Icons.hourglass_bottom_rounded,
         'courier_application' => Icons.two_wheeler_outlined,
         'courier_cash' => Icons.payments_outlined,
         'platform_wallet' => Icons.account_balance_outlined,
         'finance_withdrawal_new' => Icons.account_balance_wallet_outlined,
-        'finance_topup_new' => Icons.add_card_outlined,
+        'finance_topup_new' || 'wallet_topup' => Icons.add_card_outlined,
+        'wallet_withdrawal' => Icons.account_balance_wallet_outlined,
+        'finance_approval' || 'finance_request_done' || 'finance_request_rejected' => Icons.verified_outlined,
+        'courier_assignment' || 'boss_order_ping' => Icons.local_shipping_outlined,
+        'head_escalation' || 'provider_escalation' => Icons.trending_up,
+        'supervisor_deletion_request' => Icons.person_remove_outlined,
+        'merchant_assigned' => Icons.storefront_outlined,
+        'promotion_offer' => Icons.local_offer_outlined,
+        'head_broadcast' || 'head_directive' || 'admin_broadcast' => Icons.campaign_outlined,
+        'head_warning' || 'head_explanation' || 'head_summon' || 'head_investigation' => Icons.report_outlined,
         _ => Icons.notifications_none_outlined,
       };
 
@@ -271,6 +294,13 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
       case 'used_complaint':
       case 'used_complaint_escalation':
         return complaints('follow');
+      // إعلان مستعمل جديد أو معدّل محتاج مراجعة: يفتح الإعلان نفسه.
+      case 'ad_review':
+        final adId = n.refId;
+        return adId != null && adId > 0 ? WasalnyPromotedAdReviewScreen(adId: '$adId') : null;
+      // العميل رد على عرض مدة وسعر الباقة.
+      case 'promotion_offer':
+        return const ProductPromotionsScreen(isWasalny: true);
       case 'wasalny_request':
       // طلب وصلني جديد (أو اتسند له من مدير الحركة لأن منطقته مفيهاش مشرف).
       case 'wasalny_request_new':
@@ -318,6 +348,10 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
   /// who wants to hand in cash opens his profile (collect from there).
   Widget? _couriersTarget(_ServerNotice n) {
     if (n.type == 'delivery_dispute_turn') return const DeliveryDisputesScreen();
+    // المندوب اعتذر/مردّش على الإسناد، أو المدير التنفيذي بينبّه على طلب: شاشة إسناد الطلبات.
+    if (n.type == 'courier_assignment' || n.type == 'boss_order_ping') return const AssignScreen();
+    // المالية أكّدت أو رفضت إيداع العهدة.
+    if (n.type == 'custody_deposit') return const CustodyDepositScreen();
     final id = n.refId;
     if (id == null || id <= 0) return null;
     return switch (n.type) {
@@ -334,6 +368,13 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         'finance_topup_new' => const WalletTopUpsScreen(),
         'finance_request' || 'delivery_dispute_finance' => const PayoutsScreen(type: 'decisions'),
         'custody_deposit' => const CustodyDepositsScreen(),
+        // طلب مستني موافقة المالية (مرتبات، نسب، ...) أو اتاخد فيه قرار.
+        'finance_gate' => n.refId != null ? FinanceGateDetailScreen(id: n.refId!) : const FinanceGateScreen(box: 'fs_mine'),
+        // طلب شحن/سحب من مستخدم (بيوصل للمالية والأدمن).
+        'wallet_topup' => const WalletTopUpsScreen(),
+        'wallet_withdrawal' => const PayoutsScreen(type: 'withdrawals'),
+        // الأدمن وافق أو رفض حاجة كانت مستنية توقيعه.
+        'finance_approval' => const FinanceApprovalsScreen(mine: true),
         _ => null,
       };
 
@@ -381,9 +422,35 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     return null;
   }
 
+  /// الأدمن: شكوى/تصعيد أو طلب حذف مشرف مستني قراره بيفتح غرفة القرارات،
+  /// وموافقات المالية وطلبات الشحن والسحب بتفتح طوابيرها.
+  Widget? _adminTarget(_ServerNotice n) => switch (n.type) {
+        'head_escalation' || 'supervisor_deletion_request' => const AdminEscalationsScreen(),
+        'finance_approval' => const FinanceApprovalsScreen(),
+        'wallet_topup' => const WalletTopUpsScreen(),
+        'wallet_withdrawal' => const PayoutsScreen(type: 'withdrawals'),
+        _ => null,
+      };
+
   Widget? _targetFor(_ServerNotice n) {
+    // طلب مندوب اتسلّم بصورة ومستني مراجعة (مشرف المناديب) أو تأكيد مالي (المدير المالي).
+    if (n.type == 'courier_review') {
+      final role = AuthSession.backendRole;
+      final id = n.refId;
+      final finance = role == 'Accountant';
+      final admin = role == 'Admin';
+      return id != null && id > 0
+          ? CourierOrderReviewDetailsScreen(orderId: id, canSupervise: !finance, canFinance: finance || admin)
+          : CourierOrderReviewScreen(canSupervise: !finance, canFinance: finance || admin);
+    }
     // إعلان/طلب في منطقة مفيهاش مشرف من قسمه: مدير الحركة والمدير التنفيذي يسندوه أو يراجعوه.
     if (n.type == 'unassigned_review') return UnassignedReviewsScreen(focusId: n.refId);
+    // تاجر طالب يغيّر مكان/عنوان محله: مشرفه (أو مدير الحركة/المدير التنفيذي لو ملوش مشرف) يوافق أو يرفض.
+    if (n.type == 'merchant_location_change') return MerchantLocationRequestsScreen(focusId: n.refId);
+    // رحلة مطار (جديدة أو اتغير فيها حاجة): تفتح الرحلة نفسها.
+    if (n.type == 'airport_trip') return AirportTripsScreen(focusId: n.refId);
+    // طلب عدّى عليه ساعتين من غير مندوب (أو اتصعّد لمدير الحركة/المدير التنفيذي): نفس الشاشة للكل.
+    if (n.type == 'stale_courier_order') return const StaleOrdersScreen();
     // طلب انضمام مندوب جديد وصل للمدير التنفيذي أو مدير الحركة (منطقته مفيهاش مشرف مناديب):
     // يفتح بيانات المندوب ومستنداته، ويقدر ياخد قراره من هناك.
     if (n.type == 'courier_application' &&
@@ -393,6 +460,35 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     }
     final fromManager = _managerNoticeTarget(n);
     if (fromManager != null) return fromManager;
+    if (AuthSession.backendRole == 'Admin') {
+      final admin = _adminTarget(n);
+      if (admin != null) return admin;
+    }
+    // المالية نفّذت أو رفضت قرار صرف طلبته: «قراراتي المالية».
+    // (رفض رد تأمين رحلة مطار بيوصل لمشرفين الخدمات: يفتح رحلات المطار).
+    if (n.type == 'finance_request_done' || n.type == 'finance_request_rejected') {
+      // تسوية المدير التنفيذي اتنفذت أو اترفضت: طلبات التسوية.
+      if (AuthSession.backendRole == 'BossOfSupervisor' && n.message.contains('تسوية')) {
+        return const HeadSettlementsScreen();
+      }
+      if (AuthSession.backendRole == 'SupervisorForServices' && n.title.contains('مطار')) {
+        return const AirportTripsScreen();
+      }
+      return const MyFinanceDecisionsScreen();
+    }
+    // تصعيد من مشرف ملوش مدير حركة، أو مزود خدمة محتاج قرار: طلبات المدير التنفيذي.
+    if (AuthSession.backendRole == 'BossOfSupervisor' &&
+        (n.type == 'supervisor_escalation' || n.type == 'provider_escalation')) {
+      return const HeadSupervisorRequestsScreen();
+    }
+    // العميل وافق/رفض/رد بعرض مضاد على عرض الباقة: طلبات الترويج.
+    if (AuthSession.backendRole == 'SupervisorForAd' && n.type == 'promotion_offer') {
+      return const ProductPromotionsScreen();
+    }
+    // تاجر اتوزع على مشرف التجار (مش مستني مراجعة): قائمة تجاره.
+    if (AuthSession.backendRole == 'SupervisorForMerchant' && n.type == 'merchant_assigned') {
+      return const SupervisedMerchantsScreen();
+    }
     if (AuthSession.backendRole == 'Accountant') return _financeTarget(n);
     if (AuthSession.backendRole == 'SupervisorUsed') return _wasalnyTarget(n);
     if (AuthSession.backendRole == 'SupervisorForDelivery') return _couriersTarget(n);
@@ -469,8 +565,22 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
       return;
     }
     final target = _targetFor(n);
-    if (target == null) return;
+    if (target == null) {
+      // إشعار للعلم بس (توجيه، تعميم، تغيير إعدادات...): مالوش شاشة، فنعرض نصه كامل.
+      _showDetails(n);
+      return;
+    }
     if (target is WasalnyRequestDetailsScreen ||
+        target is WasalnyPromotedAdReviewScreen ||
+        target is PayoutsScreen ||
+        target is WalletTopUpsScreen ||
+        target is PlatformWalletScreen ||
+        target is FinanceApprovalsScreen ||
+        target is MyFinanceDecisionsScreen ||
+        target is CustodyDepositScreen ||
+        target is SupervisedMerchantsScreen ||
+        target is FinanceGateScreen ||
+        target is FinanceGateDetailScreen ||
         target is ServicesEscalationsScreen ||
         target is ProviderApplicationsScreen ||
         target is MerchantServerEscalationsScreen ||
@@ -484,10 +594,13 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         target is CourierApplicantScreen ||
         target is CourierProfileScreen ||
         target is DeliveryDisputesScreen ||
+        target is CourierOrderReviewScreen ||
+        target is CourierOrderReviewDetailsScreen ||
         target is TmDecisionsScreen ||
         target is TmMerchantsScreen ||
         target is HeadMerchantsWithoutManagerScreen ||
         target is UnassignedReviewsScreen ||
+        target is AirportTripsScreen ||
         target is HeadOrdersMonitorScreen) {
       // شاشة الطلب ليها شريطها العلوي.
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => target));
@@ -504,6 +617,53 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         body: target,
       ),
     ));
+  }
+
+  void _showDetails(_ServerNotice n) {
+    final ar = Directionality.of(context) == TextDirection.rtl;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
+      builder: (sheetContext) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Icon(_iconFor(n.type), size: 24, color: AppColors.textSecondary),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(n.title, style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              SelectableText(n.message, style: const TextStyle(height: 1.5)),
+              const SizedBox(height: 12),
+              Text(
+                '${_age(n.createdAt)} · ${ar ? 'إشعار للعلم، مفيش إجراء مطلوب من هنا' : 'For your information, no action here'}',
+                style: TextStyle(color: AppColors.textMuted, fontSize: 12),
+              ),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: () => Navigator.of(sheetContext).pop(),
+                  child: Text(ar ? 'تمام' : 'OK'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _emptyOrFailed() => Padding(
@@ -566,7 +726,8 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     final fresh = _isNew(n);
     return InkWell(
       borderRadius: BorderRadius.circular(16),
-      onTap: openable ? () => _open(n) : null,
+      // كل إشعار بيتفتح: اللي ليه شاشة بيروحها، والباقي بيعرض نصه كامل.
+      onTap: () => _open(n),
       child: Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(

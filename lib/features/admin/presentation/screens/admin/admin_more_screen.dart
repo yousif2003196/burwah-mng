@@ -6,6 +6,7 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_account_settings_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_audit_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_broadcast_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/admin/admin_cash_blocked_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_service_commission_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_subscriptions_screen.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
@@ -140,6 +141,16 @@ class AdminMoreScreen extends StatelessWidget {
               ar: 'نسبة عامة ونسبة لكل قسم، والمقدم بيشوف السعر بعد خصمها',
               en: 'General and per-section percent; providers see the price after it'),
           onTap: () => _push(context, const AdminServiceCommissionScreen()),
+        ),
+        const SizedBox(height: 8),
+        AdminListRow(
+          icon: Icons.lock_person_outlined,
+          color: AppColors.danger,
+          title: adminText(context, ar: 'حسابات الكاش المقفول', en: 'Cash-locked accounts'),
+          subtitle: adminText(context,
+              ar: 'عملاء اتقفل عليهم الدفع عند الاستلام بسبب طلب ماتستلمش، وفك القفل',
+              en: 'Customers locked out of cash after a not-received order; unlock them'),
+          onTap: () => _push(context, const AdminCashBlockedScreen()),
         ),
         const SizedBox(height: 8),
         AdminListRow(

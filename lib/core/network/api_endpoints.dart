@@ -88,6 +88,13 @@ class ApiEndpoints {
 
   static const _supervisorForSr = 'api/SupervisorForSR';
 
+  // رحلات المطار (مشوار المطار): مراجعة وتسعير وترتيب العربية.
+  static const airportTrips = 'api/AirportTrips/supervisor';
+  static String airportTrip(int id) => 'api/AirportTrips/supervisor/$id';
+  static String airportTripAction(int id, String action) =>
+      'api/AirportTrips/supervisor/$id/$action';
+  static const airportExecutors = 'api/AirportTrips/supervisor/executors';
+
   static const serviceStats = '$_supervisorForSr/stats';
   static const servicePending = '$_supervisorForSr/pending';
   static const serviceRequests = '$_supervisorForSr/requests';
@@ -198,6 +205,11 @@ class ApiEndpoints {
 
   static const usedWallet = '$_supervisorUsed/wallet';
 
+  /// Customers whose cash on delivery / pickup was locked after a NoShow order, and unlocking one
+  /// (Admin and head supervisor).
+  static const adminCashBlockedUsers = 'api/Admin/cash-blocked-users';
+  static String adminCashUnblock(int userId) => 'api/Admin/cash-blocked-users/$userId/unblock';
+
   static const _boss = 'api/BossOfSupervisor';
 
   static const bossOverview = '$_boss/dashboard-overview';
@@ -285,6 +297,12 @@ class ApiEndpoints {
   static const nameChangeRequests = 'api/NameChange/requests';
   static String approveNameChange(int id) => 'api/NameChange/requests/$id/approve';
   static String rejectNameChange(int id) => 'api/NameChange/requests/$id/reject';
+
+  // طلبات التاجر لتغيير مكان/عنوان المحل: مشرف التجار بتاعه يوافق أو يرفض.
+  static const merchantLocationRequests = 'api/MerchantLocationChange/requests';
+  static const merchantLocationPendingCount = 'api/MerchantLocationChange/pending-count';
+  static String approveMerchantLocation(int id) => 'api/MerchantLocationChange/requests/$id/approve';
+  static String rejectMerchantLocation(int id) => 'api/MerchantLocationChange/requests/$id/reject';
 
   static const supervisorEscalations = 'api/SupervisorEscalations';
   static const mySupervisorEscalations = 'api/SupervisorEscalations/mine';

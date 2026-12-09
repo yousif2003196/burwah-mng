@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:barwah_app/features/finance/presentation/screens/service_disputes_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/finance_gate_screen.dart';
 import 'package:barwah_app/features/finance/presentation/widgets/promotion_prices_sheet.dart';
 import 'package:barwah_app/core/network/json_read.dart';
@@ -221,6 +222,12 @@ class _AdminFinanceScreenState extends State<AdminFinanceScreen> with AutomaticK
                 title: tr(context, 'اعتراضات الخدمات', 'Service disputes'),
                 hint: tr(context, 'فلوس خدمات محجوزة لحد القرار', 'Held service money awaiting a decision'),
                 onTap: () => _open(const ServiceDisputesScreen()),
+              ),
+              OpsMenuTile(
+                icon: Icons.delivery_dining_outlined,
+                title: tr(context, 'مراجعة طلبات المناديب', 'Courier order review'),
+                hint: tr(context, 'الصور وتأكيد المشرف والمالية', 'Photos, supervisor and finance confirmation'),
+                onTap: () => _open(const CourierOrderReviewScreen(canSupervise: true, canFinance: true)),
               ),
               OpsMenuTile(
                 icon: Icons.lock_clock_outlined,

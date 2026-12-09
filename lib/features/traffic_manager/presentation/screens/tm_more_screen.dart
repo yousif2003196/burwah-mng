@@ -16,7 +16,9 @@ import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_merc
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_pending_work_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/delivery_disputes_screen.dart' show DeliveryDisputesScreen;
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applications_screen.dart' show CourierApplicationsScreen;
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/stale_orders_screen.dart' show StaleOrdersScreen;
 import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart';
+import 'package:barwah_app/features/merchants/presentation/screens/merchant_location_requests_screen.dart';
 
 /// More (TM_More.png): the manager's details and who they follow, the wallet
 /// (shared withdraw widgets), and the menu.
@@ -83,6 +85,9 @@ class _TmMoreScreenState extends State<TmMoreScreen> {
           OpsCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(children: [
+              OpsMenuTile(icon: Icons.hourglass_bottom_rounded, title: tr(context, 'طلبات محدش قبلها', 'Orders nobody accepted'),
+                  hint: tr(context, 'اللي صعّدها مشرف المناديب ليك', 'Escalated to you by couriers supervisors'),
+                  onTap: () => pushPage<void>(context, const StaleOrdersScreen())),
               OpsMenuTile(icon: Icons.report_problem_outlined, title: tr(context, 'نزاعات التوصيل', 'Delivery disputes'),
                   onTap: () => pushPage<void>(context, const DeliveryDisputesScreen(asManager: true))),
               // مناديب جداد في نطاقه (مناطق مشرفينه) ومفيش مشرف مناديب مغطّي مكانهم: يقرر أو يسندهم لمشرفين المناديب بتوعه.
@@ -96,6 +101,9 @@ class _TmMoreScreenState extends State<TmMoreScreen> {
               // لأن مدير الحركة مش مربوط بمحافظة.
               OpsMenuTile(icon: Icons.storefront_outlined, title: tr(context, 'تجار بدون إشراف (التوزيع على المشرفين)', 'Unassigned merchants'),
                   onTap: () => pushPage<void>(context, const TmMerchantsScreen())),
+              // تجار طالبين يغيّروا مكان/عنوان المحل ومشرفهم موقوف أو ملوش مشرف: مدير الحركة يوافق أو يرفض.
+              OpsMenuTile(icon: Icons.edit_location_alt_outlined, title: tr(context, 'طلبات تغيير عنوان المحلات', 'Shop address change requests'),
+                  onTap: () => pushPage<void>(context, const MerchantLocationRequestsScreen())),
               OpsMenuTile(icon: Icons.campaign_outlined, title: tr(context, 'إشعارات ورسائل المشرفين', 'Notify supervisors'),
                   onTap: () => pushPage<void>(context, const TmBroadcastScreen())),
               OpsMenuTile(icon: Icons.delivery_dining_outlined, title: tr(context, 'مشرف المناديب', 'Couriers supervisor'),

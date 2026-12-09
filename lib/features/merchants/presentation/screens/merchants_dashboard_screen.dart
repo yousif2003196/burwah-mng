@@ -16,6 +16,7 @@ import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/features/merchants/presentation/widgets/escalations/merchant_server_escalations_button.dart';
+import 'package:barwah_app/features/merchants/presentation/widgets/merchant_location_requests_button.dart';
 
 class MerchantsDashboardScreen extends StatefulWidget {
   final bool showAppBar;
@@ -134,6 +135,9 @@ class _MerchantsDashboardScreenState extends State<MerchantsDashboardScreen> {
                       // 1.1 Escalations to the executive manager (from the
                       // server).
                       const ScrollFx(child: MerchantServerEscalationsButton()),
+                      const SizedBox(height: 12),
+                      // 1.2 التاجر بيطلب يغيّر مكان/عنوان محله والمشرف يوافق أو يرفض.
+                      const ScrollFx(child: MerchantLocationRequestsButton()),
                     ],
 
                     const SizedBox(height: 16),

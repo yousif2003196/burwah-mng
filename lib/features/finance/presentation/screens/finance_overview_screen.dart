@@ -13,6 +13,7 @@ import 'package:barwah_app/features/finance/presentation/screens/admin_rates_scr
 import 'package:barwah_app/features/finance/presentation/screens/finance_gate_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/merchant_commissions_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/service_disputes_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/staff_pay_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/platform_wallet_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/wallet_topups_screen.dart';
@@ -219,6 +220,12 @@ class _FinanceOverviewScreenState extends State<FinanceOverviewScreen>
               title: tr(context, 'اعتراضات الخدمات', 'Service disputes'),
               hint: tr(context, 'فلوس خدمات محجوزة لحد قرارك', 'Held service money awaiting you'),
               onTap: () => _open(const ServiceDisputesScreen()),
+            ),
+            OpsMenuTile(
+              icon: Icons.delivery_dining_outlined,
+              title: tr(context, 'مستحقات المناديب المعلّقة', 'Held courier pay'),
+              hint: tr(context, 'أكّد إن فلوس الطلب دخلت المحفظة عشان تتوزع', 'Confirm the money arrived so it is split'),
+              onTap: () => _open(const CourierOrderReviewScreen(canSupervise: false, canFinance: true)),
             ),
           ]),
 

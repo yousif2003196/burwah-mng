@@ -8,6 +8,7 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/finance/data/datasources/finance_controls_api.dart';
 import 'package:barwah_app/features/finance/data/datasources/finance_gate_refs.dart';
+import 'package:barwah_app/features/finance/presentation/screens/finance_request_details_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/platform_wallet_screen.dart' show platformMoney;
 import 'package:barwah_app/features/finance/presentation/widgets/finance_controls_sheets.dart';
 import 'package:barwah_app/features/finance/presentation/widgets/finance_gate_badge.dart';
@@ -171,6 +172,7 @@ class _PayoutsScreenState extends State<PayoutsScreen>
     return switch (p.str('kind')) {
       'order_cancel' => tr(context, 'إلغاء طلب واسترداد', 'Order cancel & refund'),
       'airport_deposit_refund' => tr(context, 'استرداد تأمين رحلة المطار', 'Airport trip deposit refund'),
+      'settlement' => tr(context, 'تسوية من المدير التنفيذي', 'Settlement from the executive director'),
       _ => title,
     };
   }
@@ -187,6 +189,8 @@ class _PayoutsScreenState extends State<PayoutsScreen>
               'The order is cancelled and everyone is told (no wallet money to return)'),
       'airport_deposit_refund' => tr(context, '$amount ج.م من تأمين رحلة المطار هترجع لمحفظة $who',
           "$amount EGP of the airport trip deposit goes back to $who's wallet"),
+      'settlement' => tr(context, 'هيروح للأدمن يوافق، وبعد موافقته $amount ج.م هتتضاف لمحفظة $who',
+          "Goes to the admin; once approved, $amount EGP is credited to $who"),
       _ => tr(context, 'المبلغ هيتضاف لمحفظة $who على طول', 'The amount is credited to $who right away'),
     };
   }
@@ -490,6 +494,14 @@ class _PayoutsScreenState extends State<PayoutsScreen>
           if (p.str('subtitle').isNotEmpty) OpsInfo(tr(context, 'التفاصيل', 'Details'), p.str('subtitle')),
           if (p.str('reference').isNotEmpty) OpsInfo(tr(context, 'المرجع', 'Reference'), p.str('reference')),
           if (p.str('requestedBy').isNotEmpty) OpsInfo(tr(context, 'قرار من', 'Decided by'), p.str('requestedBy')),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () => pushPage<void>(context, FinanceRequestDetailsScreen(id: p.integer('id'))),
+              icon: const Icon(Icons.fact_check_outlined, size: 18),
+              label: Text(tr(context, 'راجع الطلب بالكامل', 'Full review')),
+            ),
+          ),
         ],
         if (p.str('note').isNotEmpty) OpsInfo(tr(context, 'ملاحظة', 'Note'), p.str('note')),
         if (at != null)
