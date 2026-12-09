@@ -13,7 +13,9 @@ import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_cour
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_decisions_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_flow_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_merchants_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_pending_work_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/delivery_disputes_screen.dart' show DeliveryDisputesScreen;
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applications_screen.dart' show CourierApplicationsScreen;
 import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart';
 
 /// More (TM_More.png): the manager's details and who they follow, the wallet
@@ -83,7 +85,14 @@ class _TmMoreScreenState extends State<TmMoreScreen> {
             child: Column(children: [
               OpsMenuTile(icon: Icons.report_problem_outlined, title: tr(context, 'نزاعات التوصيل', 'Delivery disputes'),
                   onTap: () => pushPage<void>(context, const DeliveryDisputesScreen(asManager: true))),
-              // إعلانات وطلبات ومناديب المناطق اللي مفيهاش مشرف بقت عند المدير التنفيذي (هو اللي بيوزّعها)،
+              // مناديب جداد في نطاقه (مناطق مشرفينه) ومفيش مشرف مناديب مغطّي مكانهم: يقرر أو يسندهم لمشرفين المناديب بتوعه.
+              OpsMenuTile(icon: Icons.how_to_reg_outlined, title: tr(context, 'طلبات مناديب من غير مشرف', 'Courier requests without a supervisor'),
+                  onTap: () => pushPage<void>(context, OpsPage(
+                        title: tr(context, 'طلبات مناديب من غير مشرف', 'Courier requests without a supervisor'),
+                        subtitle: tr(context, 'في نطاق مشرفينك', "In your supervisors' areas"),
+                        body: const CourierApplicationsScreen(asManager: true),
+                      ))),
+              // إعلانات وطلبات المناطق اللي مفيهاش مشرف عند المدير التنفيذي (هو اللي بيوزّعها)،
               // لأن مدير الحركة مش مربوط بمحافظة.
               OpsMenuTile(icon: Icons.storefront_outlined, title: tr(context, 'تجار بدون إشراف (التوزيع على المشرفين)', 'Unassigned merchants'),
                   onTap: () => pushPage<void>(context, const TmMerchantsScreen())),
@@ -91,6 +100,8 @@ class _TmMoreScreenState extends State<TmMoreScreen> {
                   onTap: () => pushPage<void>(context, const TmBroadcastScreen())),
               OpsMenuTile(icon: Icons.delivery_dining_outlined, title: tr(context, 'مشرف المناديب', 'Couriers supervisor'),
                   onTap: () => pushPage<void>(context, const TmCouriersSupervisorsScreen())),
+              OpsMenuTile(icon: Icons.assessment_outlined, title: tr(context, 'شغل المشرفين (المتعلّق عند كل مشرف وتقاريره)', "Supervisors' work reports"),
+                  onTap: () => pushPage<void>(context, const TmPendingWorkScreen())),
               OpsMenuTile(icon: Icons.timeline_outlined, title: tr(context, 'نشاط المشرفين (كل القرارات)', "Supervisors' activity"),
                   onTap: () => pushPage<void>(context, const TmActivityScreen())),
               OpsMenuTile(icon: Icons.fact_check_outlined, title: tr(context, 'المعلّق والمرفوض بانتظارك', 'Held & rejected for you'),

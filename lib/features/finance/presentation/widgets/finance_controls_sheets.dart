@@ -5,20 +5,33 @@ import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/finance/data/datasources/finance_controls_api.dart';
+import 'package:barwah_app/features/finance/data/datasources/finance_gate_refs.dart';
 
 /// Sheets المشرف المالي: تعليق السحب، تسوية رصيد، سبب الرفض بأسباب جاهزة، وقرار الأدمن.
 /// كل sheet بيمسك الـ controllers بتاعته ويقفلها في dispose (مش بعد الـ await).
 
 /// بيشغّل [call] ويعرض رسالة السيرفر؛ بيرجّع النتيجة لو نجح.
+///
+/// لو العملية عدّت على بوابة القرارات المالية ([isPendingApproval]) فهي لسه **ما اتنفذتش**: الرسالة بتظهر
+/// بلون معلومة مش نجاح، والكاش [FinanceGateRefs] بيتحدث عشان البند يبان عليه «مستني الأدمن».
+/// الشاشة اللي بتنادي لازم تحمّل تاني ومتشيلش البند.
 Future<OpsResult?> runFinanceCall(BuildContext context, Future<OpsResult> Function() call) async {
+  final messenger = ScaffoldMessenger.maybeOf(context);
+  final doneText = tr(context, 'تم', 'Done');
+  final errorText = tr(context, 'حصل خطأ', 'Something went wrong');
+  final pendingText = tr(context, 'اتبعت للأدمن ومستني موافقته', 'Sent to the admin for approval');
+  final r = await OpsApi.guard(call);
   OpsResult? out;
-  await runAction(context, () async {
-    final r = await OpsApi.guard(call);
-    return r.fold((f) => (ok: false, message: f.message), (s) {
+  final ({String text, Color color}) shown = r.fold(
+    (f) => (text: f.message.isNotEmpty ? f.message : errorText, color: AppColors.danger),
+    (s) {
       out = s;
-      return (ok: true, message: s.message);
-    });
-  });
+      if (isPendingApproval(s)) return (text: s.message.isNotEmpty ? s.message : pendingText, color: AppColors.info);
+      return (text: s.message.isNotEmpty ? s.message : doneText, color: AppColors.success);
+    },
+  );
+  messenger?.showSnackBar(SnackBar(content: Text(shown.text), backgroundColor: shown.color));
+  if (isPendingApproval(out)) await FinanceGateRefs.refresh();
   return out;
 }
 

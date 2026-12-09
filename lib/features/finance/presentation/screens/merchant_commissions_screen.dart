@@ -8,6 +8,8 @@ import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
+import 'package:barwah_app/features/finance/data/datasources/finance_gate_refs.dart';
+import 'package:barwah_app/features/finance/presentation/widgets/finance_gate_badge.dart';
 
 ApiConsumer get _api => sl<ApiConsumer>(instanceName: 'berwah');
 
@@ -68,6 +70,8 @@ class _MerchantCommissionsScreenState extends State<MerchantCommissionsScreen> {
       final body = r.data;
       final data = body is Map ? body['data'] : null;
       if (data is! Map) throw const FormatException('bad commission');
+      // التعديلات اللي مستنية الأدمن بتتعلّم على العامة وعلى كل تاجر.
+      await FinanceGateRefs.refresh();
       if (!mounted) return;
       setState(() {
         _global = data['global'] is Map ? Map<String, dynamic>.from(data['global'] as Map) : null;
@@ -345,6 +349,13 @@ class _MerchantCommissionsScreenState extends State<MerchantCommissionsScreen> {
             'بتتخصم من كل طلب بيتم عن طريق التطبيق قبل ما الفلوس تنزل محفظة التاجر، لكل تاجر ملوش عمولة خاصة.',
             style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5, height: 1.5),
           ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: FinanceGateBadge(
+              lookup: () => FinanceGateRefs.forEndpoint(ApiEndpoints.financeMerchantCommission),
+              onChanged: _load,
+            ),
+          ),
         ],
       ),
     );
@@ -389,6 +400,11 @@ class _MerchantCommissionsScreenState extends State<MerchantCommissionsScreen> {
                       '${commission['label'] ?? '—'}${'${m['city'] ?? ''}'.trim().isEmpty ? '' : ' • ${m['city']}'}',
                       style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5),
                     ),
+                    if (m['id'] is num)
+                      FinanceGateBadge(
+                        lookup: () => FinanceGateRefs.forEndpoint(ApiEndpoints.financeMerchantCommissionFor((m['id'] as num).toInt())),
+                        onChanged: _load,
+                      ),
                   ],
                 ),
               ),

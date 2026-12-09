@@ -13,6 +13,7 @@ import 'package:barwah_app/features/finance/presentation/screens/admin_rates_scr
 import 'package:barwah_app/features/finance/presentation/screens/finance_gate_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/merchant_commissions_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/service_disputes_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/staff_pay_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/platform_wallet_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/wallet_topups_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/payouts_screen.dart';
@@ -206,6 +207,12 @@ class _FinanceOverviewScreenState extends State<FinanceOverviewScreen>
               icon: Icons.storefront_outlined,
               title: tr(context, 'عمولة كل تاجر', 'Per-merchant commission'),
               onTap: () => _open(const MerchantCommissionsScreen()),
+            ),
+            OpsMenuTile(
+              icon: Icons.badge_outlined,
+              title: tr(context, 'مرتبات ونسب الموظفين', 'Staff salaries & shares'),
+              hint: tr(context, 'مرتب ونسبة كل مشرف ومدير حركة والمدير التنفيذي', 'Each supervisor, traffic manager & executive director'),
+              onTap: () => _open(const StaffPayScreen()),
             ),
             OpsMenuTile(
               icon: Icons.gavel_outlined,

@@ -26,6 +26,16 @@ enum Permission {
   final String key;
 }
 
+/// Cities (or a whole governorate) outside the supervisor's own governorate
+/// that he also covers.
+class ScopeExtraArea {
+  final String governorate;
+  final String governorateEn;
+  final bool allCities;
+  final List<ScopeCity> cities;
+  const ScopeExtraArea(this.governorate, this.governorateEn, this.allCities, this.cities);
+}
+
 /// A city in the supervisor's area.
 class ScopeCity {
   final int id;
@@ -50,6 +60,9 @@ class SupervisorScope {
   final String managerRole;
   final Set<String> permissions;
 
+  /// Areas outside his own governorate (empty = his governorate only).
+  final List<ScopeExtraArea> extraAreas;
+
   /// false = the supervisor has no permission list yet (older accounts): every
   /// action is allowed, as before.
   final bool permissionsConfigured;
@@ -71,6 +84,7 @@ class SupervisorScope {
     this.managerName = '',
     this.managerRole = '',
     this.permissions = const {},
+    this.extraAreas = const [],
     this.permissionsConfigured = false,
     this.isDistributed = true,
   });
@@ -88,6 +102,15 @@ class SupervisorScope {
         managerName: json.str('managerName'),
         managerRole: json.str('managerRole'),
         permissions: json.strs('permissions').toSet(),
+        extraAreas: json
+            .objs('extraAreas')
+            .map((a) => ScopeExtraArea(
+                  a.str('governorate'),
+                  a.str('governorateEn', a.str('governorate')),
+                  a.flag('allCities'),
+                  a.objs('cities').map((c) => ScopeCity(c.integer('id'), c.str('name'), c.str('nameEn', c.str('name')))).toList(),
+                ))
+            .toList(),
         permissionsConfigured: json.flag('permissionsConfigured'),
         isDistributed: json.flag('isDistributed', true),
       );

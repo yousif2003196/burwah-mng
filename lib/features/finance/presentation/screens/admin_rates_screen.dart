@@ -6,8 +6,10 @@ import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/finance/data/datasources/finance_controls_api.dart';
+import 'package:barwah_app/features/finance/data/datasources/finance_gate_refs.dart';
 import 'package:barwah_app/features/finance/presentation/screens/platform_wallet_screen.dart' show platformMoney;
 import 'package:barwah_app/features/finance/presentation/widgets/finance_controls_sheets.dart';
+import 'package:barwah_app/features/finance/presentation/widgets/finance_gate_badge.dart';
 
 /// كل نسب وأسعار التطبيق (`api/FinancialSupervisor/commissions` للعرض). المشرف المالي بس اللي بيعدّل،
 /// وأي تعديل بيروح للأدمن العام يوافق؛ ولو الأدمن عدّل من هنا بيروح طلب للمشرف المالي (FinanceGate على السيرفر).
@@ -42,6 +44,7 @@ class _AdminRatesScreenState extends State<AdminRatesScreen> {
       _error = null;
     });
     final r = await OpsApi.guard(() async => asJson(await _api.get('api/FinancialSupervisor/commissions', query: {'period': 'month'})));
+    await FinanceGateRefs.refresh();
     if (!mounted) return;
     r.fold(
       (f) => setState(() {
@@ -54,6 +57,26 @@ class _AdminRatesScreenState extends State<AdminRatesScreen> {
       }),
     );
   }
+
+  /// كل الـ endpoints اللي الشاشة دي بتعدّل بيها (للبانر).
+  static const _gatePaths = [
+    'api/FinanceRates/merchant-commission',
+    'api/FinanceRates/delivery-pricing',
+    'api/FinanceControls/settings',
+    'api/Admin/service-commission',
+    'api/BossOfSupervisor/cod-fee',
+  ];
+
+  /// طلب البوابة على النسبة دي (لو فيه).
+  FinanceGateRef? _gateFor(String key) => switch (key) {
+        'merchant_commission' => FinanceGateRefs.forEndpoint('api/FinanceRates/merchant-commission'),
+        'delivery_price' => FinanceGateRefs.forEndpoint('api/FinanceRates/delivery-pricing'),
+        'courier_commission' => FinanceGateRefs.forEndpoint('api/FinanceControls/settings', bodyKey: 'courierCommissionPercent'),
+        'withdrawal_fee' => FinanceGateRefs.forEndpoint('api/FinanceControls/settings', bodyKey: 'cashFeePercent'),
+        'service_commission' => FinanceGateRefs.forEndpoint('api/Admin/service-commission'),
+        'cod_fee' => FinanceGateRefs.forEndpoint('api/BossOfSupervisor/cod-fee'),
+        _ => null,
+      };
 
   List<Map<String, dynamic>> get _subs => _data?.objs('serviceSubCategories') ?? const [];
   List<Map<String, dynamic>> get _govs => _data?.objs('codGovernorates') ?? const [];
@@ -175,6 +198,7 @@ class _AdminRatesScreenState extends State<AdminRatesScreen> {
             else if (d == null)
               OpsErrorView(message: _error ?? tr(context, 'تعذر التحميل', 'Could not load'), onRetry: _load)
             else ...[
+              FinanceGatePendingBanner(paths: _gatePaths, onChanged: _load),
               for (final r in d.objs('rates'))
                 OpsCard(
                   onTap: r['edit'] is Map ? () => _edit(r) : null,
@@ -190,6 +214,8 @@ class _AdminRatesScreenState extends State<AdminRatesScreen> {
                           tr(context, 'دخلت الشهر ده: ${platformMoney(r.obj('revenue').dbl('amount'))} ج.م', 'This month: ${platformMoney(r.obj('revenue').dbl('amount'))}'),
                           style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
                         ),
+                        if (_gateFor(r.str('key')) case final gate?)
+                          Padding(padding: const EdgeInsets.only(top: 6), child: FinanceGateChip(gate: gate, onChanged: _load)),
                       ]),
                     ),
                     if (r['edit'] is Map) Icon(Icons.edit_outlined, color: AppColors.textMuted, size: 20),

@@ -21,7 +21,8 @@ class _HeadTmDecisionsReviewScreenState extends State<HeadTmDecisionsReviewScree
   static const _base = 'api/BossOfSupervisor/oversight/tm-decisions';
   OpsApi get _api => sl<OpsApi>();
 
-  String _action = 'changed';
+  // «الكل» افتراضي: التأكيدات كمان قرارات، و«غيّروا» لوحده كان بيبان فاضي لو مدير الحركة أكّد بس.
+  String _action = 'all';
   int _days = 30;
   bool _loading = true;
   String? _error;
@@ -122,6 +123,7 @@ class _HeadTmDecisionsReviewScreenState extends State<HeadTmDecisionsReviewScree
           padding: const EdgeInsets.fromLTRB(14, 10, 14, kOpsBottomGap),
           children: [
             OpsChips(chips: [
+              OpsChipData(tr(context, 'الكل', 'All'), selected: _action == 'all', onTap: () => pick('all')),
               OpsChipData(tr(context, 'غيّروا قرار المشرف', 'Changed'), selected: _action == 'changed', onTap: () => pick('changed')),
               OpsChipData(tr(context, 'قبول', 'Accepted'), selected: _action == 'accept', onTap: () => pick('accept')),
               OpsChipData(tr(context, 'رفض نهائي', 'Rejected'), selected: _action == 'reject', onTap: () => pick('reject')),
@@ -141,7 +143,13 @@ class _HeadTmDecisionsReviewScreenState extends State<HeadTmDecisionsReviewScree
             else if (_error != null)
               OpsErrorView(message: _error!, onRetry: _load)
             else if (_items.isEmpty)
-              OpsEmpty(text: tr(context, 'مفيش قرارات هنا', 'No decisions'), icon: Icons.fact_check_outlined)
+              OpsEmpty(
+                text: tr(
+                    context,
+                    'مفيش قرارات لمديرين الحركة في الفترة دي. الصفحة دي بتعرض بس قرارات مدير الحركة على الإعلانات والطلبات اللي مشرفينه علّقوها أو رفضوها (تأكيد / قبول / رفض / تحويل).',
+                    "No traffic-manager decisions in this period. This page only lists a manager's decisions on items their supervisors held or rejected."),
+                icon: Icons.fact_check_outlined,
+              )
             else
               for (final d in _items) _card(d),
           ],

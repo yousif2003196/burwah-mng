@@ -6,7 +6,9 @@ import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/doc_viewer.dart';
+import 'package:barwah_app/features/finance/data/datasources/finance_gate_refs.dart';
 import 'package:barwah_app/features/finance/presentation/widgets/finance_controls_sheets.dart';
+import 'package:barwah_app/features/finance/presentation/widgets/finance_gate_badge.dart';
 
 /// طلبات شحن المحافظ (إيداعات العملاء والتجار): المشرف المالي بيراجع إيصال التحويل
 /// ورقم العملية ويوافق (الرصيد بيتضاف بعد خصم رسوم الطريقة، والرسوم بتدخل محفظة التطبيق)
@@ -44,6 +46,7 @@ class _WalletTopUpsScreenState extends State<WalletTopUpsScreen> {
       _error = null;
     });
     final r = await OpsApi.guard(() async => await _api.get(_base, query: {'status': _tab}));
+    await FinanceGateRefs.refresh();
     if (!mounted) return;
     r.fold(
       (f) => setState(() {
@@ -93,13 +96,11 @@ class _WalletTopUpsScreenState extends State<WalletTopUpsScreen> {
 
   Future<void> _act(int id, Future<OpsResult> Function() call) async {
     setState(() => _busy.add(id));
-    final done = await runAction(context, () async {
-      final r = await OpsApi.guard(call);
-      return r.fold((f) => (ok: false, message: f.message), (s) => (ok: true, message: s.message));
-    });
+    // لو اتبعت للأدمن (pendingApproval) الطلب بيفضل مستني وبيتعلّم عليه، مش بيتشال.
+    final done = await runFinanceCall(context, call);
     if (!mounted) return;
     setState(() => _busy.remove(id));
-    if (done) _load();
+    if (done != null) _load();
   }
 
   @override
@@ -146,6 +147,7 @@ class _WalletTopUpsScreenState extends State<WalletTopUpsScreen> {
     final busy = _busy.contains(id);
     final proof = t.str('proofImageUrl');
     final created = t.date('createdAt')?.toLocal();
+    final gate = _tab == 0 ? FinanceGateRefs.forItem('$_base/$id') : null;
     return OpsCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
@@ -158,6 +160,7 @@ class _WalletTopUpsScreenState extends State<WalletTopUpsScreen> {
           Text('${_money(t.dbl('amount'))} ${tr(context, 'ج.م', 'EGP')}',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900, color: AppColors.successDark)),
         ]),
+        if (gate != null) Padding(padding: const EdgeInsets.only(top: 6), child: FinanceGateChip(gate: gate, onChanged: _load)),
         const SizedBox(height: 8),
         OpsInfo(tr(context, 'الطريقة', 'Method'), t.str('method')),
         OpsInfo(tr(context, 'رقم العملية', 'Reference'), t.str('referenceNumber')),
@@ -189,18 +192,22 @@ class _WalletTopUpsScreenState extends State<WalletTopUpsScreen> {
         ],
         if (_tab == 0) ...[
           const SizedBox(height: 10),
-          OpsButtonRow(children: [
-            OpsButton(
-              label: tr(context, 'رفض', 'Reject'),
-              kind: OpsButtonKind.danger,
-              onPressed: busy ? null : () => _reject(t),
-            ),
-            OpsButton(
-              label: tr(context, 'اعتماد وإضافة الرصيد', 'Approve & credit'),
-              busy: busy,
-              onPressed: busy ? null : () => _approve(t),
-            ),
-          ]),
+          FinanceGateItemActions(
+            gate: gate,
+            onChanged: _load,
+            child: OpsButtonRow(children: [
+              OpsButton(
+                label: tr(context, 'رفض', 'Reject'),
+                kind: OpsButtonKind.danger,
+                onPressed: busy ? null : () => _reject(t),
+              ),
+              OpsButton(
+                label: tr(context, 'اعتماد وإضافة الرصيد', 'Approve & credit'),
+                busy: busy,
+                onPressed: busy ? null : () => _approve(t),
+              ),
+            ]),
+          ),
         ],
       ]),
     );

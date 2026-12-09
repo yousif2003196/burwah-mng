@@ -5,9 +5,11 @@ import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/finance/data/datasources/finance_controls_api.dart';
+import 'package:barwah_app/features/finance/data/datasources/finance_gate_refs.dart';
 import 'package:barwah_app/features/finance/presentation/screens/finance_accounts_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/platform_wallet_screen.dart' show platformMoney;
 import 'package:barwah_app/features/finance/presentation/widgets/finance_controls_sheets.dart';
+import 'package:barwah_app/features/finance/presentation/widgets/finance_gate_badge.dart';
 
 String _when(DateTime? at) {
   if (at == null) return '';
@@ -68,6 +70,7 @@ class _AdminFinanceSettingsScreenState extends State<AdminFinanceSettingsScreen>
       _error = null;
     });
     final r = await OpsApi.guard(() => _api.settings(fresh: true));
+    await FinanceGateRefs.refresh();
     if (!mounted) return;
     r.fold(
       (f) => setState(() {
@@ -105,10 +108,14 @@ class _AdminFinanceSettingsScreenState extends State<AdminFinanceSettingsScreen>
     final done = await runFinanceCall(context, () => _api.saveSettings(body));
     if (!mounted) return;
     setState(() => _saving = false);
-    if (done != null) {
-      final data = done.data;
-      if (data is Map) setState(() => _fill(Map<String, dynamic>.from(data)));
+    if (done == null) return;
+    // اتبعت للموافقة: الإعدادات ما اتغيرتش، فنرجّع اللي على السيرفر والبانر بيوضح إن فيه تعديل مستني.
+    if (isPendingApproval(done)) {
+      await _load();
+      return;
     }
+    final data = done.data;
+    if (data is Map) setState(() => _fill(Map<String, dynamic>.from(data)));
   }
 
   Future<void> _editMethod([int? index]) async {
@@ -141,6 +148,7 @@ class _AdminFinanceSettingsScreenState extends State<AdminFinanceSettingsScreen>
               : ListView(
                   padding: const EdgeInsets.fromLTRB(14, 12, 14, 40),
                   children: [
+                    FinanceGatePendingBanner(paths: const ['api/FinanceControls/settings'], onChanged: _load),
                     OpsCard(
                       borderColor: _paused ? AppColors.dangerBorder : null,
                       child: SwitchListTile(
@@ -414,6 +422,7 @@ class _FinanceHoldsScreenState extends State<FinanceHoldsScreen> {
       _error = null;
     });
     final r = await OpsApi.guard(() => FinanceControlsApi().holds());
+    await FinanceGateRefs.refresh();
     if (!mounted) return;
     r.fold(
       (f) => setState(() {
@@ -463,8 +472,13 @@ class _FinanceHoldsScreenState extends State<FinanceHoldsScreen> {
                         ].where((x) => x.isNotEmpty).join(' · '),
                         style: TextStyle(fontSize: 11.5, color: AppColors.textMuted),
                       ),
+                      FinanceGateBadge(lookup: () => FinanceGateRefs.forItem('api/FinanceControls/holds/${h.integer('id')}'), onChanged: _load),
                       const SizedBox(height: 8),
-                      OpsButton(label: tr(context, 'شيل التعليق', 'Lift'), kind: OpsButtonKind.outline, onPressed: () => _lift(h)),
+                      FinanceGateItemActions(
+                        gate: FinanceGateRefs.forItem('api/FinanceControls/holds/${h.integer('id')}'),
+                        onChanged: _load,
+                        child: OpsButton(label: tr(context, 'شيل التعليق', 'Lift'), kind: OpsButtonKind.outline, onPressed: () => _lift(h)),
+                      ),
                     ]),
                   ),
             ],

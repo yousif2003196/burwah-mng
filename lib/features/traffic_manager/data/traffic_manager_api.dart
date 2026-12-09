@@ -101,6 +101,26 @@ class TrafficManagerApi {
   TmResult<Json> supervisorLog(int id, {int page = 1, String? outcome}) =>
       _obj('supervisors/$id/log', {'page': page, 'outcome': outcome});
 
+  /// Work reports. Every supervisor with what is waiting for his own decision
+  /// now: {total, byType{type:n}, supervisors[{id,name,image,type,typeAr,
+  /// governorate,suspended,distributed,pending,bySub{sub:n},oldestSince,over24h}]}.
+  TmResult<Json> pendingWork({String? type, int? cityId}) =>
+      _obj('pending-work', {'type': type, ...TmPlace.query(cityId)});
+
+  /// One supervisor's work report. status: pending (waiting for him now) |
+  /// approved | held | rejected | deleted | other | all (his decisions in the
+  /// last [days]). {supervisor, days, counts{pending,approved,held,rejected,
+  /// deleted,other}, approveRate, rejectRate, oldestPendingSince,
+  /// pendingBySub[{sub,subAr,count}], byKind[...], total, page, hasMore, items}.
+  /// Pending items: {kind,kindAr,sub,subAr,id,title,owner,price,note,city{name},
+  /// since,waitingHours}; decided items are activity lines.
+  TmResult<Json> supervisorWork(int id, {String status = 'pending', int days = 30, int page = 1, String? search}) =>
+      _obj('supervisors/$id/work', {'status': status, 'days': days, 'page': page, 'search': search});
+
+  /// A courier join request in the area of one of his couriers supervisors
+  /// (view only): same shape as `CouriersSupervisor/applications/{id}`.
+  TmResult<Json> courier(int id) => _obj('couriers/$id');
+
   TmResult<OpsResult> createSupervisor({
     required String firstName,
     required String lastName,
@@ -111,6 +131,7 @@ class TrafficManagerApi {
     required int governorateId,
     required List<int> cityIds,
     required List<String> permissions,
+    List<int> extraAreas = const [],
   }) =>
       _post('supervisors', {
         'firstName': firstName,
@@ -122,12 +143,19 @@ class TrafficManagerApi {
         'governorateId': governorateId,
         'cityIds': cityIds,
         'permissions': permissions,
+        'extraAreas': extraAreas,
       });
 
   /// [governorateId] = the supervisor's governorate (his own; null keeps it).
-  TmResult<OpsResult> updateScope(int id, {int? governorateId, required List<int> cityIds, required List<String> permissions}) =>
-      OpsApi.guard(() => _api.put('$_base/supervisors/$id/scope',
-          {'governorateId': governorateId, 'cityIds': cityIds, 'permissions': permissions}));
+  /// [extraAreas] = cities / whole governorates outside it (`AreaKey`); null keeps the saved ones.
+  TmResult<OpsResult> updateScope(int id,
+          {int? governorateId, required List<int> cityIds, required List<String> permissions, List<int>? extraAreas}) =>
+      OpsApi.guard(() => _api.put('$_base/supervisors/$id/scope', {
+            'governorateId': governorateId,
+            'cityIds': cityIds,
+            'permissions': permissions,
+            if (extraAreas != null) 'extraAreas': extraAreas,
+          }));
   TmResult<OpsResult> setPassword(int id, String newPassword, {bool logoutAll = true}) =>
       _post('supervisors/$id/password', {'newPassword': newPassword, 'logoutAll': logoutAll});
   TmResult<OpsResult> logoutAll(int id) => _post('supervisors/$id/logout-all');

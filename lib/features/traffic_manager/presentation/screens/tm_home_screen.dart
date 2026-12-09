@@ -10,6 +10,7 @@ import 'package:barwah_app/features/traffic_manager/data/traffic_manager_api.dar
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_activity_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_flow_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_override_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_pending_work_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart';
 
 class TmHomeData {
@@ -74,6 +75,26 @@ class _TmHomeScreenState extends State<TmHomeScreen> {
             supervisors: cards.integer('supervisors'),
             actionsToday: actionsToday,
             complaints: data.openComplaints,
+          ),
+          // المتعلّق عند المشرفين نفسهم (مستني قرارهم) ← تقارير شغل كل مشرف.
+          OpsCard(
+            onTap: () => pushPage<void>(context, const TmPendingWorkScreen()),
+            child: Row(children: [
+              Icon(Icons.hourglass_top_rounded, color: AppColors.warningDark),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(
+                    tr(context, '${cards.integer('pendingAtSupervisors')} عملية متعلّقة عند مشرفينك',
+                        '${cards.integer('pendingAtSupervisors')} items waiting at your supervisors'),
+                    style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink),
+                  ),
+                  Text(tr(context, 'شوف مين متعلّق عنده إيه وتقرير شغل كل مشرف', 'See who has what waiting, and each supervisor\'s report'),
+                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                ]),
+              ),
+              Icon(Icons.chevron_left, color: AppColors.textMuted),
+            ]),
           ),
           TmCityFilter(cityId: _cityId, onChanged: _setCity),
           OpsSectionTitle(

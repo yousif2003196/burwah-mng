@@ -5,8 +5,10 @@ import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
+import 'package:barwah_app/features/finance/data/datasources/finance_gate_refs.dart';
 import 'package:barwah_app/features/finance/presentation/screens/platform_wallet_screen.dart' show platformMoney;
 import 'package:barwah_app/features/finance/presentation/widgets/finance_controls_sheets.dart';
+import 'package:barwah_app/features/finance/presentation/widgets/finance_gate_badge.dart';
 
 /// اعتراضات العملاء على الخدمات (الفلوس المحجوزة): `GET api/ServiceDisputes?status=open|closed`.
 /// القرار `POST api/ServiceDisputes/{id}/decide`:
@@ -42,6 +44,7 @@ class _ServiceDisputesScreenState extends State<ServiceDisputesScreen> {
       _error = null;
     });
     final r = await OpsApi.guard(() async => asJson(await _api.get('api/ServiceDisputes', query: {'status': _tab == 0 ? 'open' : 'closed'})));
+    await FinanceGateRefs.refresh();
     if (!mounted) return;
     r.fold(
       (f) => setState(() {
@@ -114,6 +117,7 @@ class _ServiceDisputesScreenState extends State<ServiceDisputesScreen> {
 
   Widget _card(Map<String, dynamic> r) {
     final open = r.str('status') == 'open';
+    final gate = open ? FinanceGateRefs.forItem('api/ServiceDisputes/${r.integer('id')}') : null;
     final tone = switch (r.str('status')) {
       'open' => OpsTone.warning,
       'provider' => OpsTone.success,
@@ -131,6 +135,7 @@ class _ServiceDisputesScreenState extends State<ServiceDisputesScreen> {
           ),
           OpsBadge(r.str('statusLabel', r.str('status')), tone: tone),
         ]),
+        if (gate != null) Padding(padding: const EdgeInsets.only(top: 6), child: FinanceGateChip(gate: gate, onChanged: _load)),
         const SizedBox(height: 6),
         OpsInfo(tr(context, 'المحجوز', 'Held'), '${platformMoney(r.dbl('heldAmount'))} ج.م'),
         OpsInfo(tr(context, 'العميل', 'Customer'), r.str('customer', '-')),
@@ -146,10 +151,14 @@ class _ServiceDisputesScreenState extends State<ServiceDisputesScreen> {
           if (r.str('decidedBy').isNotEmpty) OpsInfo(tr(context, 'قرار', 'Decided by'), r.str('decidedBy')),
           OpsInfo(tr(context, 'اتقفل', 'Closed'), _when(r.date('decidedAt'))),
         ] else
-          OpsButton(
-            label: tr(context, 'اتخذ قرار', 'Decide'),
-            kind: OpsButtonKind.warning,
-            onPressed: () => _decide(r),
+          FinanceGateItemActions(
+            gate: gate,
+            onChanged: _load,
+            child: OpsButton(
+              label: tr(context, 'اتخذ قرار', 'Decide'),
+              kind: OpsButtonKind.warning,
+              onPressed: () => _decide(r),
+            ),
           ),
       ]),
     );

@@ -100,6 +100,7 @@ class _TmOverrideScreenState extends State<TmOverrideScreen> {
     final noun = switch (_item.tmKind) {
       'merchants' => tr(context, 'التاجر', 'merchant'),
       'services' => tr(context, 'الطلب', 'request'),
+      'promotions' => tr(context, 'التمويل', 'promotion'),
       _ => tr(context, 'المنتج', 'product'),
     };
     final options = [

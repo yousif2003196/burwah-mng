@@ -13,6 +13,7 @@ import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_flow
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_password_sheet.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_sup_common.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_supervisor_log_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_supervisor_work_screen.dart';
 
 /// Supervisor file (TM_SupDetail.png): header with status and last action,
 /// contacts, last 7 days performance, permissions, actions (directive,
@@ -224,6 +225,13 @@ class _TmSupervisorDetailScreenState extends State<TmSupervisorDetailScreen> {
       ]),
       const SizedBox(height: 8),
       OpsButton(label: tr(context, 'تسجيل خروج من كل الأجهزة', 'Log out everywhere'), icon: Icons.logout, kind: OpsButtonKind.outline, onPressed: () => _logoutAll(s)),
+      const SizedBox(height: 8),
+      OpsButton(
+        label: tr(context, 'تقرير شغله (المتعلّق والمقبول والمرفوض)', 'Work report (waiting, approved, rejected)'),
+        icon: Icons.assessment_outlined,
+        kind: OpsButtonKind.primary,
+        onPressed: () => pushPage<void>(context, TmSupervisorWorkScreen(supervisorId: _id, name: s.str('name'))),
+      ),
       const SizedBox(height: 8),
       OpsButtonRow(children: [
         OpsButton(

@@ -10,6 +10,7 @@ import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/realtime/realtime_hub.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applicant_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applications_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_profile_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/custody_deposits_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/payouts_screen.dart';
@@ -31,6 +32,7 @@ import 'package:barwah_app/features/merchants/presentation/screens/merchant_regi
 import 'package:barwah_app/features/finance/presentation/screens/finance_gate_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/vip_ad_deletion_requests_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/ad_quick_review_screen.dart';
+import 'package:barwah_app/features/products/presentation/screens/product_escalations_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/auction_mismatch_reports_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/product_supervisor_complaints_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_complaints_screen.dart';
@@ -44,6 +46,7 @@ import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_supe
 import 'package:barwah_app/features/unassigned_reviews/presentation/screens/unassigned_reviews_screen.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/controllers/wasalny_complaints_cubit.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_complaints_screen.dart';
+import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_promoted_ad_review_screen.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_requests_screen.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_request_details_screen.dart';
 
@@ -211,7 +214,7 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     return seen != null && n.createdAt.isAfter(seen);
   }
 
-  IconData _iconFor(String type) => switch (type) {
+  IconData _iconFor(String type) => switch (_baseType(type)) {
         'merchant_pending' => Icons.how_to_reg_outlined,
         'merchant_withdrawal' => Icons.account_balance_wallet_outlined,
         'product_review' || 'ad_review' => Icons.inventory_2_outlined,
@@ -261,6 +264,8 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
       case 'vip_ad_deletion':
         return const VipAdDeletionRequestsScreen();
       case 'escalation_decision':
+      case 'escalation_reply':
+      case 'escalation_forwarded':
         return complaints('mine');
       case 'support_ticket':
       case 'used_complaint':
@@ -332,9 +337,62 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         _ => null,
       };
 
+  /// النوع من غير القسم: مدير الحركة بيبعت «tm_redirected.merchant_products» مثلًا.
+  static String _baseType(String type) => type.split('.').first;
+
+  /// What the traffic manager sent a supervisor about one of their items
+  /// (redirected to them, or their decision confirmed or changed) opens the
+  /// item; a reply or decision on their escalation opens their escalations.
+  Widget? _managerNoticeTarget(_ServerNotice n) {
+    final parts = n.type.split('.');
+    final base = parts.first;
+    final kind = parts.length > 1 ? parts[1] : null;
+    final role = AuthSession.backendRole;
+    final id = n.refId;
+    const itemTypes = {'tm_redirected', 'tm_decision_overridden', 'tm_decision_confirmed'};
+    if (itemTypes.contains(base)) {
+      switch (role) {
+        case 'SupervisorForAd':
+          return id != null && id > 0 ? AdQuickReviewScreen(adId: id) : null;
+        case 'SupervisorUsed':
+          return id != null && id > 0 ? WasalnyPromotedAdReviewScreen(adId: '$id') : null;
+        case 'SupervisorForServices':
+          return const ServicesRequestsReviewScreen();
+        case 'SupervisorForMerchant':
+          if (kind == 'promotions') return MerchantProductPromotionsScreen(focusId: id);
+          if (kind == 'merchant_products') {
+            return id != null && id > 0 ? MerchantProductDetailsScreen(id: id) : const AdsManagementScreen();
+          }
+          return const MerchantRegistrationReviewScreen();
+      }
+      return null;
+    }
+    const escalationTypes = {'escalation_decision', 'escalation_reply', 'escalation_forwarded'};
+    if (escalationTypes.contains(base)) {
+      switch (role) {
+        case 'SupervisorForAd':
+          return const ProductEscalationsScreen();
+        case 'SupervisorForServices':
+          return const ServicesEscalationsScreen();
+        case 'SupervisorForMerchant':
+          return const MerchantServerEscalationsScreen();
+      }
+    }
+    return null;
+  }
+
   Widget? _targetFor(_ServerNotice n) {
     // إعلان/طلب في منطقة مفيهاش مشرف من قسمه: مدير الحركة والمدير التنفيذي يسندوه أو يراجعوه.
     if (n.type == 'unassigned_review') return UnassignedReviewsScreen(focusId: n.refId);
+    // طلب انضمام مندوب جديد وصل للمدير التنفيذي أو مدير الحركة (منطقته مفيهاش مشرف مناديب):
+    // يفتح بيانات المندوب ومستنداته، ويقدر ياخد قراره من هناك.
+    if (n.type == 'courier_application' &&
+        (AuthSession.backendRole == 'BossOfSupervisor' || AuthSession.backendRole == 'SupervisorOfGovernorate')) {
+      final id = n.refId;
+      return id != null && id > 0 ? CourierApplicantScreen(id: id) : const CourierApplicationsScreen(asManager: true);
+    }
+    final fromManager = _managerNoticeTarget(n);
+    if (fromManager != null) return fromManager;
     if (AuthSession.backendRole == 'Accountant') return _financeTarget(n);
     if (AuthSession.backendRole == 'SupervisorUsed') return _wasalnyTarget(n);
     if (AuthSession.backendRole == 'SupervisorForDelivery') return _couriersTarget(n);
@@ -476,12 +534,25 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
   /// Notices the traffic manager sends to a supervisor (HANDOFF 5.2.5, 5.2.6).
   /// (`tm_supervisor_action` and `tm_supervisors_assigned` go *to* the
   /// traffic manager, so they are not labelled as coming from him.)
+  static const _toTrafficManager = {
+    'tm_supervisor_action',
+    'tm_supervisors_assigned',
+    'tm_supervisor_boss_action',
+    'tm_merchants_unassigned',
+    'tm_merchants_moved',
+    'tm_decision_reversed',
+  };
+
   bool _fromTrafficManager(String type) =>
-      type.startsWith('tm_') && type != 'tm_supervisor_action' && type != 'tm_supervisors_assigned';
+      type.startsWith('tm_') && !_toTrafficManager.contains(_baseType(type));
 
   String _trafficLabel(String type) {
     final ar = Directionality.of(context) == TextDirection.rtl;
-    return switch (type) {
+    return switch (_baseType(type)) {
+      'tm_scope_changed' => ar ? 'مدير الحركة عدّل نطاقك' : 'The traffic manager changed your area',
+      'tm_supervisor_suspended' => ar ? 'إيقاف من مدير الحركة' : 'Suspended by the traffic manager',
+      'tm_supervisor_reactivated' => ar ? 'تفعيل من مدير الحركة' : 'Reactivated by the traffic manager',
+      'tm_broadcast' => ar ? 'رسالة من مدير الحركة' : 'Message from the traffic manager',
       'tm_decision_overridden' => ar ? 'مدير الحركة عدّل قرارك' : 'The traffic manager changed your decision',
       'tm_decision_confirmed' => ar ? 'مدير الحركة أكّد قرارك' : 'The traffic manager confirmed your decision',
       'tm_redirected' => ar ? 'اتوجّه لك من مدير الحركة' : 'Redirected to you by the traffic manager',

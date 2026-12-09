@@ -4,6 +4,7 @@ import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/utils/account_validators.dart';
+import 'package:barwah_app/core/widgets/extra_areas_editor.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/traffic_manager/data/traffic_manager_api.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_sup_common.dart';
@@ -16,7 +17,8 @@ import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_comm
 /// permissions as switches.
 /// With [supervisor] (a row from the supervisors list) the same screen edits
 /// an existing supervisor's cities and permissions, or distributes one that
-/// is not distributed yet. Pops `true` on success.
+/// is not distributed yet. Cities or whole governorates outside his own go in
+/// «محافظات ومدن إضافية» ([ExtraAreasEditor]). Pops `true` on success.
 class TmAddSupervisorScreen extends StatefulWidget {
   const TmAddSupervisorScreen({super.key, this.supervisor});
   final Json? supervisor;
@@ -33,6 +35,8 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
   late String _type = widget.supervisor?.str('type', 'merchants') ?? 'merchants';
   late Set<String> _perms = _editing ? widget.supervisor!.strs('permissions').toSet() : tmPermissionsOf(_type).toSet();
   final _cities = <int>{};
+  /// Extra areas outside his governorate ([AreaKey]).
+  late final _extra = <int>{...?widget.supervisor?.ints('extraAreaKeys')};
   Json? _gov;
   /// The supervisor's governorate (his own; null until picked when adding).
   late int? _govId = widget.supervisor == null || widget.supervisor!.integer('governorateId') == 0
@@ -87,6 +91,11 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
     _loadCities();
   }
 
+  Future<List<Json>> _citiesOf(int governorateId) async {
+    final r = await tmApi.cities(governorateId: governorateId);
+    return r.fold((f) => throw Exception(f.message), (g) => g.objs('cities'));
+  }
+
   ({String first, String last}) get _nameParts {
     final parts = _name.text.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
     if (parts.length < 2) return (first: parts.isEmpty ? '' : parts.first, last: '');
@@ -117,8 +126,10 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
     setState(() => _busy = true);
     final perms = tmPermissionsOf(_type).where(_perms.contains).toList();
     final cities = _cities.toList();
+    final extra = _extra.where((k) => AreaKey.governorate(k) != _govId).toList();
     final TmResult<OpsResult> Function() call = _editing
-        ? () => tmApi.updateScope(widget.supervisor!.integer('id'), governorateId: _govId, cityIds: cities, permissions: perms)
+        ? () => tmApi.updateScope(widget.supervisor!.integer('id'),
+            governorateId: _govId, cityIds: cities, permissions: perms, extraAreas: extra)
         : () => tmApi.createSupervisor(
               firstName: _nameParts.first,
               lastName: _nameParts.last,
@@ -129,6 +140,7 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
               governorateId: _govId!,
               cityIds: cities,
               permissions: perms,
+              extraAreas: extra,
             );
     final ok = await tmRun(context, call);
     if (!mounted) return;
@@ -300,6 +312,17 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
               ],
             ]),
           ),
+          if (_govId != null && governorates.isNotEmpty) ...[
+            const SizedBox(height: 10),
+            ExtraAreasEditor(
+              keys: _extra,
+              primaryGovernorateId: _govId,
+              governorates: governorates,
+              loadCities: _citiesOf,
+              enabled: !_busy,
+              onChanged: () => setState(() {}),
+            ),
+          ],
           const SizedBox(height: 10),
           OpsCard(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),

@@ -12,6 +12,7 @@ import 'package:barwah_app/features/couriers_supervisor/presentation/controllers
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applicant_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/expiring_documents_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/application_decision_sheet.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/courier_supervisor_assign.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/cs_common.dart';
 
 /// Join requests (Main.png): counters, expiring-documents strip, search,
@@ -97,8 +98,8 @@ class _CourierApplicationsScreenState extends State<CourierApplicationsScreen> {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 10),
                     child: Text(
-                      tr(context, 'دول المناديب اللي مفيش مشرف مناديب على مدينتهم. حدد مدينة المندوب من صفحته عشان يروح لمشرف المدينة، أو قرر في طلبه بنفسك.',
-                          'Couriers no couriers supervisor covers. Set the courier\'s city from his page so he moves to that city\'s supervisor, or decide yourself.'),
+                      tr(context, 'دول المناديب اللي مفيش مشرف مناديب على مدينتهم. اسند المندوب لمشرف مناديب يتابعه، أو حدد مدينته من صفحته عشان يروح لمشرف المدينة، أو قرر في طلبه بنفسك.',
+                          'Couriers no couriers supervisor covers. Assign the courier to a supervisor, set his city from his page, or decide yourself.'),
                       style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
                     ),
                   ),
@@ -163,6 +164,11 @@ class _CourierApplicationsScreenState extends State<CourierApplicationsScreen> {
                       onOpen: () => _open(item),
                       onChanged: _cubit.load,
                       needsCityHint: widget.asManager && item.city.trim().isEmpty,
+                      onAssignSupervisor: widget.asManager
+                          ? () async {
+                              if (await showAssignCourierSupervisorSheet(context, courierId: item.id)) _cubit.load();
+                            }
+                          : null,
                     ),
                   if (state.loadingMore)
                     const Padding(
@@ -180,7 +186,17 @@ class _CourierApplicationsScreenState extends State<CourierApplicationsScreen> {
 }
 
 class ApplicationCard extends StatelessWidget {
-  const ApplicationCard({super.key, required this.item, required this.onOpen, required this.onChanged, this.needsCityHint = false});
+  const ApplicationCard({
+    super.key,
+    required this.item,
+    required this.onOpen,
+    required this.onChanged,
+    this.needsCityHint = false,
+    this.onAssignSupervisor,
+  });
+
+  /// للمدير التنفيذي: إسناد المندوب لمشرف مناديب يتابعه.
+  final VoidCallback? onAssignSupervisor;
 
   final CourierApplication item;
 
@@ -272,6 +288,15 @@ class ApplicationCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(tr(context, 'السبب: ${item.reason}', 'Reason: ${item.reason}'),
                 style: TextStyle(fontSize: 12.5, color: AppColors.danger)),
+          ],
+          if (onAssignSupervisor != null) ...[
+            const SizedBox(height: 10),
+            OpsButton(
+              label: tr(context, 'إسناد لمشرف مناديب', 'Assign to a couriers supervisor'),
+              icon: Icons.person_add_alt_1_outlined,
+              kind: OpsButtonKind.tonal,
+              onPressed: onAssignSupervisor,
+            ),
           ],
           const SizedBox(height: 10),
           if (onHold)

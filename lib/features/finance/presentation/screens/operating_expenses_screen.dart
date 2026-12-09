@@ -6,8 +6,10 @@ import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/finance/data/datasources/finance_controls_api.dart';
+import 'package:barwah_app/features/finance/data/datasources/finance_gate_refs.dart';
 import 'package:barwah_app/features/finance/presentation/screens/platform_wallet_screen.dart' show platformMoney;
 import 'package:barwah_app/features/finance/presentation/widgets/finance_controls_sheets.dart';
+import 'package:barwah_app/features/finance/presentation/widgets/finance_gate_badge.dart';
 
 /// مصروفات تشغيل التطبيق (`api/FinancialSupervisor/expenses`): كل مصروف بيتسجل بيخرج من محفظة التطبيق
 /// (بيظهر فيها كحركة «مصروفات تشغيل»).
@@ -44,6 +46,7 @@ class _OperatingExpensesScreenState extends State<OperatingExpensesScreen> {
       _error = null;
     });
     final r = await OpsApi.guard(() async => asJson(await _api.get(_listPath, query: {'period': _periods[_period]})));
+    await FinanceGateRefs.refresh();
     if (!mounted) return;
     r.fold(
       (f) => setState(() {
@@ -137,12 +140,13 @@ class _OperatingExpensesScreenState extends State<OperatingExpensesScreen> {
     // during its closing animation, and disposing them now threw an error
     // right after saving.
     if (ok != true || !mounted) return;
-    final done = await runAction(context, () async {
-      final r = await OpsApi.guard(() => _api.post(_path, body));
-      return r.fold((f) => (ok: false, message: f.message), (s) => (ok: true, message: s.message));
-    });
-    if (done && mounted) _load();
+    // لو اتبعت للأدمن المصروف مش بيتسجل لسه: بيظهر في البانر فوق «مستني الأدمن».
+    final done = await runFinanceCall(context, () => _api.post(_path, body));
+    if (done != null && mounted) _load();
   }
+
+  /// طلب تعديل أو إلغاء المصروف ده في بوابة القرارات المالية.
+  FinanceGateRef? _gate(Map<String, dynamic> e) => FinanceGateRefs.forItem('api/FinanceControls/expenses/${e.integer('id')}');
 
   Future<void> _edit(Map<String, dynamic> e) async {
     final categories = _data?.strs('categories') ?? const <String>[];
@@ -215,6 +219,8 @@ class _OperatingExpensesScreenState extends State<OperatingExpensesScreen> {
               ),
               OpsButton(label: tr(context, 'تسجيل مصروف جديد', 'Add expense'), icon: Icons.add, onPressed: _add),
               const SizedBox(height: 12),
+              // مصروفات جديدة اتبعتت للأدمن ولسه ما اتسجلتش.
+              FinanceGatePendingBanner(paths: const [_path, 'api/FinancialSupervisor/expenses'], onChanged: _load),
               if (d.objs('items').isEmpty)
                 OpsEmpty(text: tr(context, 'مفيش مصروفات في المدة دي', 'No expenses in this period'), icon: Icons.receipt_long_outlined)
               else
@@ -241,7 +247,10 @@ class _OperatingExpensesScreenState extends State<OperatingExpensesScreen> {
                           const SizedBox(height: 6),
                           if (e.flag('voidPending'))
                             OpsBadge(tr(context, 'الإلغاء مستني موافقة الأدمن', 'Void awaiting admin'), tone: OpsTone.warning)
-                          else
+                          else if (_gate(e) case final gate? when !gate.rejected)
+                            FinanceGateChip(gate: gate, onChanged: _load)
+                          else ...[
+                            if (_gate(e) case final gate?) FinanceGateChip(gate: gate, onChanged: _load),
                             Wrap(spacing: 4, children: [
                               TextButton.icon(
                                 onPressed: () => _edit(e),
@@ -255,6 +264,7 @@ class _OperatingExpensesScreenState extends State<OperatingExpensesScreen> {
                                 label: Text(tr(context, 'إلغاء', 'Void')),
                               ),
                             ]),
+                          ],
                         ]),
                       ),
                       Text('-${platformMoney(e.dbl('amount'))}', style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.dangerDark)),

@@ -9,8 +9,10 @@ import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/finance/data/datasources/finance_controls_api.dart';
+import 'package:barwah_app/features/finance/data/datasources/finance_gate_refs.dart';
 import 'package:barwah_app/features/finance/presentation/screens/platform_wallet_screen.dart' show platformMoney;
 import 'package:barwah_app/features/finance/presentation/widgets/finance_controls_sheets.dart';
+import 'package:barwah_app/features/finance/presentation/widgets/finance_gate_badge.dart';
 
 /// حسابات الناس (`GET api/FinancialAccounts/accounts`): بحث بالاسم أو الموبايل أو الرقم،
 /// وفلتر بنوع الحساب، والضغط على حساب بيفتح كشف حسابه.
@@ -210,6 +212,7 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
     final r = await OpsApi.guard(() async => asJson(await sl<OpsApi>()
         .get('api/FinancialAccounts/accounts/${widget.id}/statement', query: {'period': _periods[_period]})));
     final holds = await OpsApi.guard(() => FinanceControlsApi().holds(userId: widget.id));
+    await FinanceGateRefs.refresh();
     if (!mounted) return;
     holds.fold((_) {}, (list) {
       final active = list.where((h) => h.flag('active')).toList();
@@ -267,8 +270,16 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
     ));
   }
 
+  /// طلبات الحساب ده في بوابة القرارات المالية: تعليق السحب، وتسوية الرصيد.
+  FinanceGateRef? get _holdGate =>
+      FinanceGateRefs.forEndpoint('api/FinanceControls/holds', method: 'POST', bodyKey: 'userId', bodyValue: widget.id);
+  FinanceGateRef? get _adjustGate =>
+      FinanceGateRefs.forEndpoint('api/FinanceControls/adjustments', method: 'POST', bodyKey: 'userId', bodyValue: widget.id);
+
   Widget _controls(Map<String, dynamic> d) {
     final h = _hold;
+    final holdGate = _holdGate;
+    final holdGateOpen = holdGate != null && !holdGate.rejected;
     final until = h?.date('until')?.toLocal();
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       if (h != null)
@@ -292,12 +303,31 @@ class _AccountStatementScreenState extends State<AccountStatementScreen> {
               ].where((x) => x.isNotEmpty).join(' · '),
               style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
             ),
+            FinanceGateBadge(lookup: () => FinanceGateRefs.forItem('api/FinanceControls/holds/${h.integer('id')}'), onChanged: _load),
             const SizedBox(height: 8),
-            OpsButton(label: tr(context, 'شيل التعليق', 'Lift hold'), kind: OpsButtonKind.outline, onPressed: () => _liftHold(h)),
+            FinanceGateItemActions(
+              gate: FinanceGateRefs.forItem('api/FinanceControls/holds/${h.integer('id')}'),
+              onChanged: _load,
+              child: OpsButton(label: tr(context, 'شيل التعليق', 'Lift hold'), kind: OpsButtonKind.outline, onPressed: () => _liftHold(h)),
+            ),
+          ]),
+        ),
+      if (holdGate != null || _adjustGate != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: Wrap(spacing: 6, runSpacing: 4, children: [
+            if (holdGate != null) ...[
+              OpsBadge(tr(context, 'تعليق السحب', 'Hold')),
+              FinanceGateChip(gate: holdGate, onChanged: _load),
+            ],
+            if (_adjustGate case final adjust?) ...[
+              OpsBadge(tr(context, 'تسوية رصيد', 'Adjustment')),
+              FinanceGateChip(gate: adjust, onChanged: _load),
+            ],
           ]),
         ),
       OpsButtonRow(children: [
-        if (h == null)
+        if (h == null && !holdGateOpen)
           OpsButton(label: tr(context, 'علّق السحب', 'Hold'), kind: OpsButtonKind.warning, onPressed: _addHold),
         OpsButton(label: tr(context, 'تسوية رصيد', 'Adjust'), kind: OpsButtonKind.tonal, onPressed: _adjust),
         OpsButton(label: tr(context, 'تصدير', 'Export'), kind: OpsButtonKind.outline, onPressed: () => _export(d)),

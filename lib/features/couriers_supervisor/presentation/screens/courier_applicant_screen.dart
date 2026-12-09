@@ -1,4 +1,7 @@
+import 'package:dartz/dartz.dart' hide State;
 import 'package:flutter/material.dart';
+
+import 'package:barwah_app/core/errors/failures.dart';
 
 import 'package:barwah_app/core/auth/supervisor_scope.dart';
 import 'package:barwah_app/core/state/remote_cubit.dart';
@@ -7,6 +10,7 @@ import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/couriers_supervisor/domain/entities/couriers_entities.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/application_decision_sheet.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/courier_place_card.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/courier_supervisor_assign.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/cs_common.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/doc_viewer.dart';
 import 'package:barwah_app/features/messaging/presentation/widgets/direct_chat.dart';
@@ -16,15 +20,24 @@ import 'package:barwah_app/features/messaging/presentation/widgets/direct_chat.d
 /// inside the content. The review time starts when this screen opens (the
 /// server counts it from the details request).
 class CourierApplicantScreen extends StatefulWidget {
-  const CourierApplicantScreen({super.key, required this.id});
+  const CourierApplicantScreen({super.key, required this.id, this.loader, this.readOnly = false});
   final int id;
+
+  /// Where the details come from (default: the couriers supervisor's own
+  /// `applications/{id}`). The traffic manager reads them from
+  /// `api/TrafficManager/couriers/{id}`.
+  final Future<Either<Failure, ApplicationDetails>> Function()? loader;
+
+  /// Traffic manager: look only. No decisions, place, assignment or date edits
+  /// (the decision belongs to his couriers supervisor).
+  final bool readOnly;
 
   @override
   State<CourierApplicantScreen> createState() => _CourierApplicantScreenState();
 }
 
 class _CourierApplicantScreenState extends State<CourierApplicantScreen> {
-  late final _cubit = RemoteCubit<ApplicationDetails>(() => csRepo.application(widget.id))..load();
+  late final _cubit = RemoteCubit<ApplicationDetails>(widget.loader ?? () => csRepo.application(widget.id))..load();
 
   @override
   void dispose() {
@@ -46,12 +59,15 @@ class _CourierApplicantScreenState extends State<CourierApplicantScreen> {
   Widget build(BuildContext context) {
     return OpsPage(
       title: tr(context, 'بيانات طلب الانضمام', 'Join request'),
-      subtitle: tr(context, '#MN-${widget.id} · وقت المراجعة بيتحسب من دلوقتي', '#MN-${widget.id} · review time starts now'),
+      subtitle: widget.readOnly
+          ? tr(context, '#MN-${widget.id} · عرض فقط', '#MN-${widget.id} · view only')
+          : tr(context, '#MN-${widget.id} · وقت المراجعة بيتحسب من دلوقتي', '#MN-${widget.id} · review time starts now'),
       body: OpsRemoteList<ApplicationDetails>(
         cubit: _cubit,
         builder: (context, d) {
           final s = d.summary;
-          final pending = s.status == CourierStatus.pending || s.docReviewPending;
+          final pending = !widget.readOnly && (s.status == CourierStatus.pending || s.docReviewPending);
+          final ro = widget.readOnly;
           return [
             OpsCard(
               dark: true,
@@ -70,7 +86,7 @@ class _CourierApplicantScreenState extends State<CourierApplicantScreen> {
                         CourierStatus.onHold => tr(context, 'معلّق', 'On hold'),
                         CourierStatus.approved => tr(context, 'مقبول', 'Accepted'),
                         CourierStatus.rejected => tr(context, 'مرفوض', 'Rejected'),
-                        _ => tr(context, 'بانتظار قرارك', 'Awaiting you'),
+                        _ => ro ? tr(context, 'بانتظار قرار المشرف', 'Awaiting the supervisor') : tr(context, 'بانتظار قرارك', 'Awaiting you'),
                       }, tone: OpsTone.dark),
                       OpsBadge(tr(context, '${s.docsPresent}/${s.docsTotal} مستندات', '${s.docsPresent}/${s.docsTotal} documents'),
                           tone: s.docsComplete ? OpsTone.success : OpsTone.warning),
@@ -108,7 +124,9 @@ class _CourierApplicantScreenState extends State<CourierApplicantScreen> {
             ),
             // مدير الحركة / المدير التنفيذي: تحديد مدينة المندوب عشان يروح لمشرف المدينة.
             // بعد التحديد ممكن يكون راح لمشرف المدينة (يختفي من قايمتك)، فبنرجع للقايمة وهي بتتحدّث.
-            CourierPlaceCard(courierId: widget.id, onChanged: () => Navigator.of(context).maybePop()),
+            if (!ro) CourierPlaceCard(courierId: widget.id, onChanged: () => Navigator.of(context).maybePop()),
+            // المدير التنفيذي / مدير الحركة: إسناد المندوب لمشرف مناديب بالاسم (لو مكانه مفيهوش مشرف أو ملوش مدينة).
+            if (!ro) CourierSupervisorCard(courierId: widget.id, onChanged: () => Navigator.of(context).maybePop()),
             OpsCard(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 OpsSectionTitle(
@@ -141,7 +159,7 @@ class _CourierApplicantScreenState extends State<CourierApplicantScreen> {
                           style: TextStyle(fontSize: 11.5, color: toneColor(docStateTone(doc.state))),
                         ),
                         // The date the courier typed (or none): checked against the picture, corrected here.
-                        if (doc.hasDate && doc.url != null)
+                        if (!ro && doc.hasDate && doc.url != null)
                           CourierDocDate(
                             courierId: s.id,
                             docKey: doc.key,
@@ -155,7 +173,8 @@ class _CourierApplicantScreenState extends State<CourierApplicantScreen> {
                 }),
               ]),
             ),
-            OpsNote(tr(context,
+            if (!ro)
+              OpsNote(tr(context,
                 'لما توافق، المندوب هيوصله إشعار «لقد تم قبولك لتكون مندوب برواح» وتبدأ تظهرله الطلبات في نطاقه. قبل الموافقة مش بيقدر يشوف ولا يستلم أي طلب.',
                 'On approval the courier is notified and starts seeing orders in their zone. Before that they cannot see or take any order.')),
             if (s.reason.isNotEmpty && s.status != CourierStatus.pending)
@@ -171,7 +190,7 @@ class _CourierApplicantScreenState extends State<CourierApplicantScreen> {
                     OpsButton(label: tr(context, 'قبول واعتماد', 'Accept'), onPressed: s.docsComplete ? _accept : null),
                 ]),
               )
-            else if (s.status == CourierStatus.onHold)
+            else if (!ro && s.status == CourierStatus.onHold)
               OpsButton(
                 label: tr(context, 'إعادة للمراجعة', 'Back to review'),
                 kind: OpsButtonKind.outline,

@@ -4,6 +4,7 @@ import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/core/widgets/extra_areas_editor.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 
 /// Executive manager: a section supervisor's real scope — his governorate, the
@@ -11,6 +12,8 @@ import 'package:barwah_app/core/widgets/ops_ui.dart';
 /// the same thing his traffic manager sets (`api/BossOfSupervisor/supervisors/{id}/scope`).
 /// The governorate belongs to the supervisor (traffic managers are not tied to
 /// one), so it is picked here, not by moving him to another traffic manager.
+/// Extra areas (cities or whole governorates outside his own) are kept in
+/// `extraAreas` (see [AreaKey]).
 /// Pops `true` when saved.
 class HeadSupervisorScopeScreen extends StatefulWidget {
   const HeadSupervisorScopeScreen({super.key, required this.supervisorId});
@@ -29,6 +32,9 @@ class _HeadSupervisorScopeScreenState extends State<HeadSupervisorScopeScreen> {
   int? _govId;
   final _cities = <int>{};
   final _perms = <String>{};
+  /// Extra areas outside his governorate ([AreaKey]); read once, then edited here.
+  final _extra = <int>{};
+  bool _extraLoaded = false;
   bool _loading = true;
   bool _saving = false;
   String? _error;
@@ -62,6 +68,10 @@ class _HeadSupervisorScopeScreenState extends State<HeadSupervisorScopeScreen> {
         _perms
           ..clear()
           ..addAll(d.strs('permissions'));
+        if (!_extraLoaded) {
+          _extraLoaded = true;
+          _extra.addAll(d.ints('extraAreaKeys'));
+        }
       }),
     );
   }
@@ -73,12 +83,20 @@ class _HeadSupervisorScopeScreenState extends State<HeadSupervisorScopeScreen> {
             'governorateId': _govId,
             'cityIds': _cities.toList(),
             'permissions': _perms.toList(),
+            // His own governorate is never an extra one.
+            'extraAreas': _extra.where((k) => AreaKey.governorate(k) != _govId).toList(),
           }));
       return r.fold((f) => (ok: false, message: f.message), (res) => (ok: true, message: res.message));
     });
     if (!mounted) return;
     setState(() => _saving = false);
     if (ok) Navigator.of(context).pop(true);
+  }
+
+  /// Cities of any governorate, from the same endpoint.
+  Future<List<Map<String, dynamic>>> _citiesOf(int governorateId) async {
+    final r = await OpsApi.guard(() async => asJson(await _api.get(_path, query: {'governorateId': governorateId})));
+    return r.fold((f) => throw Exception(f.message), (d) => d.objs('cities'));
   }
 
   @override
@@ -173,6 +191,15 @@ class _HeadSupervisorScopeScreenState extends State<HeadSupervisorScopeScreen> {
                               ),
                           ]),
                         ]),
+                      ),
+                    if (_govId != null)
+                      ExtraAreasEditor(
+                        keys: _extra,
+                        primaryGovernorateId: _govId,
+                        governorates: _data.objs('governorates'),
+                        loadCities: _citiesOf,
+                        enabled: !_saving,
+                        onChanged: () => setState(() {}),
                       ),
                     OpsCard(
                       padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),

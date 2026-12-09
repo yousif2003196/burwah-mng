@@ -139,7 +139,7 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
               // الشاشة معمولة كتاب جوه شاشة مشرف المناديب (من غير Scaffold)، فكانت
               // بتفتح من غير صفحة ولا رجوع وتطلع خطأ. هنا لازم صفحة كاملة بعنوان ورجوع.
               onTap: () => _open(OpsPage(
-                title: profileText(context, 'طلبات مناديب من غير مشرف ولا مدير حركة', 'Courier requests with no supervisor or manager'),
+                title: profileText(context, 'طلبات مناديب من غير مشرف', 'Courier requests without a supervisor'),
                 body: const CourierApplicationsScreen(asManager: true),
               )),
             ),

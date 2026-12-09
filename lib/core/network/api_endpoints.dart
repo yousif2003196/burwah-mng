@@ -271,6 +271,14 @@ class ApiEndpoints {
   static const bossMerchantAssignment = '$_boss/merchant-assignment';
   static String bossAssignMerchant(int merchantId) => '$_boss/merchant-assignment/$merchantId';
   static String financeMerchantCommissionFor(int merchantId) => 'api/FinanceRates/merchant-commission/$merchantId';
+  /// Monthly salary + share of the app commission for every supervisor, traffic
+  /// manager and the executive director (finance supervisor, admin-gated).
+  static const staffPay = 'api/StaffPay';
+  static String staffPayFor(int userId) => 'api/StaffPay/$userId';
+  static String staffPayLog(int userId) => 'api/StaffPay/$userId/log';
+  static const staffSalaries = 'api/StaffPay/salaries';
+  static const staffSalariesPay = 'api/StaffPay/salaries/pay';
+  static const staffShares = 'api/StaffPay/shares';
 
   /// Name-change requests from the user app (`?status=pending|done`); the head
   /// of supervisors approves (optionally with a corrected name) or rejects.

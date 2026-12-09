@@ -7,8 +7,10 @@ import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/finance/data/datasources/finance_controls_api.dart';
+import 'package:barwah_app/features/finance/data/datasources/finance_gate_refs.dart';
 import 'package:barwah_app/features/finance/presentation/screens/platform_wallet_screen.dart' show platformMoney;
 import 'package:barwah_app/features/finance/presentation/widgets/finance_controls_sheets.dart';
+import 'package:barwah_app/features/finance/presentation/widgets/finance_gate_badge.dart';
 
 /// طابور الصرف الموحّد (`GET api/FinancialSupervisor/payouts`):
 /// - طلبات السحب من المحافظ (عملاء، تجار، مناديب، مشرفين): تحويل لبره التطبيق، والتنفيذ برقم التحويل.
@@ -72,6 +74,7 @@ class _PayoutsScreenState extends State<PayoutsScreen>
     final r = await OpsApi.guard(() async =>
         asJson(await _api.get(_path, query: {'status': _statuses[_status], 'type': _types[_type]})));
     final settings = await OpsApi.guard(() => FinanceControlsApi().settings());
+    await FinanceGateRefs.refresh();
     if (!mounted) return;
     settings.fold((_) {}, (s) => _secondAbove = s.dbl('secondApprovalAbove'));
     r.fold(
@@ -87,6 +90,21 @@ class _PayoutsScreenState extends State<PayoutsScreen>
   }
 
   String _key(Map<String, dynamic> p) => '${p.str('source')}:${p.integer('id')}';
+
+  /// طلب بوابة القرارات المالية على البند (صرف/رفض السحب، أو تنفيذ/رفض القرار).
+  FinanceGateRef? _gate(Map<String, dynamic> p) => p.str('source') == 'withdrawal'
+      ? FinanceGateRefs.forItem('api/Wallet/Admin/Withdrawals/${p.integer('id')}')
+      : FinanceGateRefs.forItem('api/FinanceRequests/${p.integer('id')}');
+
+  /// طلب تعليق سحب على صاحب البند مستني الأدمن.
+  FinanceGateRef? _holdGate(Map<String, dynamic> p) => FinanceGateRefs.forEndpoint('api/FinanceControls/holds',
+      method: 'POST', bodyKey: 'userId', bodyValue: p.integer('beneficiaryId'));
+
+  /// عليه طلب مستني الأدمن أو اتوافق ومستني التنفيذ: مبيدخلش الصرف المجمّع ومحدش يبعت قرار تاني عليه.
+  bool _gateOpen(Map<String, dynamic> p) {
+    final g = _gate(p);
+    return g != null && (g.waiting || g.approved);
+  }
 
   Future<void> _run(Map<String, dynamic> p, Future<OpsResult> Function() call) async {
     final key = _key(p);
@@ -276,7 +294,8 @@ class _PayoutsScreenState extends State<PayoutsScreen>
     final d = _data;
     final all = d?.objs('items') ?? const <Map<String, dynamic>>[];
     final items = all.where(_matchesMethod).toList();
-    final batchable = items.where((p) => p.str('source') == 'withdrawal' && !p.flag('onHold') && !p.flag('awaitingAdmin')).toList();
+    final batchable =
+        items.where((p) => p.str('source') == 'withdrawal' && !p.flag('onHold') && !p.flag('awaitingAdmin') && !_gateOpen(p)).toList();
     final chosen = batchable.where((p) => _selected.contains(p.integer('id'))).toList();
     final list = RefreshIndicator(
         onRefresh: _load,
@@ -401,7 +420,10 @@ class _PayoutsScreenState extends State<PayoutsScreen>
     };
     final onHold = p.flag('onHold');
     final awaiting = p.flag('awaitingAdmin');
-    final selectable = _batch && withdrawal && !onHold && !awaiting;
+    final gate = _status == 0 ? _gate(p) : null;
+    final holdGate = _status == 0 && withdrawal ? _holdGate(p) : null;
+    final gateOpen = gate != null && (gate.waiting || gate.approved);
+    final selectable = _batch && withdrawal && !onHold && !awaiting && !gateOpen;
     final selected = _selected.contains(p.integer('id'));
     return OpsCard(
       borderColor: selected
@@ -429,6 +451,12 @@ class _PayoutsScreenState extends State<PayoutsScreen>
                 if (onHold && _status == 0) OpsBadge(tr(context, 'السحب متعلّق', 'On hold'), tone: OpsTone.danger, icon: Icons.pause_circle_outline),
                 if (awaiting) OpsBadge(tr(context, 'مستني موافقة الأدمن', 'Awaiting admin'), tone: OpsTone.info, icon: Icons.verified_user_outlined),
                 if (!awaiting && _overLimit(p) && _status == 0) OpsBadge(tr(context, 'فوق الحد', 'Above limit'), tone: OpsTone.warning),
+                if (gate != null) FinanceGateChip(gate: gate, onChanged: _load),
+                if (holdGate != null && !holdGate.rejected)
+                  InkWell(
+                    onTap: () => openFinanceGateRequest(context, holdGate.id, onChanged: _load),
+                    child: OpsBadge(tr(context, 'تعليق السحب مستني الأدمن', 'Hold waiting for admin'), tone: OpsTone.info, icon: Icons.pause_circle_outline),
+                  ),
               ]),
               const SizedBox(height: 6),
               Text(p.str('beneficiary'), style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
@@ -491,6 +519,18 @@ class _PayoutsScreenState extends State<PayoutsScreen>
           if (onHold)
             OpsNote(tr(context, 'السحب من الحساب ده متعلّق. فك التعليق من كشف الحساب الأول، أو ارفض الطلب.', 'Lift the hold from the statement first, or reject.'),
                 tone: OpsTone.danger, margin: const EdgeInsets.only(bottom: 8)),
+          if (gate != null && gate.waiting)
+            OpsNote(
+                tr(context, 'قرارك على الطلب ده («${gate.title}») مستني موافقة الأدمن، ولسه ما اتنفذش. تابعه أو الغيه من الشارة.',
+                    'Your decision is waiting for the admin and has not run yet.'),
+                margin: const EdgeInsets.only(bottom: 8)),
+          if (gate != null && gate.approved)
+            OpsButton(
+              label: tr(context, 'الأدمن وافق – نفّذ «${gate.title}»', 'Admin approved – run «${gate.title}»'),
+              icon: Icons.play_circle_outline,
+              onPressed: () => openFinanceGateRequest(context, gate.id, onChanged: _load),
+            )
+          else if (!gateOpen)
           OpsButtonRow(
             flex: withdrawal ? const [1, 1, 2] : null,
             children: [
@@ -539,6 +579,9 @@ class _BatchPayoutRefsScreenState extends State<BatchPayoutRefsScreen> {
   };
   final _result = <int, String>{};
   final _done = <int>{};
+
+  /// اتبعتت للأدمن ومستنية موافقته (لسه ما اتقفلتش).
+  final _sent = <int>{};
   bool _busy = false;
 
   @override
@@ -555,22 +598,25 @@ class _BatchPayoutRefsScreenState extends State<BatchPayoutRefsScreen> {
     for (final p in widget.rows) {
       final id = p.integer('id');
       final ref = _refs[id]!.text.trim();
-      if (ref.isEmpty || _done.contains(id)) continue;
+      if (ref.isEmpty || _done.contains(id) || _sent.contains(id)) continue;
       final r = await OpsApi.guard(() => api.post('api/Wallet/Admin/Withdrawals/$id/Approve', {'transferRef': ref}));
       if (!mounted) return;
       setState(() => r.fold((f) => _result[id] = f.message, (s) {
-            _done.add(id);
+            (isPendingApproval(s) ? _sent : _done).add(id);
             _result[id] = s.message;
           }));
     }
+    if (_sent.isNotEmpty) await FinanceGateRefs.refresh();
     if (!mounted) return;
     setState(() => _busy = false);
-    final left = widget.rows.length - _done.length;
+    // اللي اتبعت للأدمن لسه ما اتقفلش، بس مش "فاضل" كمان (مايتبعتش تاني).
+    final left = widget.rows.length - _done.length - _sent.length;
+    final sentNote = _sent.isEmpty ? '' : tr(context, '، و${_sent.length} اتبعتوا للأدمن ومستنيين موافقته', ', ${_sent.length} sent to the admin');
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(SnackBar(
-      backgroundColor: left == 0 ? AppColors.success : AppColors.warning,
-      content: Text(left == 0
+      backgroundColor: left > 0 ? AppColors.warning : (_sent.isEmpty ? AppColors.success : AppColors.info),
+      content: Text(left == 0 && _sent.isEmpty
           ? tr(context, 'اتقفلوا كلهم', 'All done')
-          : tr(context, 'اتقفل ${_done.length}، وفاضل $left (رقم ناقص أو رد من السيرفر)', '${_done.length} done, $left left')),
+          : tr(context, 'اتقفل ${_done.length}$sentNote، وفاضل $left (رقم ناقص أو رد من السيرفر)', '${_done.length} done$sentNote, $left left')),
     ));
     if (left == 0) Navigator.of(context).pop(true);
   }
@@ -592,6 +638,8 @@ class _BatchPayoutRefsScreenState extends State<BatchPayoutRefsScreen> {
               OpsCard(
                 borderColor: _done.contains(p.integer('id'))
                     ? AppColors.successBorder
+                    : _sent.contains(p.integer('id'))
+                        ? AppColors.info
                     : _result.containsKey(p.integer('id'))
                         ? AppColors.dangerBorder
                         : null,
@@ -604,13 +652,19 @@ class _BatchPayoutRefsScreenState extends State<BatchPayoutRefsScreen> {
                   OpsField(
                     controller: _refs[p.integer('id')],
                     label: tr(context, 'رقم التحويل', 'Reference'),
-                    readOnly: _done.contains(p.integer('id')),
+                    readOnly: _done.contains(p.integer('id')) || _sent.contains(p.integer('id')),
                   ),
                   if (_result[p.integer('id')] case final msg?)
                     Padding(
                       padding: const EdgeInsets.only(top: 6),
                       child: Text(msg,
-                          style: TextStyle(fontSize: 12, color: _done.contains(p.integer('id')) ? AppColors.successDark : AppColors.dangerDark)),
+                          style: TextStyle(
+                              fontSize: 12,
+                              color: _done.contains(p.integer('id'))
+                                  ? AppColors.successDark
+                                  : _sent.contains(p.integer('id'))
+                                      ? AppColors.info
+                                      : AppColors.dangerDark)),
                     ),
                 ]),
               ),

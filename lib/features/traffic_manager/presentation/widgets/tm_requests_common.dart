@@ -18,14 +18,17 @@ Future<bool> tmRun(BuildContext context, TmResult<OpsResult> Function() call) =>
       );
     });
 
-/// Item kinds of `requests`: products | used | services | merchants.
-const tmKinds = ['products', 'used', 'services', 'merchants'];
+/// Item kinds of `requests`: products | used | services | merchants |
+/// merchant_products (a merchant's product) | promotions (a product's paid promotion).
+const tmKinds = ['products', 'used', 'services', 'merchants', 'merchant_products', 'promotions'];
 
 String tmKindLabel(BuildContext context, String kind) => switch (kind) {
       'products' => tr(context, 'منتج جديد', 'New product'),
       'used' => tr(context, 'مستعمل', 'Used'),
       'services' => tr(context, 'خدمة', 'Service'),
       'merchants' => tr(context, 'تاجر', 'Merchant'),
+      'merchant_products' => tr(context, 'منتج تاجر', 'Merchant product'),
+      'promotions' => tr(context, 'تمويل منتج', 'Product promotion'),
       _ => kind,
     };
 
@@ -35,6 +38,8 @@ String tmKindFilterLabel(BuildContext context, String kind) => switch (kind) {
       'used' => tr(context, 'مستعمل', 'Used'),
       'services' => tr(context, 'خدمات', 'Services'),
       'merchants' => tr(context, 'تجار', 'Merchants'),
+      'merchant_products' => tr(context, 'منتجات التجار', 'Merchant products'),
+      'promotions' => tr(context, 'التمويل', 'Promotions'),
       _ => kind,
     };
 

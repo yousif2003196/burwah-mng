@@ -62,7 +62,9 @@ Future<String?> askProductEscalationReason(
       ),
     ),
   );
-  controller.dispose();
+  // الديالوج لسه بيقفل (أنيميشن) والـ TextField لسه مربوط بالكنترولر،
+  // فالـ dispose هنا كان بيرمي خطأ. نأجله لحد ما الديالوج يختفي.
+  Future<void>.delayed(const Duration(milliseconds: 600), controller.dispose);
   return result;
 }
 
@@ -121,8 +123,16 @@ Future<bool> escalateProductItemToHead(
         library: 'product escalation',
       ),
     );
+    // رسالة السيرفر (أو سبب الرفض) بدل "تعذر الرفع" العامة.
+    final detail = error is StateError ? error.message : '';
     messenger.showSnackBar(
-      SnackBar(content: Text(isArabic ? 'تعذر الرفع' : 'Could not send')),
+      SnackBar(
+        content: Text(
+          detail.isNotEmpty
+              ? detail
+              : (isArabic ? 'تعذر الرفع' : 'Could not send'),
+        ),
+      ),
     );
     return false;
   }

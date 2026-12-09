@@ -6,6 +6,9 @@ import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
+import 'package:barwah_app/features/finance/data/datasources/finance_gate_refs.dart';
+import 'package:barwah_app/features/finance/presentation/widgets/finance_controls_sheets.dart';
+import 'package:barwah_app/features/finance/presentation/widgets/finance_gate_badge.dart';
 
 /// Admin only: the app's share of services. A general percent (0–100) and a
 /// percent per service section; the provider gets the customer's price less
@@ -50,6 +53,7 @@ class _AdminServiceCommissionScreenState extends State<AdminServiceCommissionScr
       _error = null;
     });
     final r = await OpsApi.guard(() async => asJson(await _api.get(_path)));
+    await FinanceGateRefs.refresh();
     if (!mounted) return;
     r.fold(
       (f) => setState(() {
@@ -80,15 +84,16 @@ class _AdminServiceCommissionScreenState extends State<AdminServiceCommissionScr
       return;
     }
     setState(() => _saving = true);
-    await runAction(context, () async {
-      final r = await OpsApi.guard(() => _api.put(_path, {
-            'percent': percent,
-            'subCategories': [
-              for (final e in _custom.entries) {'subCategoryId': e.key, 'percent': e.value},
-            ],
-          }));
-      return r.fold((f) => (ok: false, message: f.message), (res) => (ok: true, message: res.message));
-    });
+    // التعديل بيروح طلب للمشرف المالي (FinanceGate): الرسالة بلون معلومة والبانر بيوضح إنه مستني.
+    await runFinanceCall(
+      context,
+      () => _api.put(_path, {
+        'percent': percent,
+        'subCategories': [
+          for (final e in _custom.entries) {'subCategoryId': e.key, 'percent': e.value},
+        ],
+      }),
+    );
     if (!mounted) return;
     setState(() => _saving = false);
     _load();
@@ -161,6 +166,7 @@ class _AdminServiceCommissionScreenState extends State<AdminServiceCommissionScr
             else if (_error != null)
               OpsErrorView(message: _error!, onRetry: _load)
             else ...[
+              FinanceGatePendingBanner(paths: const [_path], onChanged: _load),
               OpsStatsRow(tiles: [
                 OpsStatTile(
                   label: tr(context, 'إيراد آخر ${_data.integer('days')} يوم', 'Revenue, ${_data.integer('days')} days'),
