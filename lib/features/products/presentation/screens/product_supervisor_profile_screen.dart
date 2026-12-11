@@ -403,10 +403,10 @@ class _ProductSupervisorProfileScreenState
   }
 
   String get _roleLabel => switch (AuthSession.backendRole) {
-        'SupervisorUsed' => 'مشرف وصلني (المستعمل)',
+        'SupervisorUsed' => 'مشرف المنتجات',
         'Admin' => 'مدير النظام',
         'BossOfSupervisor' => 'المدير التنفيذي',
-        _ => 'مشرف مراجعة المنتجات الجديدة',
+        _ => 'مشرف المنتجات',
       };
 
 

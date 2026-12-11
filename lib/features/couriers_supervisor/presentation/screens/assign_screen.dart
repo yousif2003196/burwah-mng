@@ -7,6 +7,7 @@ import 'package:barwah_app/core/state/remote_cubit.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/couriers_supervisor/domain/entities/couriers_entities.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cod_approvals_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/cs_common.dart';
 
 /// Assignment (Assign.png): open orders (unassigned / late / area), the
@@ -76,6 +77,8 @@ class _AssignScreenState extends State<AssignScreen> {
     return OpsRemoteList<List<AssignOrder>>(
       cubit: _orders,
       header: [
+        // طلبات الدفع عند الاستلام اللي لسه مستنية موافقة المشرف قبل ما تروح للمحل والمناديب.
+        const CodApprovalsBanner(),
         OpsChips(chips: [
           OpsChipData(tr(context, 'من غير مندوب', 'Unassigned'), selected: _filter == 'unassigned', onTap: () {
             setState(() => _filter = 'unassigned');

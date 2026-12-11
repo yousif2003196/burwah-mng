@@ -210,6 +210,31 @@ class ApiEndpoints {
   static const adminCashBlockedUsers = 'api/Admin/cash-blocked-users';
   static String adminCashUnblock(int userId) => 'api/Admin/cash-blocked-users/$userId/unblock';
 
+  // ── مشرف وصلني (وصلني + مشوار المطار) ──
+  static const _wasalnyRides = 'api/WasalnySupervisor';
+  static const wasalnyRides = '$_wasalnyRides/rides';
+  static const wasalnyRidesStats = '$_wasalnyRides/rides/stats';
+  static String wasalnyRide(int id) => '$_wasalnyRides/rides/$id';
+  static String wasalnyRideCancel(int id) => '$_wasalnyRides/rides/$id/cancel';
+  static const wasalnyProviderApplications = '$_wasalnyRides/provider-applications';
+  static String wasalnyProviderApplication(int id) => '$_wasalnyRides/provider-applications/$id';
+  static String wasalnyProviderDecision(int id) => '$_wasalnyRides/provider-applications/$id/decision';
+  static String wasalnyProviderReopen(int id) => '$_wasalnyRides/provider-applications/$id/reopen';
+  static String wasalnyUserChat(int userId) => '$_wasalnyRides/users/$userId/chat';
+  static const wasalnyProfile = '$_wasalnyRides/profile';
+
+  // ── المدير التنفيذي ← مديرين الحركة بأنواعهم ──
+  static const bossTrafficManagers = 'api/BossOfSupervisor/traffic-managers';
+  static String bossTrafficManagerKind(int id) => '$bossTrafficManagers/$id/kind';
+  static String bossTrafficManagerSupervisors(int id) => '$bossTrafficManagers/$id/supervisors';
+  static const bossAddRequests = '$bossTrafficManagers/add-requests';
+  static String bossAddRequestApprove(int id) => '$bossTrafficManagers/add-requests/$id/approve';
+  static String bossAddRequestReject(int id) => '$bossTrafficManagers/add-requests/$id/reject';
+
+  // ── مدير الحركة: طلبات إضافة مشرف للمدير التنفيذي ──
+  static const tmAddRequests = 'api/TrafficManager/supervisors/add-requests';
+  static String tmAddRequestCancel(int id) => 'api/TrafficManager/supervisors/add-requests/$id/cancel';
+
   static const _boss = 'api/BossOfSupervisor';
 
   static const bossOverview = '$_boss/dashboard-overview';

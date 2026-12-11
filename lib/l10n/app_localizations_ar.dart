@@ -3724,7 +3724,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get productSupervisorRoleBadge => 'مشرف المنتجات الجديدة';
+  String get productSupervisorRoleBadge => 'مشرف المنتجات';
 
   @override
   String get productReviewTab => 'قيد المراجعة';
@@ -4397,7 +4397,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get productSupervisorWelcome => 'مرحباً، المشرف محمد';
 
   @override
-  String get productReviewSubtitle => 'مشرف مراجعة المنتجات الجديدة';
+  String get productReviewSubtitle => 'مشرف المنتجات';
 
   @override
   String get productPendingAdsCount => 'بانتظار المراجعة';
@@ -5210,7 +5210,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get productReportEyebrow => 'الرقابة والجودة التنفيذية';
 
   @override
-  String get productReportTitle => 'تقارير قسم المنتجات الجديدة';
+  String get productReportTitle => 'تقارير قسم المنتجات';
 
   @override
   String get productReportExport => 'تصدير';
@@ -7091,7 +7091,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get sectionServiceRequestsHint => 'الطلبات ومقدمو الخدمة والشكاوى';
 
   @override
-  String get sectionUsedGoods => 'المستعمل ووصلني';
+  String get sectionUsedGoods => 'المستعمل';
 
   @override
   String get sectionUsedGoodsHint => 'إعلانات المستعمل وطلبات وصلني وشكاواها';

@@ -8,6 +8,7 @@ import 'package:barwah_app/app/navigation/merchants_tabs_shell.dart';
 import 'package:barwah_app/app/navigation/product_supervisor_tabs_shell.dart';
 import 'package:barwah_app/app/navigation/services_supervisor_tabs_shell.dart';
 import 'package:barwah_app/app/navigation/wasalny_supervisor_tabs_shell.dart';
+import 'package:barwah_app/app/navigation/wasalny_rides_tabs_shell.dart';
 import 'package:barwah_app/core/auth/account_suspended_dialog.dart';
 import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
@@ -121,7 +122,10 @@ class _BarwahAppState extends State<BarwahApp> {
   /// Section picker for the admin: after sign-in, and from the "switch section"
   /// button inside sections.
   void _openSectionPicker() {
-    final user = _authorize((user) => user.role == UserRole.admin);
+    // الأدمن، وأي حساب ليه أكتر من قسم (مشرف المنتجات: الجديدة والمستعمل).
+    final user = _authorize((user) =>
+        user.role == UserRole.admin ||
+        AppSection.allowedFor(user.role).length > 1);
     if (user == null) return;
     _navigatorKey.currentState?.pushReplacement(
       MaterialPageRoute<void>(
@@ -141,8 +145,10 @@ class _BarwahAppState extends State<BarwahApp> {
   }
 
   Widget _sectionScreen(AppSection section, UserEntity user) {
-    final onSwitchSection =
-        user.role == UserRole.admin ? _openSectionPicker : null;
+    final onSwitchSection = user.role == UserRole.admin ||
+            AppSection.allowedFor(user.role).length > 1
+        ? _openSectionPicker
+        : null;
     return switch (section) {
       AppSection.adminDashboard => AdminTabsShell(
           onLogout: _logout,
@@ -175,6 +181,10 @@ class _BarwahAppState extends State<BarwahApp> {
           onLogout: _logout,
           onSwitchSection: onSwitchSection,
         ),
+      AppSection.wasalnyRides => WasalnyRidesTabsShell(
+          onLogout: _logout,
+          onSwitchSection: onSwitchSection,
+        ),
     };
   }
 
@@ -184,7 +194,9 @@ class _BarwahAppState extends State<BarwahApp> {
     if (user.role == UserRole.admin) {
       return _sectionPicker(user, requirePin: true);
     }
-    return _sectionScreen(AppSection.allowedFor(user.role).single, user);
+    final sections = AppSection.allowedFor(user.role);
+    if (sections.length > 1) return _sectionPicker(user, requirePin: false);
+    return _sectionScreen(sections.single, user);
   }
 
   void _logout() {
@@ -205,7 +217,9 @@ class _BarwahAppState extends State<BarwahApp> {
     return LoginScreen(
       onFinancialLogin: () => _openSection(AppSection.finance),
       onMerchantLogin: () => _openSection(AppSection.merchants),
-      onProductLogin: () => _openSection(AppSection.adsReview),
+      // مشرف المنتجات (الجديدة + المستعمل): يختار القسم.
+      onProductLogin: _openSectionPicker,
+      onWasalnyRidesLogin: () => _openSection(AppSection.wasalnyRides),
       onWasalnyLogin: () => _openSection(AppSection.usedGoods),
       onServicesLogin: () => _openSection(AppSection.serviceRequests),
       onCouriersLogin: () => _openSection(AppSection.couriers),

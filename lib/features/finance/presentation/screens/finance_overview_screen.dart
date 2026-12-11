@@ -7,6 +7,7 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/finance/data/datasources/finance_controls_api.dart';
 import 'package:barwah_app/features/finance/presentation/screens/custody_deposits_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/courier_cash_limits_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/finance_approvals_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/finance_day_close_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/admin_rates_screen.dart';
@@ -220,6 +221,12 @@ class _FinanceOverviewScreenState extends State<FinanceOverviewScreen>
               title: tr(context, 'اعتراضات الخدمات', 'Service disputes'),
               hint: tr(context, 'فلوس خدمات محجوزة لحد قرارك', 'Held service money awaiting you'),
               onTap: () => _open(const ServiceDisputesScreen()),
+            ),
+            OpsMenuTile(
+              icon: Icons.speed_outlined,
+              title: tr(context, 'حدود العهدة', 'Courier cash limits'),
+              hint: tr(context, 'أقصى كاش مع المندوب: الحد العام، المحافظات، والمناديب', 'Max cash per courier: general, governorates, couriers'),
+              onTap: () => _open(const CourierCashLimitsScreen()),
             ),
             OpsMenuTile(
               icon: Icons.delivery_dining_outlined,

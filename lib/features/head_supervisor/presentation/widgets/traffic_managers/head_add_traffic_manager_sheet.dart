@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/utils/account_validators.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_add_supervisor_sheet.dart' show supervisorPasswordError;
-import 'package:barwah_app/features/head_supervisor/data/datasources/head_supervisor_api_data_source.dart';
-import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_account.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/tm_kinds/head_tm_kind_editor.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/tm_kinds/head_tm_kinds_api.dart' as tmk;
+import 'package:barwah_app/features/head_supervisor/presentation/screens/tm_kinds/head_tm_setup_screen.dart';
 
 /// HS_AddTM: إضافة مدير حركة (بدل إضافة مشرف). مدير الحركة مش مربوط بمحافظة:
 /// هو مدير للمشرفين اللي معاه، ومشرفينه ممكن يكونوا من أي محافظة.
@@ -37,10 +37,10 @@ class _HeadAddTrafficManagerSheetState
   final _email = TextEditingController();
   final _password = TextEditingController();
   bool _hidePassword = true;
+  final _kind = TmKindValue();
   bool _saving = false;
   String? _error;
 
-  HeadSupervisorApiDataSource get _api => sl<HeadSupervisorApiDataSource>();
 
   @override
   void dispose() {
@@ -58,23 +58,35 @@ class _HeadAddTrafficManagerSheetState
 
   Future<void> _submit() async {
     if (!_form.currentState!.validate()) return;
+    final kindError = _kind.error;
+    if (kindError != null) {
+      setState(() => _error = kindError);
+      return;
+    }
     setState(() {
       _saving = true;
       _error = null;
     });
     try {
-      final message = await _api.addTrafficManager(
+      final created = await tmk.HeadTmKindsApi.createManager(
         fullName: _name.text.trim(),
         email: _email.text.trim().toLowerCase(),
-        phoneNumber: _phone.text.trim(),
+        phone: _phone.text.trim(),
         password: _password.text,
+        kind: _kind.kind,
+        areaKeys: _kind.kind == tmk.tmKindGeneral ? const [] : _kind.areaKeys.toList(),
+        managedTypes: _kind.kind == tmk.tmKindOperations ? _kind.types.toList() : const [],
       );
-      if (mounted) Navigator.of(context).pop(message.isEmpty ? _t('تم إضافة مدير الحركة', 'Traffic manager added') : message);
-    } on HeadSupervisorApiRejection catch (e) {
-      if (mounted) setState(() => _error = e.message);
-    } catch (_) {
+      if (!mounted) return;
+      final nav = Navigator.of(context);
+      nav.pop(created.message.isEmpty ? _t('تم إضافة مدير الحركة', 'Traffic manager added') : created.message);
+      // خطوة إجبارية: إنشاء حسابات المشرفين اللي تحته.
+      if (created.id > 0) {
+        nav.push(MaterialPageRoute<void>(builder: (_) => HeadTmSetupScreen(managerId: created.id, mandatory: true)));
+      }
+    } on Object catch (e) {
       if (mounted) {
-        setState(() => _error = _t('تعذر إضافة مدير الحركة، حاول تاني', 'Could not add the traffic manager, try again'));
+        setState(() => _error = tmk.serverMessage(e, _t('تعذر إضافة مدير الحركة، حاول تاني', 'Could not add the traffic manager, try again')));
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -118,8 +130,8 @@ class _HeadAddTrafficManagerSheetState
                 border: Border.all(color: AppColors.warning.withValues(alpha: .4)),
               ),
               child: Text(
-                _t('مدير الحركة مش مربوط بمحافظة: هو اللي بيضيف مشرفينه (تجار، منتجات، مستعمل، وصلني، خدمات، مناديب) في أي محافظة، وكل مشرف ليه محافظته ومدنه.',
-                    'A traffic manager is not tied to a governorate: they add their own supervisors in any governorate, each with their own governorate and cities.'),
+                _t('إنت اللي بتنشئ حسابات المشرفين تحت مدير الحركة وبتحدد نطاقهم. بعد الحفظ هتنشئ الحسابات المطلوبة تحته على طول.',
+                    'You create the supervisor accounts under the traffic manager and set their areas. Right after saving you will create the required accounts.'),
                 style: TextStyle(fontSize: 12.5, height: 1.6, color: AppColors.warningDark, fontWeight: FontWeight.w600),
               ),
             ),
@@ -148,14 +160,16 @@ class _HeadAddTrafficManagerSheetState
               ]),
             ),
             const SizedBox(height: 12),
+            _card(TmKindFields(value: _kind, onChanged: () => setState(() => _error = null), enabled: !_saving)),
+            const SizedBox(height: 12),
             _card(
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text(_t('هيقدر يعمل إيه', 'What they can do'),
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.ink)),
                 const SizedBox(height: 6),
                 for (final line in [
-                  _t('يضيف مشرفينه في أي محافظة ويحدد منطقتهم وصلاحياتهم وكلمة مرورهم',
-                      'Adds their supervisors in any governorate and sets their area, permissions and password'),
+                  _t('يتابع مشرفينه ويدير نطاقاتهم جوه نطاقه، ويبعتلك «طلب إضافة مشرف» لو محتاج حد جديد',
+                      'Follows their supervisors and manages their areas within theirs, and sends you a request for a new supervisor'),
                   _t('يعلّق ويوجّه ويطلب حذف مشرفينه، ويعدّل قراراتهم',
                       'Suspends, directs and requests deletion of supervisors, and overrides their decisions'),
                   _t('يستقبل تصعيداتهم وشكاوى التجار ضدهم', 'Receives their escalations and merchant complaints against them'),

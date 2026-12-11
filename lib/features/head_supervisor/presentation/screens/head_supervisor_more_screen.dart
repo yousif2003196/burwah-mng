@@ -14,15 +14,17 @@ import 'package:barwah_app/features/head_supervisor/presentation/screens/head_su
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_merchants_without_manager_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_name_change_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_location_requests_screen.dart';
+import 'package:barwah_app/features/scope_requests/presentation/screens/scope_requests_inbox_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_radius_settings_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_vip_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_settlements_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/stale_orders_screen.dart' show StaleOrdersScreen;
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cod_approvals_screen.dart' show CodApprovalsScreen;
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_broadcast_sheet.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/profile/profile_cards.dart';
 import 'package:barwah_app/features/unassigned_reviews/presentation/screens/unassigned_reviews_screen.dart';
-import 'package:barwah_app/features/services_supervisor/presentation/screens/airport_trips_screen.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/tm_kinds/head_add_requests_screen.dart';
 
 /// The executive manager' "more" tab: platform management tools and general
 /// notifications (moved here from the profile).
@@ -97,6 +99,19 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
             child: ProfileSectionHeading(title: profileText(context, 'إدارة المنصة', 'Platform')),
           ),
           const SizedBox(height: 8),
+          // مديرين الحركة مبقوش بينشئوا حسابات: بيبعتوا طلب إضافة مشرف وإنت اللي بتنشئه.
+          ScrollFx(
+            child: _MoreEntry(
+              icon: Icons.person_add_alt,
+              tint: AppColors.primaryDark,
+              background: AppColors.infoLight,
+              title: profileText(context, 'طلبات إضافة مشرف', 'Supervisor add requests'),
+              subtitle: profileText(context, 'مديرين الحركة طالبين مشرفين جداد: أنشئ الحساب وحدد نطاقه أو ارفض',
+                  'Traffic managers asking for new supervisors: create the account and set its area, or reject'),
+              onTap: () => _open(const HeadAddRequestsScreen()),
+            ),
+          ),
+          const SizedBox(height: 10),
           ScrollFx(
             child: _MoreEntry(
               icon: Icons.workspace_premium_outlined,
@@ -143,6 +158,18 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
               subtitle: profileText(context, 'صور الاستلام والتسليم، والطلبات اللي مفيش مشرف مناديب يراجعها',
                   'Pickup / delivery photos, and orders with no couriers supervisor to review them'),
               onTap: () => _open(const CourierOrderReviewScreen()),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ScrollFx(
+            child: _MoreEntry(
+              icon: Icons.payments_outlined,
+              tint: AppColors.warning,
+              background: AppColors.infoLight,
+              title: profileText(context, 'طلبات الكاش', 'Cash orders'),
+              subtitle: profileText(context, 'طلبات الدفع عند الاستلام في أماكن مفيهاش مشرف مناديب: اقبلها أو اسندها أو ارفضها',
+                  'Cash-on-delivery orders where no couriers supervisor covers the area'),
+              onTap: () => _open(const CodApprovalsScreen()),
             ),
           ),
           const SizedBox(height: 10),
@@ -211,18 +238,7 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          ScrollFx(
-            child: _MoreEntry(
-              icon: Icons.flight_takeoff_rounded,
-              tint: AppColors.info,
-              background: AppColors.infoLight,
-              title: profileText(context, 'رحلات المطار', 'Airport trips'),
-              subtitle: profileText(context, 'كل رحلات المطار: راجع وسعّر ورتّب العربية، خصوصًا اللي في أماكن مفيهاش مشرف خدمات',
-                  'All airport trips: review, price and arrange the car, especially where no services supervisor covers'),
-              onTap: () => _open(const AirportTripsScreen()),
-            ),
-          ),
-          const SizedBox(height: 10),
+          // رحلات المطار بقت عند مشرف وصلني (عرض وإلغاء بس).
           ScrollFx(
             child: _MoreEntry(
               icon: Icons.hub_outlined,
@@ -256,6 +272,18 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
               subtitle: profileText(context, 'كل طلبات التجار لتغيير مكان المحل: تقدر توافق أو ترفض أي طلب، خصوصًا اللي ملهاش مشرف',
                   'Every merchant request to move the shop: approve or reject any, especially those with no supervisor'),
               onTap: () => _open(const MerchantLocationRequestsScreen()),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ScrollFx(
+            child: _MoreEntry(
+              icon: Icons.add_location_alt_outlined,
+              tint: AppColors.infoDark,
+              background: AppColors.infoLight,
+              title: profileText(context, 'طلبات توسيع النطاق', 'Area expansion requests'),
+              subtitle: profileText(context, 'مشرفين ملهمش مدير حركة طالبين مدن زيادة: وافق على كلها أو جزء منها أو ارفض',
+                  'Supervisors without a traffic manager asking for more cities: approve all, some, or reject'),
+              onTap: () => _open(const ScopeRequestsInboxScreen()),
             ),
           ),
           const SizedBox(height: 18),

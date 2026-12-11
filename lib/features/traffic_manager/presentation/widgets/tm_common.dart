@@ -8,12 +8,13 @@ import 'package:barwah_app/features/traffic_manager/data/traffic_manager_api.dar
 TrafficManagerApi get tmApi => sl<TrafficManagerApi>();
 
 /// Supervisor types as the server names them.
-const tmTypes = ['merchants', 'products', 'used', 'services', 'couriers'];
+/// (المنتجات الجديدة والمستعمل بقوا «مشرف المنتجات» واحد؛ ووصلني مشرف لوحده.)
+const tmTypes = ['merchants', 'products', 'services', 'wasalny', 'couriers'];
 
 String tmTypeLabel(BuildContext context, String type) => switch (type) {
       'merchants' => tr(context, 'التجار', 'Merchants'),
-      'products' => tr(context, 'المنتجات', 'Products'),
-      'used' => tr(context, 'المستعمل ووصلني', 'Used & Wasalny'),
+      'products' || 'used' => tr(context, 'المنتجات', 'Products'),
+      'wasalny' => tr(context, 'وصلني', 'Wasalny'),
       'services' => tr(context, 'الخدمات', 'Services'),
       'couriers' => tr(context, 'المناديب', 'Couriers'),
       _ => type,

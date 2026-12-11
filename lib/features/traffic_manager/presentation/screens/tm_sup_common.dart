@@ -18,12 +18,55 @@ Future<bool> tmRun(BuildContext context, TmResult<OpsResult> Function() call) =>
         ));
 
 /// Server supervisor types, in the order of the filters.
-const tmTypes = ['merchants', 'products', 'used', 'services', 'couriers'];
+/// (المنتجات الجديدة والمستعمل بقوا «مشرف المنتجات» واحد؛ ووصلني بقى مشرف لوحده.)
+const tmTypes = ['merchants', 'products', 'services', 'wasalny', 'couriers'];
+
+/// The traffic manager's kind and the supervisor types he handles (from his
+/// profile: kind = merchants | operations | general). Loaded once per session.
+class TmKindInfo {
+  const TmKindInfo({required this.kind, required this.kindAr, required this.allowedTypes, required this.areaKeys, required this.areasText});
+
+  final String kind;
+  final String kindAr;
+  final List<String> allowedTypes;
+  final List<int> areaKeys;
+  final String areasText;
+
+  bool get isMerchants => kind == 'merchants';
+  bool get isOperations => kind == 'operations';
+  bool get isGeneral => kind == 'general';
+  bool handles(String type) => allowedTypes.contains(type == 'used' ? 'products' : type);
+
+  static Future<TmKindInfo>? _cached;
+
+  static Future<TmKindInfo> load({bool refresh = false}) {
+    if (refresh || _cached == null) {
+      _cached = _fetch();
+    }
+    return _cached!;
+  }
+
+  static Future<TmKindInfo> _fetch() async {
+    final r = await tmApi.profile();
+    return r.fold<TmKindInfo>((f) {
+      _cached = null;
+      throw Exception(f.message);
+    }, fromProfile);
+  }
+
+  static TmKindInfo fromProfile(Json p) => TmKindInfo(
+        kind: p.str('kind', 'operations'),
+        kindAr: p.str('kindAr'),
+        allowedTypes: p.strs('allowedTypes').isEmpty ? tmTypes : p.strs('allowedTypes'),
+        areaKeys: p.ints('managerAreaKeys'),
+        areasText: p.str('managerAreas'),
+      );
+}
 
 String tmTypeLabel(BuildContext context, String type) => switch (type) {
       'merchants' => tr(context, 'التجار', 'Merchants'),
-      'products' => tr(context, 'المنتجات الجديدة', 'New products'),
-      'used' => tr(context, 'المستعمل ووصلني', 'Used & Wasalny'),
+      'products' || 'used' => tr(context, 'المنتجات', 'Products'),
+      'wasalny' => tr(context, 'وصلني', 'Wasalny'),
       'services' => tr(context, 'الخدمات', 'Services'),
       'couriers' => tr(context, 'المناديب', 'Couriers'),
       _ => type,

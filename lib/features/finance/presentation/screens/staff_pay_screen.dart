@@ -46,8 +46,8 @@ class _StaffPayScreenState extends State<StaffPayScreen> {
     ('executive_director', 'المدير التنفيذي'),
     ('traffic_manager', 'مديرين الحركة'),
     ('merchants', 'التجار'),
-    ('products', 'المنتجات الجديدة'),
-    ('used', 'المستعمل ووصلني'),
+    ('products', 'المنتجات'),
+    ('wasalny', 'وصلني'),
     ('services', 'الخدمات'),
     ('couriers', 'المناديب'),
   ];

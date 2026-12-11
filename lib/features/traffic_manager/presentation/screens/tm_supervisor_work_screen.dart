@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
+import 'package:barwah_app/core/widgets/full_data_view.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/couriers_supervisor/data/models/couriers_models.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applicant_screen.dart';
@@ -115,7 +116,9 @@ class _TmSupervisorWorkScreenState extends State<TmSupervisorWorkScreen> {
     final counts = head?.obj('counts') ?? const <String, dynamic>{};
     final name = sup.str('name', widget.name ?? '');
     return OpsPage(
-      title: name.isEmpty ? tr(context, 'تقرير شغل المشرف', 'Supervisor report') : tr(context, 'تقرير شغل $name', "$name's work report"),
+      title: name.isEmpty
+          ? tr(context, 'تقرير شغل المشرف', 'Supervisor report')
+          : tr(context, 'تقرير شغل $name', "$name's work report"),
       subtitle: sup.str('type').isEmpty ? null : tmTypeLabel(context, sup.str('type')),
       body: NotificationListener<ScrollNotification>(
         onNotification: (n) {
@@ -163,8 +166,10 @@ class _TmSupervisorWorkScreenState extends State<TmSupervisorWorkScreen> {
                 Text(
                   [
                     tr(context, 'القرارات في آخر $_days يوم', 'Decisions in the last $_days days'),
-                    tr(context, 'قبول ${head.dbl('approveRate').toStringAsFixed(0)}%', 'approve ${head.dbl('approveRate').toStringAsFixed(0)}%'),
-                    tr(context, 'رفض ${head.dbl('rejectRate').toStringAsFixed(0)}%', 'reject ${head.dbl('rejectRate').toStringAsFixed(0)}%'),
+                    tr(context, 'قبول ${head.dbl('approveRate').toStringAsFixed(0)}%',
+                        'approve ${head.dbl('approveRate').toStringAsFixed(0)}%'),
+                    tr(context, 'رفض ${head.dbl('rejectRate').toStringAsFixed(0)}%',
+                        'reject ${head.dbl('rejectRate').toStringAsFixed(0)}%'),
                     if (head.date('oldestPendingSince') != null)
                       tr(context, 'أقدم متعلّق من ${tmWaitedFor(context, head.date('oldestPendingSince')!)}',
                           'oldest waiting ${tmWaitedFor(context, head.date('oldestPendingSince')!)}'),
@@ -230,10 +235,26 @@ class _TmSupervisorWorkScreenState extends State<TmSupervisorWorkScreen> {
 }
 
 /// Something waiting for the supervisor: what it is, title, owner, place and
-/// how long it has waited. Couriers open the join request (view only).
+/// how long it has waited. Couriers open the join request, ads and service
+/// requests open their full data (view only; the decision stays his).
 class _PendingCard extends StatelessWidget {
   const _PendingCard({required this.item});
   final Json item;
+
+  /// The full-data screen for ads / service requests, or null.
+  ({FullDataKind kind, String path, String label})? _fullData(BuildContext context) {
+    final id = item.integer('id');
+    return switch (item.str('sub')) {
+      'ad' => (kind: FullDataKind.newAd, path: 'api/TrafficManager/ads/$id', label: tr(context, 'الإعلان كامل', 'Full ad')),
+      'used_ad' => (kind: FullDataKind.usedAd, path: 'api/TrafficManager/ads/$id', label: tr(context, 'الإعلان كامل', 'Full ad')),
+      'service' => (
+          kind: FullDataKind.service,
+          path: 'api/TrafficManager/services/$id',
+          label: tr(context, 'طلب الخدمة كامل', 'Full service request')
+        ),
+      _ => null,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -242,6 +263,7 @@ class _PendingCard extends StatelessWidget {
     final city = item.obj('city').str('name');
     final courier = item.str('kind') == 'couriers';
     final price = item.dblOrNull('price');
+    final full = _fullData(context);
     return OpsCard(
       onTap: courier
           ? () => pushPage<void>(
@@ -252,7 +274,9 @@ class _PendingCard extends StatelessWidget {
                   loader: () async => (await tmApi.courier(item.integer('id'))).map(CouriersModels.details),
                 ),
               )
-          : null,
+          : full == null
+              ? null
+              : () => pushPage<void>(context, FullDataScreen(kind: full.kind, path: full.path, title: full.label)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           OpsBadge(tmWorkSubLabel(context, item.str('sub')), tone: OpsTone.info),
@@ -262,7 +286,9 @@ class _PendingCard extends StatelessWidget {
           if (since != null)
             Text(tr(context, 'من ${tmWaitedFor(context, since)}', '${tmWaitedFor(context, since)} ago'),
                 style: TextStyle(
-                    fontSize: 11.5, fontWeight: FontWeight.w700, color: hours >= 24 ? AppColors.danger : AppColors.textSecondary)),
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w700,
+                    color: hours >= 24 ? AppColors.danger : AppColors.textSecondary)),
         ]),
         const SizedBox(height: 8),
         Text(item.str('title'), style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
@@ -277,12 +303,16 @@ class _PendingCard extends StatelessWidget {
         ),
         if (item.str('note').isNotEmpty && !courier) ...[
           const SizedBox(height: 4),
-          Text(item.str('note'), maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
+          Text(item.str('note'),
+              maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
         ],
-        if (courier) ...[
+        if (courier || full != null) ...[
           const SizedBox(height: 6),
           Row(children: [
-            Text(tr(context, 'اضغط لبيانات المندوب ومستنداته', 'Tap for courier details and documents'),
+            Text(
+                courier
+                    ? tr(context, 'اضغط لبيانات المندوب ومستنداته', 'Tap for courier details and documents')
+                    : tr(context, 'اضغط لعرض البيانات كاملة', 'Tap for the full details'),
                 style: TextStyle(fontSize: 11.5, color: AppColors.info, fontWeight: FontWeight.w700)),
             const Spacer(),
             Icon(Icons.chevron_left, size: 18, color: AppColors.textMuted),

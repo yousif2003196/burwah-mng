@@ -77,9 +77,10 @@ class FinanceServerWithdrawalsApi {
     final methodLine = bank.isEmpty || bank == 'null' ? method : '$method — $bank';
     final details = [methodLine, destination, holder].where((e) => e.isNotEmpty && e != 'null').join(' — ');
     final roleName = switch ('${row['role'] ?? ''}') {
-      'SupervisorForAd' => 'مشرف المنتجات الجديدة',
+      'SupervisorForAd' => 'مشرف المنتجات',
       'SupervisorForMerchant' => 'مشرف التجار',
-      'SupervisorUsed' => 'مشرف وصلني',
+      'SupervisorUsed' => 'مشرف المنتجات',
+      'SupervisorForWasalny' => 'مشرف وصلني',
       'SupervisorForServices' => 'مشرف الخدمات',
       'SupervisorForDelivery' => 'مشرف المناديب',
       'SupervisorOfGovernorate' => 'مدير الحركة',

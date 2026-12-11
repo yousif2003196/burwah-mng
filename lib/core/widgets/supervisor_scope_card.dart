@@ -2,15 +2,19 @@ import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/auth/supervisor_scope.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/features/scope_requests/presentation/screens/scope_expansion_screen.dart';
 
 /// Profile line for the existing supervisors (HANDOFF 5.2.1):
 /// "Follows: traffic manager · governorate", the cities they cover, and any
 /// extra governorates / cities outside their own.
 /// Shows nothing until the scope loads, or for accounts without one.
 class SupervisorScopeCard extends StatelessWidget {
-  const SupervisorScopeCard({super.key, this.margin = const EdgeInsets.only(bottom: 12)});
+  const SupervisorScopeCard({super.key, this.margin = const EdgeInsets.only(bottom: 12), this.showExpand = true});
 
   final EdgeInsetsGeometry margin;
+
+  /// Shows the "request more cities" button (off on the request screen itself).
+  final bool showExpand;
 
   @override
   Widget build(BuildContext context) {
@@ -83,6 +87,17 @@ class SupervisorScopeCard extends StatelessWidget {
                   style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink),
                 ),
               ],
+              // يطلب مدن زيادة (في محافظته أو محافظة تانية) من مدير الحركة بتاعه.
+              if (showExpand)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton.icon(
+                    onPressed: () => Navigator.of(context)
+                        .push(MaterialPageRoute<void>(builder: (_) => const ScopeExpansionScreen())),
+                    icon: const Icon(Icons.add_location_alt_outlined, size: 18),
+                    label: Text(ar ? 'طلب توسيع النطاق' : 'Request more cities'),
+                  ),
+                ),
             ],
           ),
         );

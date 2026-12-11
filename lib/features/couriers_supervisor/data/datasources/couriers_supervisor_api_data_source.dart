@@ -72,9 +72,15 @@ class CouriersSupervisorApiDataSource {
     return api.post('$_base/custody/deposits', form);
   }
 
+  /// Custody hand-over requests the couriers sent: status pending / history.
+  Future<Object?> handoverRequests(String status) =>
+      api.get('$_base/custody/handover-requests', query: {'status': status});
+  Future<OpsResult> confirmHandover(int id, double? received, String? note) =>
+      api.post('$_base/custody/handover-requests/$id/confirm', {'receivedAmount': received, 'note': note});
+  Future<OpsResult> rejectHandover(int id, String reason) =>
+      api.post('$_base/custody/handover-requests/$id/reject', {'reason': reason});
+
   Future<Object?> cashLimits() => api.get('$_base/cash-limits');
-  Future<OpsResult> saveCashPolicy(Map<String, Object?> body) => api.put('$_base/cash-limits', body);
-  Future<OpsResult> setCourierLimit(int id, double? limit) => api.put('$_base/cash-limits/couriers/$id', {'limit': limit});
   Future<Object?> decisions(String? type, int? supervisorId, int page) =>
       api.get('$_base/decisions', query: {'type': type, 'supervisorId': supervisorId, 'page': page});
 }

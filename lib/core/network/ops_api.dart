@@ -41,6 +41,10 @@ class OpsApi {
       return Right(await call());
     } on DioException catch (error) {
       final message = serverMessageOf(error.response?.data);
+      final body = error.response?.data;
+      if (error.response?.statusCode == 409 && body is Map && body['code'] == 'shared_city') {
+        return Left(SharedCityFailure(message ?? 'المدينة دي عليها مشرف من نفس النوع'));
+      }
       if (message != null && error.type == DioExceptionType.badResponse) {
         return Left(ServerFailure(message));
       }

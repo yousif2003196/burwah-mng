@@ -41,8 +41,9 @@ class HeadSupervisorCard extends StatelessWidget {
       'قسم التجار والمتاجر المعتمدة' => headSupervisorText(context,
           arabic: supervisor.department,
           english: 'Merchants and approved stores'),
-      'قسم المنتجات الجديدة' => headSupervisorText(context,
-          arabic: supervisor.department, english: 'New products'),
+      'قسم المنتجات الجديدة' || 'قسم المنتجات' => headSupervisorText(context,
+          arabic: 'قسم المنتجات', english: 'Products'),
+      'قسم وصلني' => headSupervisorText(context, arabic: supervisor.department, english: 'Wasalny'),
       'قسم المستعمل وخدمة وصلي' => headSupervisorText(context,
           arabic: supervisor.department, english: 'Used goods and Wasalny'),
       'قسم طلبات الخدمات الميدانية والصيانة' => headSupervisorText(context,
@@ -291,54 +292,43 @@ class _ActionButton extends StatelessWidget {
   final String label;
   final VoidCallback onTap;
   final IconData? icon;
-  final Color? color;
-  final Color? textColor;
   final bool dark;
-  final bool iconOnly;
-  final String? tooltip;
   const _ActionButton({
     required this.label,
     required this.onTap,
     this.icon,
-    this.color,
-    this.textColor,
     this.dark = false,
-    this.iconOnly = false,
-    this.tooltip,
   });
 
   @override
   Widget build(BuildContext context) {
-    final fg = dark ? Colors.white : textColor ?? AppColors.ink;
-    final button = Material(
-      color: dark ? AppColors.primaryDark : color ?? AppColors.surfaceLight,
+    final fg = dark ? Colors.white : AppColors.ink;
+    return Material(
+      color: dark ? AppColors.primaryDark : AppColors.surfaceLight,
       borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(14),
         child: SizedBox(
           height: 42,
-          width: iconOnly ? 46 : null,
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (icon != null) MotionIcon(icon, size: 17, color: fg),
-              if (icon != null && !iconOnly) const SizedBox(width: 4),
-              if (!iconOnly)
-                Flexible(
-                  child: Text(label,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          color: fg)),
-                ),
+              if (icon != null) const SizedBox(width: 4),
+              Flexible(
+                child: Text(label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
+                        color: fg)),
+              ),
             ],
           ),
         ),
       ),
     );
-    return tooltip == null ? button : Tooltip(message: tooltip!, child: button);
   }
 }

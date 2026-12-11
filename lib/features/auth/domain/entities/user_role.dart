@@ -2,7 +2,8 @@ enum UserRole {
   financialSupervisor,
   merchantSupervisor,
   productSupervisor,
-  wasalnySupervisor,
+  wasalnySupervisor, // legacy used-goods supervisor (merged into productSupervisor)
+  wasalnyRidesSupervisor, // new Wasalny supervisor: وصلني + مشوار المطار (SupervisorForWasalny)
   servicesSupervisor,
   couriersSupervisor, // couriers supervisor (backend SupervisorForDelivery)
   trafficManager, // traffic manager, one per governorate (SupervisorOfGovernorate)

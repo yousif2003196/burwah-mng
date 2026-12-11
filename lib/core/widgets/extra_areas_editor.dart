@@ -10,8 +10,13 @@ import 'package:barwah_app/core/widgets/ops_ui.dart';
 abstract final class AreaKey {
   static const factor = 10000;
   static int of(int governorateId, [int cityId = 0]) => governorateId * factor + cityId;
-  static int governorate(int key) => key ~/ factor;
-  static int city(int key) => key % factor;
+  // City ids already carry their governorate (governorate * 1000 + n), so a
+  // city key is governorate * 11000 + n: from governorate 10 up `key ~/ factor`
+  // read the wrong governorate (Beni Suef 18 came out as Minya 19).
+  static int governorate(int key) =>
+      key % factor == 0 ? key ~/ factor : key ~/ (factor + 1000);
+  static int city(int key) =>
+      key % factor == 0 ? 0 : key - governorate(key) * factor;
 }
 
 /// Loads the cities of a governorate: `[{id, name, nameEn}]`.

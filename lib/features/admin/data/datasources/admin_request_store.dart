@@ -110,9 +110,10 @@ class AdminRequestStore {
   }
 
   static String _deletionRoleAr(String role) => switch (role) {
-        'SupervisorForAd' => 'مشرف المنتجات الجديدة',
+        'SupervisorForAd' => 'مشرف المنتجات',
         'SupervisorForMerchant' => 'مشرف التجار',
-        'SupervisorUsed' => 'مشرف وصلني',
+        'SupervisorUsed' => 'مشرف المنتجات',
+        'SupervisorForWasalny' => 'مشرف وصلني',
         'SupervisorForServices' => 'مشرف الخدمات',
         'SupervisorForDelivery' => 'مشرف المناديب',
         'SupervisorOfGovernorate' => 'مدير الحركة',

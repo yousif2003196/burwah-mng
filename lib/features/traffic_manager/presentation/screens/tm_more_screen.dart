@@ -19,6 +19,9 @@ import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cou
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/stale_orders_screen.dart' show StaleOrdersScreen;
 import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_location_requests_screen.dart';
+import 'package:barwah_app/features/scope_requests/presentation/screens/scope_requests_inbox_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_add_request_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_sup_common.dart' show TmKindInfo;
 
 /// More (TM_More.png): the manager's details and who they follow, the wallet
 /// (shared withdraw widgets), and the menu.
@@ -46,6 +49,10 @@ class _TmMoreScreenState extends State<TmMoreScreen> {
       builder: (context, p) {
         final name = p.str('name');
         final gov = isArabic(context) || p.str('governorateEn').isEmpty ? p.str('governorate') : p.str('governorateEn');
+        // نوع مدير الحركة بيحدد القوايم: التجار مالوش مناديب ولا «تجار بدون إشراف»، والتشغيلي
+        // مالوش تجار، والعام بيستلم اللي ملوش مشرف (ومنهم التجار اللي سجلوا من غير كود).
+        final kind = TmKindInfo.fromProfile(p);
+        final couriers = kind.handles('couriers');
         return [
           OpsCard(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -55,8 +62,11 @@ class _TmMoreScreenState extends State<TmMoreScreen> {
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(name, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: AppColors.ink)),
-                    Text(gov.isEmpty ? tr(context, 'مدير الحركة', 'Traffic manager') : tr(context, 'مدير الحركة · مشرفينه في: $gov', 'Traffic manager · supervisors in: $gov'),
+                    Text(kind.kindAr.isEmpty ? tr(context, 'مدير الحركة', 'Traffic manager') : kind.kindAr,
                         style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+                    if (kind.areasText.isNotEmpty || gov.isNotEmpty)
+                      Text(tr(context, 'النطاق: ${kind.areasText.isEmpty ? gov : kind.areasText}', 'Area: ${kind.areasText.isEmpty ? gov : kind.areasText}'),
+                          style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
                     Text([p.str('email'), p.str('phone')].where((s) => s.isNotEmpty).join(' · '),
                         style: TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
                   ]),
@@ -85,12 +95,18 @@ class _TmMoreScreenState extends State<TmMoreScreen> {
           OpsCard(
             padding: const EdgeInsets.symmetric(vertical: 4),
             child: Column(children: [
+              OpsMenuTile(icon: Icons.person_add_alt, title: tr(context, 'طلبات إضافة مشرف', 'Supervisor requests'),
+                  hint: tr(context, 'المدير التنفيذي هو اللي بينشئ الحسابات', 'The executive manager creates accounts'),
+                  onTap: () => pushPage<void>(context, const TmAddRequestScreen())),
+              if (couriers)
               OpsMenuTile(icon: Icons.hourglass_bottom_rounded, title: tr(context, 'طلبات محدش قبلها', 'Orders nobody accepted'),
                   hint: tr(context, 'اللي صعّدها مشرف المناديب ليك', 'Escalated to you by couriers supervisors'),
                   onTap: () => pushPage<void>(context, const StaleOrdersScreen())),
+              if (couriers)
               OpsMenuTile(icon: Icons.report_problem_outlined, title: tr(context, 'نزاعات التوصيل', 'Delivery disputes'),
                   onTap: () => pushPage<void>(context, const DeliveryDisputesScreen(asManager: true))),
               // مناديب جداد في نطاقه (مناطق مشرفينه) ومفيش مشرف مناديب مغطّي مكانهم: يقرر أو يسندهم لمشرفين المناديب بتوعه.
+              if (couriers)
               OpsMenuTile(icon: Icons.how_to_reg_outlined, title: tr(context, 'طلبات مناديب من غير مشرف', 'Courier requests without a supervisor'),
                   onTap: () => pushPage<void>(context, OpsPage(
                         title: tr(context, 'طلبات مناديب من غير مشرف', 'Courier requests without a supervisor'),
@@ -99,13 +115,20 @@ class _TmMoreScreenState extends State<TmMoreScreen> {
                       ))),
               // إعلانات وطلبات المناطق اللي مفيهاش مشرف عند المدير التنفيذي (هو اللي بيوزّعها)،
               // لأن مدير الحركة مش مربوط بمحافظة.
+              if (kind.isGeneral)
               OpsMenuTile(icon: Icons.storefront_outlined, title: tr(context, 'تجار بدون إشراف (التوزيع على المشرفين)', 'Unassigned merchants'),
                   onTap: () => pushPage<void>(context, const TmMerchantsScreen())),
+              // مشرفينه طالبين مدن زيادة: يوافق على كلها أو جزء منها أو يرفض.
+              OpsMenuTile(icon: Icons.add_location_alt_outlined, title: tr(context, 'طلبات توسيع النطاق', 'Area expansion requests'),
+                  hint: tr(context, 'مشرفينك طالبين مدن زيادة', 'Your supervisors asking for more cities'),
+                  onTap: () => pushPage<void>(context, const ScopeRequestsInboxScreen())),
               // تجار طالبين يغيّروا مكان/عنوان المحل ومشرفهم موقوف أو ملوش مشرف: مدير الحركة يوافق أو يرفض.
               OpsMenuTile(icon: Icons.edit_location_alt_outlined, title: tr(context, 'طلبات تغيير عنوان المحلات', 'Shop address change requests'),
                   onTap: () => pushPage<void>(context, const MerchantLocationRequestsScreen())),
+              // رحلات المطار بقت عند مشرف وصلني (مش بتتنشر لمدير الحركة).
               OpsMenuTile(icon: Icons.campaign_outlined, title: tr(context, 'إشعارات ورسائل المشرفين', 'Notify supervisors'),
                   onTap: () => pushPage<void>(context, const TmBroadcastScreen())),
+              if (couriers)
               OpsMenuTile(icon: Icons.delivery_dining_outlined, title: tr(context, 'مشرف المناديب', 'Couriers supervisor'),
                   onTap: () => pushPage<void>(context, const TmCouriersSupervisorsScreen())),
               OpsMenuTile(icon: Icons.assessment_outlined, title: tr(context, 'شغل المشرفين (المتعلّق عند كل مشرف وتقاريره)', "Supervisors' work reports"),

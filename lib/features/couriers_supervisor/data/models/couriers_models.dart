@@ -296,6 +296,32 @@ abstract final class CouriersModels {
       managerName: j.objOrNull('manager')?.str('name') ?? '',
       custodyOnHand: custody.dbl('onHand'),
       pendingDeposits: custody.dbl('pendingDeposits'),
+      handoverRequests: custody.integer('handoverRequests'),
+    );
+  }
+
+  static CourierHandoverRequest handoverRequest(Map<String, dynamic> j) => CourierHandoverRequest(
+        id: j.integer('id'),
+        courierId: j.integer('courierId'),
+        courierName: j.str('courierName'),
+        courierPhone: j.str('courierPhone'),
+        courierImage: j.strOrNull('courierImage'),
+        amount: j.dbl('amount'),
+        note: j.str('note'),
+        status: j.str('status', 'pending'),
+        rejectReason: j.str('rejectReason'),
+        createdAt: j.date('createdAt'),
+        cashInHand: j.dblOrNull('cashInHand'),
+        merchantsAmount: j.dblOrNull('merchantsAmount'),
+        appAmount: j.dblOrNull('appAmount'),
+      );
+
+  static HandoverRequestsPage handoverRequests(Map<String, dynamic> j) {
+    final counts = j.obj('counts');
+    return HandoverRequestsPage(
+      pendingCount: counts.integer('pending'),
+      pendingAmount: counts.dbl('pendingAmount'),
+      items: j.objs('items').map(handoverRequest).toList(),
     );
   }
 

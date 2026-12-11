@@ -151,15 +151,18 @@ class CouriersSupervisorRepositoryImpl implements CouriersSupervisorRepository {
       _act(() => ds.deposit(amount, date, reference, filePath, fileName));
 
   @override
+  Future<Either<Failure, HandoverRequestsPage>> handoverRequests({String status = 'pending'}) =>
+      _read(() => ds.handoverRequests(status), CouriersModels.handoverRequests);
+
+  @override
+  Future<Either<Failure, String>> confirmHandover(int id, {double? received, String? note}) =>
+      _act(() => ds.confirmHandover(id, received, note));
+
+  @override
+  Future<Either<Failure, String>> rejectHandover(int id, String reason) => _act(() => ds.rejectHandover(id, reason));
+
+  @override
   Future<Either<Failure, CashLimits>> cashLimits() => _read(ds.cashLimits, CouriersModels.cashLimits);
-
-  @override
-  Future<Either<Failure, String>> saveCashPolicy({required double generalLimit, required int alertPercent, required bool stopAtLimit}) =>
-      _act(() => ds.saveCashPolicy({'generalLimit': generalLimit, 'alertPercent': alertPercent, 'stopCashAtLimit': stopAtLimit}));
-
-  @override
-  Future<Either<Failure, String>> setCourierLimit(int courierId, double? limit) =>
-      _act(() => ds.setCourierLimit(courierId, limit));
 
   @override
   Future<Either<Failure, DecisionsPage>> decisions({String? type, int? supervisorId, int page = 1}) =>

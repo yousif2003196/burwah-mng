@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/localization/app_locale_controller.dart';
 import 'package:barwah_app/core/network/api_endpoints.dart';
-import 'package:barwah_app/core/realtime/realtime_hub.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/theme/app_theme_switcher.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
@@ -16,7 +15,6 @@ import 'package:barwah_app/features/services_supervisor/presentation/widgets/ser
 import 'package:barwah_app/features/merchants/presentation/widgets/supervisor_account/supervisor_account_identity.dart';
 import 'package:barwah_app/features/merchants/presentation/widgets/supervisor_account/supervisor_account_parts.dart';
 import 'package:barwah_app/core/widgets/supervisor_scope_card.dart';
-import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 /// The merchants supervisor account (real account): all data from the server.
 class MerchantSupervisorAccountScreen extends StatefulWidget {

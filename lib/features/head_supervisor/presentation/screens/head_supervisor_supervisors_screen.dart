@@ -251,7 +251,7 @@ class _HeadSupervisorSupervisorsScreenState
 
   String _departmentLabel(BuildContext context, String department) => switch (department) {
         'قسم التجار والمتاجر المعتمدة' => headSupervisorText(context, arabic: department, english: 'Merchants and approved stores'),
-        'قسم المنتجات الجديدة' => headSupervisorText(context, arabic: department, english: 'New products'),
+        'قسم المنتجات الجديدة' => headSupervisorText(context, arabic: 'قسم المنتجات', english: 'Products'),
         'قسم المستعمل وخدمة وصلي' => headSupervisorText(context, arabic: department, english: 'Used goods and Wasalny'),
         'قسم طلبات الخدمات الميدانية والصيانة' => headSupervisorText(context, arabic: department, english: 'Field services and maintenance'),
         'قسم التجار' => headSupervisorText(context, arabic: department, english: 'Merchants'),

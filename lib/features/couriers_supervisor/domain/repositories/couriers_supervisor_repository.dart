@@ -48,8 +48,9 @@ abstract class CouriersSupervisorRepository {
   Future<Either<Failure, CouriersSupervisorProfile>> profile();
   Future<Either<Failure, CustodyOverview>> custody();
   Future<Either<Failure, String>> deposit({required double amount, required DateTime date, required String reference, required String filePath, required String fileName});
+  Future<Either<Failure, HandoverRequestsPage>> handoverRequests({String status = 'pending'});
+  Future<Either<Failure, String>> confirmHandover(int id, {double? received, String? note});
+  Future<Either<Failure, String>> rejectHandover(int id, String reason);
   Future<Either<Failure, CashLimits>> cashLimits();
-  Future<Either<Failure, String>> saveCashPolicy({required double generalLimit, required int alertPercent, required bool stopAtLimit});
-  Future<Either<Failure, String>> setCourierLimit(int courierId, double? limit);
   Future<Either<Failure, DecisionsPage>> decisions({String? type, int? supervisorId, int page = 1});
 }

@@ -511,7 +511,11 @@ class CouriersSupervisorProfile {
   final double custodyOnHand;
   final double pendingDeposits;
 
+  /// Custody hand-over requests couriers sent that wait for this supervisor.
+  final int handoverRequests;
+
   const CouriersSupervisorProfile({
+    this.handoverRequests = 0,
     required this.id,
     required this.name,
     required this.email,
@@ -549,6 +553,51 @@ class CustodyDepositEntry {
     required this.rejectReason,
     this.createdAt,
   });
+}
+
+/// A courier asked to hand his custody (cash collected on orders) to the
+/// supervisor. status: pending / confirmed / rejected / cancelled.
+/// [cashInHand], [merchantsAmount] and [appAmount] are the courier's custody
+/// right now, sent only while the request is pending.
+class CourierHandoverRequest {
+  final int id;
+  final int courierId;
+  final String courierName;
+  final String courierPhone;
+  final String? courierImage;
+  final double amount;
+  final String note;
+  final String status;
+  final String rejectReason;
+  final DateTime? createdAt;
+  final double? cashInHand;
+  final double? merchantsAmount;
+  final double? appAmount;
+
+  const CourierHandoverRequest({
+    required this.id,
+    required this.courierId,
+    required this.courierName,
+    required this.courierPhone,
+    this.courierImage,
+    required this.amount,
+    required this.note,
+    required this.status,
+    required this.rejectReason,
+    this.createdAt,
+    this.cashInHand,
+    this.merchantsAmount,
+    this.appAmount,
+  });
+
+  bool get isPending => status == 'pending';
+}
+
+class HandoverRequestsPage {
+  final int pendingCount;
+  final double pendingAmount;
+  final List<CourierHandoverRequest> items;
+  const HandoverRequestsPage({required this.pendingCount, required this.pendingAmount, required this.items});
 }
 
 class CashHandoverEntry {

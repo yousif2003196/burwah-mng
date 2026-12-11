@@ -35,7 +35,7 @@ class HeadSupervisorRosterStore {
       id: '#SUP-409', name: 'سعد العتيبي', department: 'قسم التجار والمتاجر المعتمدة', status: 'نشط ميدانياً', metric: '85 فحص مواصفات', score: '4.9 تقييم الرقابة الميدانية', avatar: 'سع', color: AppPalette.green537A61, accountId: 'merchant',
     ),
     HeadSupervisorRecord(
-      id: '#SUP-302', name: 'مازن الشهري', department: 'قسم المنتجات الجديدة', status: 'نشط ميدانياً', metric: '85 فحص مواصفات', score: '4.9 تقييم الرقابة الميدانية', avatar: 'مش', color: AppPalette.orange806747, accountId: 'products',
+      id: '#SUP-302', name: 'مازن الشهري', department: 'قسم المنتجات', status: 'نشط ميدانياً', metric: '85 فحص مواصفات', score: '4.9 تقييم الرقابة الميدانية', avatar: 'مش', color: AppPalette.orange806747, accountId: 'products',
     ),
     HeadSupervisorRecord(
       id: '#SUP-215', name: 'خالد الدوسري', department: 'قسم المستعمل وخدمة وصلي', status: 'معلق مؤقتاً', metric: 'إجازة رسمية مجدولة', score: '', avatar: 'خد', color: AppPalette.amber8A8370, suspended: true, accountId: 'wasalny',

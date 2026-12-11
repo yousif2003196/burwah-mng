@@ -289,8 +289,8 @@ class _HeadGovernoratesBannerState extends State<HeadGovernoratesBanner> {
 
 String _typeLabel(String Function(String, String) t, String type) => switch (type) {
       'merchants' => t('التجار', 'Merchants'),
-      'products' => t('المنتجات', 'Products'),
-      'used' => t('المستعمل ووصلني', 'Used & Wasalny'),
+      'products' || 'used' => t('المنتجات', 'Products'),
+      'wasalny' => t('وصلني', 'Wasalny'),
       'services' => t('الخدمات', 'Services'),
       'couriers' => t('المناديب', 'Couriers'),
       _ => type,

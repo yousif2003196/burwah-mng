@@ -403,7 +403,9 @@ class HeadSupervisorApiDataSource {
   static String accountForRole(String role) => switch (role) {
         'SupervisorOfGovernorate' => trafficManagerAccount,
         'SupervisorForAd' => 'products',
-        'SupervisorUsed' => 'wasalny',
+        // مشرف المنتجات بقى حساب واحد للجديد والمستعمل.
+        'SupervisorUsed' => 'products',
+        'SupervisorForWasalny' => 'wasalny',
         'SupervisorForServices' => 'services',
         'Accountant' => 'finance',
         'SupervisorForDelivery' => couriersAccount,
@@ -414,8 +416,8 @@ class HeadSupervisorApiDataSource {
   /// Display department name for each role.
   static String departmentForRole(String role) => switch (role) {
         'SupervisorOfGovernorate' => trafficManagerDepartment,
-        'SupervisorForAd' => 'قسم المنتجات الجديدة',
-        'SupervisorUsed' => 'قسم المستعمل وخدمة وصلي',
+        'SupervisorForAd' || 'SupervisorUsed' => 'قسم المنتجات',
+        'SupervisorForWasalny' => 'قسم وصلني',
         'SupervisorForServices' => 'قسم طلبات الخدمات الميدانية والصيانة',
         'Accountant' => 'قسم المالية',
         'SupervisorForDelivery' => couriersDepartment,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/errors/failures.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
@@ -127,10 +128,10 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
     final perms = tmPermissionsOf(_type).where(_perms.contains).toList();
     final cities = _cities.toList();
     final extra = _extra.where((k) => AreaKey.governorate(k) != _govId).toList();
-    final TmResult<OpsResult> Function() call = _editing
-        ? () => tmApi.updateScope(widget.supervisor!.integer('id'),
-            governorateId: _govId, cityIds: cities, permissions: perms, extraAreas: extra)
-        : () => tmApi.createSupervisor(
+    TmResult<OpsResult> run(bool allowShared) => _editing
+        ? tmApi.updateScope(widget.supervisor!.integer('id'),
+            governorateId: _govId, cityIds: cities, permissions: perms, extraAreas: extra, allowShared: allowShared)
+        : tmApi.createSupervisor(
               firstName: _nameParts.first,
               lastName: _nameParts.last,
               email: _email.text.trim(),
@@ -141,8 +142,34 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
               cityIds: cities,
               permissions: perms,
               extraAreas: extra,
+              allowShared: allowShared,
             );
-    final ok = await tmRun(context, call);
+    // مدن عليها مشرف من نفس النوع: تحذير باسمه، ومدير الحركة يختار يحط فيها أكتر من مشرف أو يرجع يعدّل.
+    final first = await run(false);
+    if (!mounted) return;
+    final failure = first.fold((f) => f, (_) => null);
+    var ok = false;
+    if (failure is SharedCityFailure) {
+      final share = await showDialog<bool>(
+        context: context,
+        builder: (dialogContext) => AlertDialog(
+          icon: Icon(Icons.warning_amber_rounded, color: AppColors.warningDark),
+          title: Text(tr(context, 'خد بالك', 'Heads up')),
+          content: Text(failure.message),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialogContext, false), child: Text(tr(context, 'أرجع أعدّل', 'Go back'))),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(tr(context, 'أيوه، أكتر من مشرف', 'Yes, share them')),
+            ),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      if (share == true) ok = await tmRun(context, () => run(true));
+    } else {
+      ok = await tmRun(context, () async => first);
+    }
     if (!mounted) return;
     setState(() => _busy = false);
     if (ok) {

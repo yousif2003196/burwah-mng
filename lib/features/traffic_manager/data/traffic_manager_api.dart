@@ -19,8 +19,11 @@ class TmPlace {
   static ({int? governorateId, int? cityId}) split(int? key) {
     if (key == null) return (governorateId: null, cityId: null);
     if (key < _factor) return (governorateId: null, cityId: key);
-    final city = key % _factor;
-    return (governorateId: key ~/ _factor, cityId: city == 0 ? null : city);
+    // Same decoding as the server's SupervisorAreas: city ids carry their
+    // governorate (governorate * 1000 + n), so a city key is governorate * 11000 + n.
+    if (key % _factor == 0) return (governorateId: key ~/ _factor, cityId: null);
+    final governorate = key ~/ (_factor + 1000);
+    return (governorateId: governorate, cityId: key - governorate * _factor);
   }
 
   static Map<String, Object?> query(int? key) {
@@ -132,6 +135,7 @@ class TrafficManagerApi {
     required List<int> cityIds,
     required List<String> permissions,
     List<int> extraAreas = const [],
+    bool allowShared = false,
   }) =>
       _post('supervisors', {
         'firstName': firstName,
@@ -144,17 +148,36 @@ class TrafficManagerApi {
         'cityIds': cityIds,
         'permissions': permissions,
         'extraAreas': extraAreas,
+        'allowShared': allowShared,
       });
+
+  /// Supervisor add requests to the executive manager (the traffic manager no
+  /// longer creates accounts). [{id,type,typeAr,areaKeys,areasText,note,status,
+  /// decisionNote,createdSupervisorId,createdAt,decidedAt}].
+  TmResult<List<Json>> addRequests() => _list('supervisors/add-requests');
+
+  /// type: one of his allowed types; [areaKeys]: suggested areas inside his scope.
+  TmResult<OpsResult> createAddRequest({required String type, List<int> areaKeys = const [], String? note}) =>
+      _post('supervisors/add-requests', {'type': type, 'areaKeys': areaKeys, 'note': note});
+
+  TmResult<OpsResult> cancelAddRequest(int id) => _post('supervisors/add-requests/$id/cancel');
 
   /// [governorateId] = the supervisor's governorate (his own; null keeps it).
   /// [extraAreas] = cities / whole governorates outside it (`AreaKey`); null keeps the saved ones.
+  /// [allowShared]: the manager agreed to put him in cities that already have
+  /// a supervisor of his type (otherwise those come back as SharedCityFailure).
   TmResult<OpsResult> updateScope(int id,
-          {int? governorateId, required List<int> cityIds, required List<String> permissions, List<int>? extraAreas}) =>
+          {int? governorateId,
+          required List<int> cityIds,
+          required List<String> permissions,
+          List<int>? extraAreas,
+          bool allowShared = false}) =>
       OpsApi.guard(() => _api.put('$_base/supervisors/$id/scope', {
             'governorateId': governorateId,
             'cityIds': cityIds,
             'permissions': permissions,
             if (extraAreas != null) 'extraAreas': extraAreas,
+            'allowShared': allowShared,
           }));
   TmResult<OpsResult> setPassword(int id, String newPassword, {bool logoutAll = true}) =>
       _post('supervisors/$id/password', {'newPassword': newPassword, 'logoutAll': logoutAll});

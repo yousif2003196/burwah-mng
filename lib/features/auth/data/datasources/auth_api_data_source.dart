@@ -66,7 +66,9 @@ class AuthApiDataSource {
         'Admin' => UserRole.admin,
         'BossOfSupervisor' => UserRole.headOfSupervisors,
         'SupervisorForAd' => UserRole.productSupervisor,
-        'SupervisorUsed' => UserRole.wasalnySupervisor,
+        // مشرف المنتجات الجديدة والمستعمل بقوا حساب واحد.
+        'SupervisorUsed' => UserRole.productSupervisor,
+        'SupervisorForWasalny' => UserRole.wasalnyRidesSupervisor,
         'SupervisorForMerchant' => UserRole.merchantSupervisor,
         'SupervisorForServices' || 'SupervisorForSR' =>
           UserRole.servicesSupervisor,

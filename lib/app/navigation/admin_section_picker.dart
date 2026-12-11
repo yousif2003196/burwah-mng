@@ -207,8 +207,17 @@ class _SectionTile extends StatelessWidget {
           adminText(context, ar: 'مدير الحركة', en: 'Traffic manager'),
           adminText(
             context,
-            ar: 'مشرفين المحافظة، كل الطلبات، الشكاوى ومجرى العمل',
-            en: 'Governorate supervisors, all requests, complaints and workflow',
+            ar: 'المشرفين اللي تحته، كل الطلبات، الشكاوى ومجرى العمل',
+            en: 'His supervisors, all requests, complaints and workflow',
+          ),
+        ),
+      AppSection.wasalnyRides => (
+          Icons.local_taxi_outlined,
+          adminText(context, ar: 'مشرف وصلني', en: 'Wasalny supervisor'),
+          adminText(
+            context,
+            ar: 'طلبات وصلني ومشوار المطار، ومقدمي خدمة وصلني',
+            en: 'Wasalny and airport trip requests, and Wasalny providers',
           ),
         ),
     };

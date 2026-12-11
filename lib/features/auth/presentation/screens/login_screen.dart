@@ -25,6 +25,7 @@ class LoginScreen extends StatefulWidget {
   final VoidCallback? onMerchantLogin;
   final VoidCallback? onProductLogin;
   final VoidCallback? onWasalnyLogin;
+  final VoidCallback? onWasalnyRidesLogin;
   final VoidCallback? onCouriersLogin;
   final VoidCallback? onTrafficLogin;
   final VoidCallback? onServicesLogin;
@@ -37,6 +38,7 @@ class LoginScreen extends StatefulWidget {
     this.onMerchantLogin,
     this.onProductLogin,
     this.onWasalnyLogin,
+    this.onWasalnyRidesLogin,
     this.onCouriersLogin,
     this.onTrafficLogin,
     this.onServicesLogin,
@@ -152,6 +154,7 @@ class _LoginScreenState extends State<LoginScreen>
         UserRole.merchantSupervisor => widget.onMerchantLogin,
         UserRole.productSupervisor => widget.onProductLogin,
         UserRole.wasalnySupervisor => widget.onWasalnyLogin,
+        UserRole.wasalnyRidesSupervisor => widget.onWasalnyRidesLogin,
         UserRole.servicesSupervisor => widget.onServicesLogin,
         UserRole.couriersSupervisor => widget.onCouriersLogin,
         UserRole.trafficManager => widget.onTrafficLogin,

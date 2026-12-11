@@ -23,6 +23,7 @@ import 'package:barwah_app/features/finance/presentation/screens/platform_wallet
 import 'package:barwah_app/features/finance/presentation/screens/wallet_topups_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/delivery_disputes_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/stale_orders_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cod_approvals_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_settlements_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_orders_monitor_screen.dart';
@@ -32,10 +33,11 @@ import 'package:barwah_app/features/head_supervisor/presentation/screens/head_me
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_name_change_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_requests_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/ads_management_screen.dart';
-import 'package:barwah_app/features/merchants/presentation/screens/merchant_product_details_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_product_promotions_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_complaints_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_location_requests_screen.dart';
+import 'package:barwah_app/features/scope_requests/presentation/screens/scope_expansion_screen.dart';
+import 'package:barwah_app/features/scope_requests/presentation/screens/scope_requests_inbox_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_server_escalations_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_registration_review_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/supervised_merchants_screen.dart';
@@ -49,6 +51,10 @@ import 'package:barwah_app/features/products/presentation/screens/product_superv
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_complaints_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_requests_review_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/airport_trips_screen.dart';
+import 'package:barwah_app/features/wasalny_rides/presentation/screens/wasalny_providers_screen.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/tm_kinds/head_add_requests_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_add_request_screen.dart';
+import 'package:barwah_app/features/wasalny_rides/presentation/screens/wasalny_rides_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_escalations_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/provider_applications_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_activity_screen.dart';
@@ -240,6 +246,7 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         'wasalny_request_new' => Icons.handshake_outlined,
         'name_change' => Icons.badge_outlined,
         'merchant_location_change' => Icons.edit_location_alt_outlined,
+        'scope_request' || 'scope_request_decided' => Icons.add_location_alt_outlined,
         'tm_directive' || 'tm_broadcast' => Icons.campaign_outlined,
         'tm_decision_overridden' || 'tm_decision_confirmed' => Icons.rule_outlined,
         'tm_redirected' => Icons.alt_route_outlined,
@@ -251,6 +258,7 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         'complaint_against_supervisor' => Icons.report_gmailerrorred_outlined,
         'supervisor_escalation' => Icons.trending_up,
         'stale_courier_order' => Icons.hourglass_bottom_rounded,
+        'cod_approval' => Icons.payments_outlined,
         'courier_application' => Icons.two_wheeler_outlined,
         'courier_cash' => Icons.payments_outlined,
         'platform_wallet' => Icons.account_balance_outlined,
@@ -447,10 +455,32 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     if (n.type == 'unassigned_review') return UnassignedReviewsScreen(focusId: n.refId);
     // تاجر طالب يغيّر مكان/عنوان محله: مشرفه (أو مدير الحركة/المدير التنفيذي لو ملوش مشرف) يوافق أو يرفض.
     if (n.type == 'merchant_location_change') return MerchantLocationRequestsScreen(focusId: n.refId);
+    // مشرف طالب مدن زيادة (للمدير)، أو اتاخد قرار في طلبه (للمشرف).
+    if (n.type == 'scope_request') return ScopeRequestsInboxScreen(focusId: n.refId);
+    if (n.type == 'scope_request_decided') return ScopeExpansionScreen(focusId: n.refId);
     // رحلة مطار (جديدة أو اتغير فيها حاجة): تفتح الرحلة نفسها.
     if (n.type == 'airport_trip') return AirportTripsScreen(focusId: n.refId);
+    // طلب وصلني / مشوار مطار وصل لمشرف وصلني: تفاصيله وزرار الإلغاء.
+    if (n.type == 'ride_review') {
+      final id = n.refId;
+      return id != null && id > 0 ? WasalnyRideDetailsScreen(rideId: id) : const WasalnyRidesScreen();
+    }
+    // مدير حركة طالب مشرف جديد: المدير التنفيذي بينشئ الحساب أو يرفض.
+    if (n.type == 'supervisor_add_request') return HeadAddRequestsScreen(focusId: n.refId);
+    // المدير التنفيذي أنشأ المشرف أو رفض طلب الإضافة: طلبات مدير الحركة.
+    if (n.type == 'tm_add_request_decided') return const TmAddRequestScreen();
+    // طلب انضمام مقدم خدمة وصلني.
+    if (n.type == 'wasalny_provider_application') {
+      final id = n.refId;
+      return id != null && id > 0 ? WasalnyProviderDetailsScreen(applicationId: id) : const WasalnyProvidersScreen();
+    }
     // طلب عدّى عليه ساعتين من غير مندوب (أو اتصعّد لمدير الحركة/المدير التنفيذي): نفس الشاشة للكل.
     if (n.type == 'stale_courier_order') return const StaleOrdersScreen();
+    // طلب دفع عند الاستلام مستني موافقة مشرف المناديب (أو المدير التنفيذي لو المنطقة ملهاش مشرف).
+    if (n.type == 'cod_approval') {
+      final id = n.refId;
+      return id != null && id > 0 ? CodOrderDetailsScreen(orderId: id) : const CodApprovalsScreen();
+    }
     // طلب انضمام مندوب جديد وصل للمدير التنفيذي أو مدير الحركة (منطقته مفيهاش مشرف مناديب):
     // يفتح بيانات المندوب ومستنداته، ويقدر ياخد قراره من هناك.
     if (n.type == 'courier_application' &&
@@ -601,6 +631,10 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         target is HeadMerchantsWithoutManagerScreen ||
         target is UnassignedReviewsScreen ||
         target is AirportTripsScreen ||
+        target is WasalnyRideDetailsScreen ||
+        target is HeadAddRequestsScreen ||
+        target is TmAddRequestScreen ||
+        target is WasalnyProviderDetailsScreen ||
         target is HeadOrdersMonitorScreen) {
       // شاشة الطلب ليها شريطها العلوي.
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => target));

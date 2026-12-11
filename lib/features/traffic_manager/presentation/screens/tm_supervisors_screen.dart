@@ -8,6 +8,7 @@ import 'package:barwah_app/core/state/remote_cubit.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/traffic_manager/data/traffic_manager_api.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_add_request_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_add_supervisor_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_sup_common.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_supervisor_detail_screen.dart';
@@ -27,6 +28,17 @@ class _TmSupervisorsScreenState extends State<TmSupervisorsScreen> {
   String _status = 'all';
   String _q = '';
   Timer? _debounce;
+
+  /// أنواع المشرفين اللي من اختصاصه (حسب نوع مدير الحركة).
+  List<String> _types = tmTypes;
+
+  @override
+  void initState() {
+    super.initState();
+    TmKindInfo.load().then((info) {
+      if (mounted) setState(() => _types = tmTypes.where(info.handles).toList());
+    }, onError: (_) {});
+  }
   late final RemoteCubit<Json> _cubit = RemoteCubit<Json>(_loader)..load();
 
   TmResult<Json> _loader() => tmApi.supervisors(
@@ -45,7 +57,8 @@ class _TmSupervisorsScreenState extends State<TmSupervisorsScreen> {
   void _reload() => _cubit.reloadWith(_loader);
 
   Future<void> _add() async {
-    final ok = await pushPage<bool>(context, const TmAddSupervisorScreen());
+    // مدير الحركة مبقاش بينشئ حسابات: بيبعت طلب للمدير التنفيذي.
+    final ok = await pushPage<bool>(context, const TmAddRequestScreen());
     if (ok == true) _reload();
   }
 
@@ -86,7 +99,7 @@ class _TmSupervisorsScreenState extends State<TmSupervisorsScreen> {
             ),
             SizedBox(
               width: 120,
-              child: OpsButton(label: tr(context, 'إضافة', 'Add'), icon: Icons.add, height: 42, onPressed: _add),
+              child: OpsButton(label: tr(context, 'طلب مشرف', 'Request'), icon: Icons.person_add_alt, height: 42, onPressed: _add),
             ),
           ]),
         ),
@@ -107,7 +120,7 @@ class _TmSupervisorsScreenState extends State<TmSupervisorsScreen> {
             setState(() => _type = 'all');
             _reload();
           }),
-          for (final t in tmTypes)
+          for (final t in _types)
             OpsChipData(tmTypeLabel(context, t), count: byType.intOrNull(t), selected: _type == t, onTap: () {
               setState(() => _type = t);
               _reload();

@@ -5,57 +5,6 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-const _headSupervisorLocationsEn = <String, String>{
-  'تجار ومتاجر': 'Merchants and stores', 'إعلانات جديدة': 'New ads',
-  'مستعملة ووصلي': 'Used items and Wasalny', 'خدمات وصيانة': 'Services and maintenance',
-  'متاجر الإلكترونيات والأجهزة المعتمدة': 'Approved electronics stores',
-  'متاجر السيارات والمركبات': 'Cars and vehicles stores',
-  'إعلانات الخدمات والعروض': 'Service and offer ads',
-  'جميع المتاجر المعتمدة': 'All approved stores',
-  'القاهرة': 'Cairo', 'الجيزة': 'Giza', 'الإسكندرية': 'Alexandria',
-  'القليوبية': 'Qalyubia', 'البحيرة': 'Beheira', 'مطروح': 'Matrouh',
-  'دمياط': 'Damietta', 'الدقهلية': 'Dakahlia', 'كفر الشيخ': 'Kafr El Sheikh',
-  'الغربية': 'Gharbia', 'المنوفية': 'Monufia', 'الشرقية': 'Sharqia',
-  'الإسماعيلية': 'Ismailia', 'بورسعيد': 'Port Said', 'السويس': 'Suez',
-  'شمال سيناء': 'North Sinai', 'جنوب سيناء': 'South Sinai', 'الفيوم': 'Faiyum',
-  'بني سويف': 'Beni Suef', 'المنيا': 'Minya', 'أسيوط': 'Assiut',
-  'سوهاج': 'Sohag', 'قنا': 'Qena', 'الأقصر': 'Luxor', 'أسوان': 'Aswan',
-  'البحر الأحمر': 'Red Sea', 'الوادي الجديد': 'New Valley',
-  'مدينة نصر': 'Nasr City', 'مصر الجديدة': 'Heliopolis', 'المعادي': 'Maadi',
-  'حلوان': 'Helwan', 'الشروق': 'El Shorouk', 'بدر': 'Badr',
-  '6 أكتوبر': '6th of October', 'الشيخ زايد': 'Sheikh Zayed', 'الهرم': 'Haram',
-  'فيصل': 'Faisal', 'البدرشين': 'Badrashin', 'برج العرب': 'Borg El Arab',
-  'العجمي': 'Agami', 'العامرية': 'Amreya', 'بنها': 'Banha',
-  'شبرا الخيمة': 'Shubra El Kheima', 'العبور': 'Obour', 'قليوب': 'Qalyub',
-  'القناطر الخيرية': 'Qanater Khairia', 'دمنهور': 'Damanhur', 'كفر الدوار': 'Kafr El Dawar',
-  'رشيد': 'Rosetta', 'إدكو': 'Edku', 'وادي النطرون': 'Wadi El Natrun',
-  'مرسى مطروح': 'Marsa Matrouh', 'العلمين': 'El Alamein', 'الحمام': 'El Hammam',
-  'سيوة': 'Siwa', 'الضبعة': 'El Dabaa', 'دمياط الجديدة': 'New Damietta',
-  'رأس البر': 'Ras El Bar', 'فارسكور': 'Faraskur', 'المنصورة': 'Mansoura',
-  'ميت غمر': 'Mit Ghamr', 'طلخا': 'Talkha', 'دكرنس': 'Dekernes',
-  'دسوق': 'Desouk', 'بلطيم': 'Baltim', 'الحامول': 'El Hamoul',
-  'طنطا': 'Tanta', 'المحلة الكبرى': 'El Mahalla El Kubra', 'زفتى': 'Zifta',
-  'كفر الزيات': 'Kafr El Zayat', 'شبين الكوم': 'Shibin El Kom', 'منوف': 'Menouf',
-  'السادات': 'Sadat City', 'أشمون': 'Ashmoun', 'الزقازيق': 'Zagazig',
-  'العاشر من رمضان': '10th of Ramadan', 'بلبيس': 'Belbeis', 'منيا القمح': 'Minya El Qamh',
-  'فايد': 'Fayed', 'القنطرة شرق': 'Qantara Sharq', 'القنطرة غرب': 'Qantara Gharb',
-  'بورفؤاد': 'Port Fouad', 'عتاقة': 'Ataqa', 'الأربعين': 'Arbaeen',
-  'العريش': 'Arish', 'بئر العبد': 'Bir El Abd', 'رفح': 'Rafah', 'الشيخ زويد': 'Sheikh Zuweid',
-  'الطور': 'El Tor', 'شرم الشيخ': 'Sharm El Sheikh', 'دهب': 'Dahab', 'نويبع': 'Nuweiba',
-  'طابا': 'Taba', 'سنورس': 'Sannuris', 'إطسا': 'Itsa', 'طامية': 'Tamia',
-  'الفشن': 'El Fashn', 'ناصر': 'Nasser', 'إهناسيا': 'Ihnasiya', 'ملوي': 'Mallawi',
-  'سمالوط': 'Samalut', 'مغاغة': 'Maghagha', 'ديروط': 'Dayrout', 'منفلوط': 'Manfalut',
-  'القوصية': 'El Qusiya', 'أخميم': 'Akhmim', 'جرجا': 'Girga', 'طهطا': 'Tahta',
-  'نجع حمادي': 'Nag Hammadi', 'قوص': 'Qus', 'دشنا': 'Deshna', 'إسنا': 'Esna',
-  'أرمنت': 'Armant', 'كوم أمبو': 'Kom Ombo', 'إدفو': 'Edfu', 'أبو سمبل': 'Abu Simbel',
-  'الغردقة': 'Hurghada', 'رأس غارب': 'Ras Gharib', 'سفاجا': 'Safaga', 'القصير': 'El Quseir',
-  'مرسى علم': 'Marsa Alam', 'الخارجة': 'Kharga', 'الداخلة': 'Dakhla', 'الفرافرة': 'Farafra',
-  'باريس': 'Paris',
-};
-
-String _headSupervisorOptionText(BuildContext context, String value) =>
-    headSupervisorText(context, arabic: value, english: _headSupervisorLocationsEn[value] ?? value);
-
 /// Supervision governorates and cities (same list as the permissions editor),
 /// used when adding a supervisor.
 const supervisorGovernorates = _HeadSupervisorEditPermissionsSheetState._governorates;

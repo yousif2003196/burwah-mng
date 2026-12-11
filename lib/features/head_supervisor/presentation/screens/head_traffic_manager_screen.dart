@@ -5,6 +5,7 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/head_supervisor_api_data_source.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_record.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/tm_kinds/head_tm_setup_screen.dart';
 
 /// ملف مدير الحركة عند المدير التنفيذي: بياناته، والإجراءات عليه (من [onOpenRecord])،
 /// ومشرفينه **عرض بس** (القرار 1: مفيش إجراء مباشر من المدير التنفيذي على مشرف).
@@ -107,6 +108,29 @@ class _HeadTrafficManagerScreenState extends State<HeadTrafficManagerScreen> {
                         style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                   ),
                 const SizedBox(height: 12),
+                // نوع مدير الحركة (تجار / تشغيلي / عام) ونطاقه، وحسابات المشرفين اللي تحته.
+                if (_id != null)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: SizedBox(
+                      width: double.infinity,
+                      height: 46,
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          await Navigator.of(context).push(MaterialPageRoute<void>(
+                            builder: (_) => HeadTmSetupScreen(managerId: _id!),
+                          ));
+                          if (mounted) setState(() => _supervisors = _load());
+                        },
+                        icon: const Icon(Icons.badge_outlined, size: 20),
+                        label: Text(_t('النوع والنطاق وحسابات المشرفين', 'Kind, area and supervisor accounts'),
+                            style: const TextStyle(fontWeight: FontWeight.w800)),
+                        style: OutlinedButton.styleFrom(
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                        ),
+                      ),
+                    ),
+                  ),
                 SizedBox(
                   width: double.infinity,
                   height: 46,

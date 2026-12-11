@@ -128,12 +128,6 @@ class _ProductPromotionsScreenState extends State<ProductPromotionsScreen> {
     }
   }
 
-  Future<void> _loadVipSettings() async {
-    final settings = await _vipSettingsOrNull(sl<ProductPromotionApiDataSource>());
-    if (settings == null || !mounted) return;
-    setState(() => _applyVip(settings));
-  }
-
   /// إعدادات الـ VIP، أو null لو تعذر تحميلها (الكارت بيفضل زي ما هو أو مخفي).
   Future<dynamic> _vipSettingsOrNull(ProductPromotionApiDataSource api) async {
     try {

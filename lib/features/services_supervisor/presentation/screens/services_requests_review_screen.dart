@@ -26,7 +26,6 @@ import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/core/auth/supervisor_scope.dart';
-import 'package:barwah_app/features/services_supervisor/presentation/screens/airport_trips_screen.dart';
 
 
 
@@ -525,9 +524,6 @@ class _ServicesRequestsReviewScreenState
         ScrollFx(child: _buildHeading(l10n, pendingRequests.length)),
         const SizedBox(height: 14),
         ScrollFx(child: _buildSummary(l10n, pendingRequests.length)),
-        const SizedBox(height: 10),
-        // رحلات المطار ليها شاشة لوحدها (سعر وعربية)، مش في قايمة المراجعة دي.
-        const AirportTripsEntry(),
         const SizedBox(height: 10),
         SegmentedButton<bool>(
           segments: [
