@@ -12,7 +12,11 @@ class GetBossOperationsUseCase {
   Future<Either<Failure, BossOperationsPage>> call({
     String? search,
     BossOperationFilter filter = BossOperationFilter.all,
+    int? managerId,
+    int? days,
+    int? page,
   }) {
-    return repository.getOperations(search: search, filter: filter);
+    return repository.getOperations(
+        search: search, filter: filter, managerId: managerId, days: days, page: page);
   }
 }

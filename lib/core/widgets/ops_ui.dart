@@ -270,7 +270,8 @@ class OpsBadge extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[Icon(icon, size: 12, color: fg), const SizedBox(width: 3)],
-          Text(text, style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w700)),
+          // Flexible: a long label wraps on narrow screens or large text instead of overflowing.
+          Flexible(child: Text(text, style: TextStyle(color: fg, fontSize: 11, fontWeight: FontWeight.w700))),
         ],
       ),
     );

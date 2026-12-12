@@ -8,11 +8,13 @@ import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/widgets/requests/head_order_details_sheet.dart';
 
 /// المدير التنفيذي: متابعة لحظية للطلبات الشغالة في كل المحافظات (عرض بس).
 /// فوق: إجمالي الشغال والمتعطل وسبب التعطيل، وكل محافظة برقمها. تحت: الطلبات
-/// المتعطلة (أو كل الشغال)، وزرار «نبّه المسئولين» بيبعت لمشرفين المناديب
-/// ومدير الحركة في محافظة الطلب. بتتحدث لوحدها كل 30 ثانية.
+/// المتعطلة (أو كل الشغال، أو كل الطلبات)، بالبحث وفلتر مدير الحركة والفترة،
+/// وزرار «نبّه المسئولين» بيبعت للمسئول عن سبب التعطيل ومدير حركته. الضغط على
+/// الطلب بيفتح تفاصيله ([HeadOrderDetailsSheet]). بتتحدث لوحدها كل 30 ثانية.
 class HeadOrdersMonitorScreen extends StatefulWidget {
   const HeadOrdersMonitorScreen({super.key});
 
@@ -24,37 +26,95 @@ class _HeadOrdersMonitorScreenState extends State<HeadOrdersMonitorScreen> {
   static const _base = 'api/BossOfSupervisor/oversight/orders';
   OpsApi get _api => sl<OpsApi>();
 
+  static const _filters = ['stuck', 'active', 'all'];
+
   int? _gov;
-  bool _stuckOnly = true;
+  int? _managerId;
+  int _days = 3;
+  String _filter = 'stuck';
+  String _search = '';
+  int _page = 1;
+  bool _loadingMore = false;
   bool _loading = true;
   String? _error;
   Map<String, dynamic> _data = const {};
+  List<Map<String, dynamic>> _items = const [];
   Timer? _timer;
+  Timer? _searchDebounce;
   final Set<int> _busy = {};
+
+  /// بيتزوّد مع كل تغيير فلتر: أي رد قديم بيتجاهل.
+  int _request = 0;
 
   @override
   void initState() {
     super.initState();
     _load();
-    _timer = Timer.periodic(const Duration(seconds: 30), (_) => _load(silent: true));
+    _timer = Timer.periodic(const Duration(seconds: 30), (_) {
+      // اللي فاتح صفحات أقدم مش بنرجّعه للأول.
+      if (_page == 1 && (ModalRoute.of(context)?.isCurrent ?? true)) _load(silent: true);
+    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
+    _searchDebounce?.cancel();
     super.dispose();
   }
 
+  Future<Map<String, dynamic>> _fetch(int page) async => asJson(await _api.get(_base, query: {
+        'governorateId': _gov,
+        'filter': _filter,
+        'managerId': _managerId,
+        'days': _days,
+        'search': _search,
+        'page': page,
+      }));
+
+  void _set(VoidCallback change) {
+    setState(change);
+    _load();
+  }
+
+  void _onSearch(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 450), () {
+      final term = value.trim();
+      if (mounted && term != _search) _set(() => _search = term);
+    });
+  }
+
+  Future<void> _more() async {
+    if (_loadingMore) return;
+    final request = _request;
+    setState(() => _loadingMore = true);
+    final r = await OpsApi.guard(() => _fetch(_page + 1));
+    if (!mounted) return;
+    setState(() => _loadingMore = false);
+    if (request != _request) return;
+    r.fold(
+      (f) => ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(f.message), backgroundColor: AppColors.danger)),
+      (data) => setState(() {
+        _page++;
+        _data = data;
+        final seen = {for (final o in _items) o.integer('id')};
+        _items = [..._items, ...data.objs('items').where((o) => !seen.contains(o.integer('id')))];
+      }),
+    );
+  }
+
   Future<void> _load({bool silent = false}) async {
+    final request = silent ? _request : ++_request;
     if (!silent) {
       setState(() {
         _loading = _data.isEmpty;
         _error = null;
       });
     }
-    final r = await OpsApi.guard(() async =>
-        asJson(await _api.get(_base, query: {'governorateId': _gov, 'filter': _stuckOnly ? 'stuck' : 'active'})));
-    if (!mounted) return;
+    final r = await OpsApi.guard(() => _fetch(1));
+    if (!mounted || request != _request || (silent && _page > 1)) return;
     r.fold(
       (f) {
         if (!silent) {
@@ -67,7 +127,9 @@ class _HeadOrdersMonitorScreenState extends State<HeadOrdersMonitorScreen> {
       (data) => setState(() {
         _loading = false;
         _error = null;
+        _page = 1;
         _data = data;
+        _items = data.objs('items');
       }),
     );
   }
@@ -79,8 +141,8 @@ class _HeadOrdersMonitorScreenState extends State<HeadOrdersMonitorScreen> {
       context,
       (sheet) => OpsSheetBody(
         title: tr(sheet, 'تنبيه على الطلب #$id', 'Alert on order #$id'),
-        subtitle: tr(sheet, 'لمشرفين المناديب في ${o.str('governorate')} ومدير الحركة بتاعهم',
-            'To the couriers supervisors in ${o.str('governorate')} and their traffic manager'),
+        subtitle: tr(sheet, 'للمسئول عن سبب التعطيل في ${o.str('governorate')} ومدير الحركة بتاعه',
+            'To whoever is in charge of the delay in ${o.str('governorate')} and their traffic manager'),
         icon: Icons.campaign_outlined,
         iconTone: OpsTone.warning,
         children: [
@@ -107,16 +169,21 @@ class _HeadOrdersMonitorScreenState extends State<HeadOrdersMonitorScreen> {
   Widget build(BuildContext context) {
     final totals = _data.obj('totals');
     final govs = _data.objs('governorates');
-    final items = _data.objs('items');
+    final managers = _data.objs('managers');
+    final everything = _filter == 'all';
     return OpsPage(
       title: tr(context, 'متابعة الطلبات', 'Orders monitor'),
-      subtitle: tr(context, 'الطلبات الشغالة في كل المحافظات · بتتحدث كل 30 ثانية', 'Active orders everywhere · refreshes every 30s'),
+      subtitle: tr(context, 'الطلبات في كل المحافظات · بتتحدث كل 30 ثانية', 'Orders everywhere · refreshes every 30s'),
       body: BrandRefreshIndicator(
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(14, 10, 14, kOpsBottomGap),
           children: [
+            OpsSearchField(
+              hint: tr(context, 'رقم الطلب، أو اسم/تليفون العميل أو التاجر أو المندوب', 'Order number, or customer / seller / courier'),
+              onChanged: _onSearch,
+            ),
             if (_loading)
               const Padding(padding: EdgeInsets.symmetric(vertical: 60), child: Center(child: CircularProgressIndicator()))
             else if (_error != null)
@@ -140,9 +207,7 @@ class _HeadOrdersMonitorScreenState extends State<HeadOrdersMonitorScreen> {
               const SizedBox(height: 12),
               OpsChips(chips: [
                 OpsChipData(tr(context, 'كل المحافظات', 'All governorates'), selected: _gov == null, onTap: () {
-                  if (_gov == null) return;
-                  setState(() => _gov = null);
-                  _load();
+                  if (_gov != null) _set(() => _gov = null);
                 }),
                 for (final g in govs)
                   if (g.intOrNull('governorateId') != null)
@@ -150,30 +215,66 @@ class _HeadOrdersMonitorScreenState extends State<HeadOrdersMonitorScreen> {
                       '${g.str('governorate')} ${g.integer('stuck') > 0 ? '⚠️${g.integer('stuck')}' : ''}'.trim(),
                       count: g.integer('active'),
                       selected: _gov == g.intOrNull('governorateId'),
-                      onTap: () {
-                        setState(() => _gov = g.intOrNull('governorateId'));
-                        _load();
-                      },
+                      onTap: () => _set(() => _gov = g.intOrNull('governorateId')),
                     ),
               ]),
+              if (managers.isNotEmpty)
+                OpsChips(chips: [
+                  OpsChipData(tr(context, 'كل مديرين الحركة', 'All managers'), selected: _managerId == null, onTap: () {
+                    if (_managerId != null) _set(() => _managerId = null);
+                  }),
+                  for (final m in managers)
+                    OpsChipData(m.str('name'),
+                        selected: _managerId == m.integer('id'), onTap: () => _set(() => _managerId = m.integer('id'))),
+                ]),
+              OpsChips(chips: [
+                for (final d in const [3, 7, 30, 90])
+                  OpsChipData(tr(context, 'آخر $d ${d <= 10 ? 'أيام' : 'يوم'}', 'Last $d days'), selected: _days == d, onTap: () {
+                    if (_days != d) _set(() => _days = d);
+                  }),
+              ]),
               OpsSegmented(
-                labels: [tr(context, 'المتعطلة بس', 'Stuck only'), tr(context, 'كل الشغال', 'All active')],
-                index: _stuckOnly ? 0 : 1,
+                labels: [
+                  tr(context, 'المتعطلة بس', 'Stuck only'),
+                  tr(context, 'كل الشغال', 'All active'),
+                  tr(context, 'كل الطلبات', 'All orders'),
+                ],
+                index: _filters.indexOf(_filter),
                 onChanged: (i) {
-                  if ((i == 0) == _stuckOnly) return;
-                  setState(() => _stuckOnly = i == 0);
-                  _load();
+                  if (_filters[i] != _filter) _set(() => _filter = _filters[i]);
                 },
               ),
-              if (items.isEmpty)
+              const SizedBox(height: 8),
+              Text(
+                tr(context, '${_data.integer('total')} طلب', '${_data.integer('total')} orders'),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 6),
+              if (_data.flag('truncated'))
+                OpsNote(
+                  everything
+                      ? tr(context, 'الطلبات كتير: الأرقام والقايمة لأحدث ${_data.integer('limit')} طلب بس. قلّل الفترة أو ابحث برقم الطلب.',
+                          'Only the newest ${_data.integer('limit')} orders are counted. Shorten the period or search by number.')
+                      : tr(context, 'الطلبات كتير: الأرقام والقايمة لأقدم ${_data.integer('limit')} طلب شغال بس. قلّل الفترة أو ابحث برقم الطلب.',
+                          'Only the oldest ${_data.integer('limit')} active orders are counted. Shorten the period or search by number.'),
+                  tone: OpsTone.warning,
+                ),
+              if (_items.isEmpty)
                 OpsEmpty(
-                  text: _stuckOnly
-                      ? tr(context, 'مفيش طلبات متعطلة دلوقتي 👌', 'Nothing stuck right now')
-                      : tr(context, 'مفيش طلبات شغالة', 'No active orders'),
-                  icon: Icons.task_alt_rounded,
+                  text: _search.isNotEmpty
+                      ? tr(context, 'مفيش طلب بالبحث ده في الفترة دي', 'No order matches in this period')
+                      : switch (_filter) {
+                          'stuck' => tr(context, 'مفيش طلبات متعطلة دلوقتي 👌', 'Nothing stuck right now'),
+                          'active' => tr(context, 'مفيش طلبات شغالة', 'No active orders'),
+                          _ => tr(context, 'مفيش طلبات في الفترة دي', 'No orders in this period'),
+                        },
+                  icon: _search.isNotEmpty ? Icons.search_off_rounded : Icons.task_alt_rounded,
                 )
               else
-                for (final o in items) _card(o),
+                for (final o in _items) _card(o),
+              if (_data.flag('hasMore'))
+                OpsButton(
+                    label: tr(context, 'عرض أكتر', 'Show more'), kind: OpsButtonKind.outline, busy: _loadingMore, onPressed: _more),
             ],
           ],
         ),
@@ -210,7 +311,9 @@ class _HeadOrdersMonitorScreenState extends State<HeadOrdersMonitorScreen> {
   Widget _card(Map<String, dynamic> o) {
     final id = o.integer('id');
     final stuck = o.str('stuck').isNotEmpty;
+    final managers = o.strs('managers').join('، ');
     return OpsCard(
+      onTap: () => showOpsSheet<void>(context, (_) => HeadOrderDetailsSheet(orderId: id)),
       borderColor: stuck ? AppColors.dangerBorder : null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
@@ -225,7 +328,9 @@ class _HeadOrdersMonitorScreenState extends State<HeadOrdersMonitorScreen> {
           [
             o.str('governorate'),
             if (o.str('merchant').isNotEmpty) tr(context, 'التاجر: ${o.str('merchant')}', 'Seller: ${o.str('merchant')}'),
+            if (o.str('customer').isNotEmpty) tr(context, 'العميل: ${o.str('customer')}', 'Customer: ${o.str('customer')}'),
             if (o.str('courier').isNotEmpty) tr(context, 'المندوب: ${o.str('courier')}', 'Courier: ${o.str('courier')}'),
+            if (managers.isNotEmpty) tr(context, 'مدير الحركة: $managers', 'Manager: $managers'),
           ].join(' · '),
           style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
         ),

@@ -16,6 +16,7 @@ import 'package:barwah_app/features/head_supervisor/presentation/screens/head_su
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_governorates_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_traffic_manager_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_unassigned_supervisors_screen.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/tm_kinds/head_tm_setup_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/traffic_managers/head_add_traffic_manager_sheet.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_add_supervisor_sheet.dart';
@@ -536,9 +537,23 @@ class _HeadSupervisorSupervisorsScreenState
     if (!await ensureHeadPermission(context, HeadPermission.manageSupervisors)) {
       return;
     }
-    // مدير الحركة صلاحياته كاملة على محافظته، وتغيير القسم هنا كان هيغيّر دوره؛
-    // فالزرار عنده = كلمة المرور والجلسات.
-    if (_isTrafficManager(supervisor) || (_api != null && _fixedRole(supervisor))) {
+    // مدير الحركة: الزرار يفتح نوعه (تجار/تشغيلي/عام) وحسابات المشرفين اللي تحته.
+    // كلمة المرور والجلسات ليهم زرايرهم في السجل الرقابي.
+    if (_isTrafficManager(supervisor)) {
+      final managerId = _serverId(supervisor);
+      if (managerId == null) {
+        _showNotice('تعذر تحديد رقم مدير الحركة على السيرفر.');
+        return;
+      }
+      if (!mounted) return;
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => HeadTmSetupScreen(managerId: managerId),
+      ));
+      if (mounted && _api != null) await _loadSupervisors();
+      return;
+    }
+    // حسابات القسم الثابت (مناديب/دعم): الزرار عندها = كلمة المرور والجلسات.
+    if (_api != null && _fixedRole(supervisor)) {
       await _managerAccess(supervisor);
       return;
     }

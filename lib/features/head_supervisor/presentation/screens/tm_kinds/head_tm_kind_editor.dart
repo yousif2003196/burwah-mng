@@ -6,7 +6,7 @@ import 'package:barwah_app/features/head_supervisor/presentation/screens/tm_kind
 /// اختيار نوع مدير الحركة (ملوش نطاق خاص بيه: نطاقه = نطاقات مشرفينه):
 /// - تجار: مشرفين تجار بس.
 /// - تشغيلي: المشرفين اللي بيتنسبوله (منتجات / خدمات / وصلني / مناديب).
-/// - عام: تحته 4 حسابات (تجار، منتجات، خدمات، وصلني) من غير نطاق.
+/// - عام: تحته 5 حسابات (تجار، منتجات، خدمات، وصلني، مناديب) من غير نطاق.
 class TmKindValue {
   TmKindValue({this.kind = tmKindOperations, Set<int>? areaKeys, Set<String>? types})
       : areaKeys = areaKeys ?? <int>{},
@@ -49,7 +49,7 @@ class _TmKindFieldsState extends State<TmKindFields> {
       for (final (kind, hint) in const [
         (tmKindMerchants, 'تحته مشرفين تجار بس، وبيتحكم في نطاقاتهم.'),
         (tmKindOperations, 'بتنسبله مشرفين منتجات / خدمات / وصلني / مناديب، وبيتحكم في نطاقاتهم.'),
-        (tmKindGeneral, 'بيستلم أي حاجة ملهاش مشرف وكل تاجر من غير كود، ومشرفينه ملهمش نطاق. واحد بس.'),
+        (tmKindGeneral, 'بيستلم أي حاجة ملهاش مشرف (ومنها المناديب وطلباتهم) وكل تاجر من غير كود. تحته 5 حسابات من غير نطاق. واحد بس.'),
       ])
         RadioListTile<String>(
           contentPadding: EdgeInsets.zero,

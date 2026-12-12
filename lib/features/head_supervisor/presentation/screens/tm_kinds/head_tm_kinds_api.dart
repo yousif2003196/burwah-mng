@@ -19,7 +19,7 @@ const tmKindGeneral = 'general';
 const tmOperationsTypes = ['products', 'services', 'wasalny', 'couriers'];
 
 /// حسابات مدير الحركة العام الإجبارية.
-const tmGeneralTypes = ['merchants', 'products', 'services', 'wasalny'];
+const tmGeneralTypes = ['merchants', 'products', 'services', 'wasalny', 'couriers'];
 
 String tmKindAr(String kind) => switch (kind) {
       tmKindMerchants => 'مدير حركة التجار',

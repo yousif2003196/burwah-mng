@@ -37,6 +37,9 @@ class BossOperation {
   final String sellerName;
   final double? price;
 
+  /// مدير الحركة المسئول (فاضي = مفيش).
+  final String managerName;
+
   bool get hasSupervisor => supervisorName.isNotEmpty;
 
   const BossOperation({
@@ -54,6 +57,7 @@ class BossOperation {
     this.decidedAt,
     this.sellerName = '',
     this.price,
+    this.managerName = '',
   });
 }
 
@@ -61,9 +65,21 @@ class BossOperation {
 class BossOperationsPage {
   final int totalOperations;
   final List<BossOperation> operations;
+  final int page;
+  final bool hasMore;
+
+  /// فيه عمليات أكتر من حد السيرفر في الفترة دي.
+  final bool truncated;
+
+  /// مديرين الحركة للفلتر: (الرقم، الاسم).
+  final List<(int, String)> managers;
 
   const BossOperationsPage({
     required this.totalOperations,
     required this.operations,
+    this.page = 1,
+    this.hasMore = false,
+    this.truncated = false,
+    this.managers = const [],
   });
 }

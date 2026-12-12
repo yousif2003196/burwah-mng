@@ -1,13 +1,25 @@
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/di/injection_container.dart';
+import 'package:barwah_app/core/network/json_read.dart';
+import 'package:barwah_app/core/network/ops_api.dart';
+import 'package:barwah_app/core/state/remote_cubit.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/features/admin/data/admin_platform_api.dart';
+import 'package:barwah_app/features/admin/data/admin_users_api.dart';
+import 'package:barwah_app/features/admin/presentation/screens/admin/platform/admin_user_details_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/admin/platform/admin_users_directory_screen.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
-import 'package:barwah_app/features/admin/presentation/widgets/admin_collection_view.dart';
-import 'package:barwah_app/features/admin/presentation/widgets/admin_extra_widgets.dart';
-import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_extra_widgets.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_remote.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_subpage.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/puse_live_widgets.dart';
 
-/// PUSE — customers and ratings.
+/// PUSE — العملاء والتقييمات (المرحلة 6، من السيرفر):
+/// العملاء: أرقامهم الحقيقية + دليل العملاء (بحث، تفاصيل، تواصل، تجميد من محافظهم).
+/// التقييمات: تقييمات المتاجر وتقييمات الإعلانات، فلتر الضعيفة (نجمتين أو أقل)، وحذف المسيء مع إشعار للمقيّم.
 class PuseCustomersScreen extends StatefulWidget {
   const PuseCustomersScreen({super.key});
 
@@ -18,126 +30,263 @@ class PuseCustomersScreen extends StatefulWidget {
 class _PuseCustomersScreenState extends State<PuseCustomersScreen> {
   int _tab = 0;
 
-  static const _customers = <AdminItem>[
-    AdminItem(
-      title: (ar: 'عبدالله الراشد', en: 'Abdullah Al-Rashid'),
-      subtitle: (ar: 'الرياض • 38 طلباً', en: 'Riyadh • 38 orders'),
-      icon: Icons.person_outline,
-      tone: AdminTone.success,
-      status: (ar: 'نشط', en: 'Active'),
-      group: 1,
-      details: [
-        ((ar: 'الجوال', en: 'Phone'), (ar: '+966 50 000 0000', en: '+966 50 000 0000')),
-        ((ar: 'رصيد المحفظة', en: 'Wallet'), (ar: '120 ج.م', en: 'EGP 120')),
-      ],
-    ),
-    AdminItem(
-      title: (ar: 'منى الغامدي', en: 'Mona Al-Ghamdi'),
-      subtitle: (ar: 'جدة • 12 طلباً', en: 'Jeddah • 12 orders'),
-      icon: Icons.person_outline,
-      tone: AdminTone.success,
-      status: (ar: 'نشط', en: 'Active'),
-      group: 1,
-    ),
-    AdminItem(
-      title: (ar: 'حساب مخالف', en: 'Violating account'),
-      subtitle: (ar: 'الدمام • بلاغات متعددة', en: 'Dammam • multiple reports'),
-      icon: Icons.block_outlined,
-      tone: AdminTone.danger,
-      status: (ar: 'محظور', en: 'Blocked'),
-      group: 2,
-      details: [
-        ((ar: 'سبب الحظر', en: 'Reason'), (ar: 'احتيال متكرر', en: 'Repeated fraud')),
-      ],
-    ),
-  ];
+  @override
+  Widget build(BuildContext context) {
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: AdminSegmentedTabs(
+          labels: [
+            adminText(context, ar: 'العملاء', en: 'Customers'),
+            adminText(context, ar: 'التقييمات', en: 'Reviews'),
+          ],
+          icons: const [Icons.people_outline, Icons.reviews_outlined],
+          selected: _tab,
+          onChanged: (i) => setState(() => _tab = i),
+        ),
+      ),
+      Expanded(child: _tab == 0 ? const _CustomersTab() : const _ReviewsTab()),
+    ]);
+  }
+}
 
-  static const _reviews = <AdminItem>[
-    AdminItem(
-      title: (ar: '★ 1 — "خدمة سيئة جداً!!!"', en: '★ 1 — "Terrible service!!!"'),
-      subtitle: (ar: 'على: مطعم النخيل • من: حساب جديد', en: 'On: Al Nakheel • by: new account'),
-      icon: Icons.rate_review_outlined,
-      tone: AdminTone.danger,
-      status: (ar: 'مشتبه Spam', en: 'Spam suspect'),
-      group: 1,
-      details: [
-        ((ar: 'نمط', en: 'Pattern'), (ar: '5 تقييمات متطابقة خلال دقيقة', en: '5 identical reviews in a minute')),
-      ],
-    ),
-    AdminItem(
-      title: (ar: '★ 1 — تعليق مسيء', en: '★ 1 — abusive comment'),
-      subtitle: (ar: 'على: متجر النخبة • بلاغ من التاجر', en: 'On: Al Nokhba • reported by merchant'),
-      icon: Icons.flag_outlined,
-      tone: AdminTone.warning,
-      status: (ar: 'بلاغ', en: 'Reported'),
-      group: 2,
-    ),
-    AdminItem(
-      title: (ar: '★ 5 — "تجربة ممتازة"', en: '★ 5 — "Great experience"'),
-      subtitle: (ar: 'على: هايبر السعادة', en: 'On: Al Saada Hyper'),
-      icon: Icons.thumb_up_alt_outlined,
-      tone: AdminTone.success,
-      status: (ar: 'سليم', en: 'Clean'),
-      group: 3,
-    ),
-  ];
+class _CustomersTab extends StatefulWidget {
+  const _CustomersTab();
+
+  @override
+  State<_CustomersTab> createState() => _CustomersTabState();
+}
+
+class _CustomersTabState extends State<_CustomersTab> {
+  final _api = AdminUsersApi(sl<OpsApi>());
+  late final _cubit = RemoteCubit<AdminUsersStats>(_api.stats)..load();
+
+  @override
+  void dispose() {
+    _cubit.close();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final tabs = AdminSegmentedTabs(
-      labels: [
-        adminText(context, ar: 'العملاء', en: 'Customers'),
-        adminText(context, ar: 'التقييمات', en: 'Reviews'),
-      ],
-      icons: const [Icons.people_outline, Icons.reviews_outlined],
-      counts: const [null, 2],
-      countColor: AppColors.danger,
-      selected: _tab,
-      onChanged: (i) => setState(() => _tab = i),
-    );
-    if (_tab == 1) {
-      return AdminCollectionView(
-        key: const ValueKey('reviews'),
-        header: [tabs],
-        searchHint: (ar: 'ابحث في التقييمات', en: 'Search reviews'),
-        filters: const [
-          (ar: 'الكل', en: 'All'),
-          (ar: 'Spam', en: 'Spam'),
-          (ar: 'بلاغات', en: 'Reported'),
-          (ar: 'سليمة', en: 'Clean'),
-        ],
-        listTitle: (ar: 'مراجعة التقييمات', en: 'Review moderation'),
-        listIcon: Icons.reviews_outlined,
-        items: _reviews,
-        actions: [
-          AdminAction(label: (ar: 'حذف التقييم', en: 'Delete review'), toast: (ar: 'تم حذف التقييم (تجريبي)', en: 'Review deleted (demo)'), color: AppColors.danger),
-          AdminAction(label: (ar: 'إبقاء', en: 'Keep'), toast: (ar: 'تم إبقاء التقييم (تجريبي)', en: 'Review kept (demo)'), outlined: true),
-        ],
-      );
-    }
-    return AdminCollectionView(
-      key: const ValueKey('customers'),
-      header: [
-        tabs,
-        const SizedBox(height: 12),
+    return AdminRemoteView<AdminUsersStats>(
+      cubit: _cubit,
+      builder: (context, s) => [
         AdminStatGrid(cards: [
-          AdminStatCard(icon: Icons.people_outline, label: adminText(context, ar: 'إجمالي العملاء', en: 'Total customers'), value: '52K', color: AppColors.info),
-          AdminStatCard(icon: Icons.block_outlined, label: adminText(context, ar: 'حسابات محظورة', en: 'Blocked accounts'), value: '86', color: AppColors.danger),
+          AdminStatCard(
+            icon: Icons.people_outline,
+            label: adminText(context, ar: 'العملاء', en: 'Customers'),
+            value: '${s.customers}',
+            note: adminText(context, ar: 'من ${s.total} حساب', en: 'of ${s.total} accounts'),
+            color: AppColors.info,
+          ),
+          AdminStatCard(
+            icon: Icons.person_add_alt_1_outlined,
+            label: adminText(context, ar: 'جداد آخر 7 أيام', en: 'New in 7 days'),
+            value: '${s.new7Days}',
+            note: adminText(context, ar: 'النهارده ${s.newToday}', en: 'Today ${s.newToday}'),
+            color: AppColors.success,
+          ),
+          AdminStatCard(
+            icon: Icons.block_outlined,
+            label: adminText(context, ar: 'مجمّدين', en: 'Frozen'),
+            value: '${s.frozen}',
+            color: AppColors.danger,
+          ),
+          AdminStatCard(
+            icon: Icons.money_off_csred_outlined,
+            label: adminText(context, ar: 'الكاش مقفول عليهم', en: 'Cash blocked'),
+            value: '${s.cashBlocked}',
+            color: AppColors.warning,
+          ),
         ]),
-      ],
-      searchHint: (ar: 'ابحث بالاسم أو الجوال', en: 'Search by name or phone'),
-      filters: const [
-        (ar: 'الكل', en: 'All'),
-        (ar: 'نشط', en: 'Active'),
-        (ar: 'محظور', en: 'Blocked'),
-      ],
-      listTitle: (ar: 'عملاء borwah', en: 'borwah customers'),
-      listIcon: Icons.people_outline,
-      items: _customers,
-      actions: [
-        AdminAction(label: (ar: 'تعديل الحالة', en: 'Edit status'), toast: (ar: 'تم تعديل الحالة (تجريبي)', en: 'Status updated (demo)')),
-        AdminAction(label: (ar: 'حظر', en: 'Block'), toast: (ar: 'تم حظر الحساب (تجريبي)', en: 'Account blocked (demo)'), color: AppColors.danger, outlined: true),
+        const SizedBox(height: 12),
+        AdminListRow(
+          icon: Icons.manage_search_rounded,
+          color: AppColors.info,
+          title: adminText(context, ar: 'دليل العملاء', en: 'Customers directory'),
+          subtitle: adminText(context,
+              ar: 'بحث بالاسم والموبايل والإيميل، والتفاصيل الكاملة، والتواصل',
+              en: 'Search by name, phone or email, full details and contact'),
+          onTap: () => pushAdminPage(context, const AdminUsersDirectoryScreen(initialType: 'customers')),
+        ),
+        const SizedBox(height: 8),
+        AdminListRow(
+          icon: Icons.ac_unit_rounded,
+          color: AppColors.danger,
+          title: adminText(context, ar: 'الحسابات المجمّدة', en: 'Frozen accounts'),
+          subtitle: adminText(context,
+              ar: 'التجميد وفكه من «التجار والمحافظ ← العملاء»', en: 'Freeze/unfreeze from Merchants & wallets → Customers'),
+          onTap: () => pushAdminPage(context, const AdminUsersDirectoryScreen(initialType: 'customers')),
+        ),
       ],
     );
+  }
+}
+
+class _ReviewsTab extends StatefulWidget {
+  const _ReviewsTab();
+
+  @override
+  State<_ReviewsTab> createState() => _ReviewsTabState();
+}
+
+class _ReviewsTabState extends State<_ReviewsTab> {
+  final _api = AdminPlatformApi(sl<OpsApi>());
+  static const _kinds = ['store', 'ad'];
+  int _kind = 0;
+  bool _low = true;
+  String _q = '';
+
+  late final _cubit = RemoteCubit<(PlatformJson, PlatformPage)>(
+    () => loadBoth(_api.reviewsSummary(), _api.reviews(kind: _kinds[_kind], rating: _low ? 'low' : 'all', q: _q)),
+  )..load();
+
+  @override
+  void dispose() {
+    _cubit.close();
+    super.dispose();
+  }
+
+  void _set(VoidCallback change) {
+    setState(change);
+    _cubit.load();
+  }
+
+  Future<void> _delete(PlatformJson r) async {
+    final reason = await askAdminText(context,
+        title: adminText(context, ar: 'حذف التقييم', en: 'Delete review'),
+        hint: adminText(context, ar: 'السبب (بيوصل للمقيّم)', en: 'Reason (sent to the reviewer)'),
+        body: '${r.integer('rating')}★ — ${r.str('comment')}',
+        confirm: adminText(context, ar: 'حذف', en: 'Delete'),
+        minLength: 3,
+        danger: true);
+    if (reason == null || !mounted) return;
+    final result = await _api.deleteReview(r.str('kind'), r.integer('id'), reason);
+    if (!mounted) return;
+    showAdminResult(context, result);
+    if (result.ok) _cubit.load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(children: [
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+        child: Column(children: [
+          AdminFilterBar(
+            labels: [
+              adminText(context, ar: 'المتاجر', en: 'Stores'),
+              adminText(context, ar: 'الإعلانات', en: 'Ads'),
+            ],
+            selected: _kind,
+            onSelected: (i) => _set(() => _kind = i),
+          ),
+          const SizedBox(height: 8),
+          AdminFilterBar(
+            labels: [
+              adminText(context, ar: 'الضعيفة (★2 وأقل)', en: 'Low (★2 or less)'),
+              adminText(context, ar: 'الكل', en: 'All'),
+            ],
+            selected: _low ? 0 : 1,
+            onSelected: (i) => _set(() => _low = i == 0),
+          ),
+          const SizedBox(height: 8),
+          AdminSearchField(
+            hint: adminText(context, ar: 'في التعليق أو اسم المقيّم أو المتجر/الإعلان', en: 'Comment, reviewer or store/ad'),
+            onChanged: (v) {
+              _q = v;
+              _cubit.load();
+            },
+          ),
+        ]),
+      ),
+      Expanded(
+        child: AdminRemoteView<(PlatformJson, PlatformPage)>(
+          cubit: _cubit,
+          builder: (context, data) {
+            final (s, page) = data;
+            return [
+              AdminStatGrid(cards: [
+                AdminStatCard(
+                  icon: Icons.storefront_outlined,
+                  label: adminText(context, ar: 'تقييمات المتاجر', en: 'Store reviews'),
+                  value: '${s.integer('store')}',
+                  note: adminText(context,
+                      ar: 'المتوسط ${s.dbl('storeAverage').toStringAsFixed(1)}★ • ضعيفة ${s.integer('storeLow')}',
+                      en: 'Avg ${s.dbl('storeAverage').toStringAsFixed(1)}★ • low ${s.integer('storeLow')}'),
+                  color: AppColors.info,
+                ),
+                AdminStatCard(
+                  icon: Icons.sell_outlined,
+                  label: adminText(context, ar: 'تقييمات الإعلانات', en: 'Ad reviews'),
+                  value: '${s.integer('ad')}',
+                  note: adminText(context,
+                      ar: 'المتوسط ${s.dbl('adAverage').toStringAsFixed(1)}★ • ضعيفة ${s.integer('adLow')}',
+                      en: 'Avg ${s.dbl('adAverage').toStringAsFixed(1)}★ • low ${s.integer('adLow')}'),
+                  color: AppColors.purple,
+                ),
+              ]),
+              const SizedBox(height: 12),
+              AdminSectionTitle(
+                icon: Icons.reviews_outlined,
+                title: adminText(context, ar: 'مراجعة التقييمات', en: 'Review moderation'),
+                trailing: '${page.total}',
+              ),
+              if (page.items.isEmpty)
+                AdminEmptyLine(text: adminText(context, ar: 'مفيش تقييمات هنا', en: 'No reviews here')),
+              for (final r in page.items) ...[
+                AdminCard(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Row(children: [
+                      AdminChip(
+                        label: '${r.integer('rating')}★',
+                        tone: r.integer('rating') <= 2
+                            ? AdminTone.danger
+                            : (r.integer('rating') == 3 ? AdminTone.warning : AdminTone.success),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(r.str('targetName'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: AppColors.ink)),
+                      ),
+                      Text(adminAgo(context, r.date('createdAt')), style: TextStyle(fontSize: 10.5, color: AppColors.textSecondary)),
+                    ]),
+                    const SizedBox(height: 6),
+                    Text(r.str('comment', adminText(context, ar: '(من غير تعليق)', en: '(no comment)')),
+                        style: TextStyle(fontSize: 12.5, color: AppColors.ink)),
+                    if (r.str('reply').isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(adminText(context, ar: 'رد المتجر: ${r.str('reply')}', en: 'Store reply: ${r.str('reply')}'),
+                          style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
+                    ],
+                    const SizedBox(height: 6),
+                    Row(children: [
+                      Expanded(
+                        child: TextButton.icon(
+                          onPressed: () => pushAdminPage(context,
+                              AdminUserDetailsScreen(userId: r.integer('reviewerId'), initialName: r.str('reviewerName'))),
+                          icon: const Icon(Icons.person_outline, size: 16),
+                          label: Text(r.str('reviewerName'), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        ),
+                      ),
+                      TextButton.icon(
+                        onPressed: () => _delete(r),
+                        style: TextButton.styleFrom(foregroundColor: AppColors.danger),
+                        icon: const Icon(Icons.delete_outline, size: 16),
+                        label: Text(adminText(context, ar: 'حذف', en: 'Delete')),
+                      ),
+                    ]),
+                  ]),
+                ),
+                const SizedBox(height: 8),
+              ],
+            ];
+          },
+        ),
+      ),
+    ]);
   }
 }

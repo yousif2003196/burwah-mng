@@ -113,6 +113,36 @@ abstract final class CouriersModels {
         cashLimit: j.dbl('cashLimit'),
         city: j.str('city'),
         cityId: j.intOrNull('cityId'),
+        route: courierRoute(j.objOrNull('route')),
+      );
+
+  static CourierRoute? courierRoute(Map<String, dynamic>? j) {
+    if (j == null || j.isEmpty) return null;
+    return CourierRoute(
+      orderId: j.integer('orderId'),
+      stage: j.str('stage', 'to_pickup'),
+      pickup: point(j, 'pickupLat', 'pickupLng'),
+      pickupName: j.str('pickupName'),
+      dropoff: point(j, 'dropoffLat', 'dropoffLng'),
+      dropoffAddress: j.str('dropoffAddress'),
+    );
+  }
+
+  static LiveOrder liveOrder(Map<String, dynamic> j) => LiveOrder(
+        id: j.integer('id'),
+        category: j.str('category', 'open'),
+        pickup: point(j, 'pickupLat', 'pickupLng'),
+        pickupName: j.str('pickupName'),
+        dropoff: point(j, 'dropoffLat', 'dropoffLng'),
+        dropoffAddress: j.str('dropoffAddress'),
+        city: j.str('city'),
+        createdAt: j.date('createdAt'),
+        waitingMinutes: j.integer('waitingMinutes'),
+        isCash: j.flag('isCash'),
+        uncovered: j.flag('uncovered'),
+        stale: j.flag('stale'),
+        courierId: j.intOrNull('courierId'),
+        courierName: j.str('courierName'),
       );
 
   static LiveSnapshot live(Map<String, dynamic> j) {
@@ -133,8 +163,18 @@ abstract final class CouriersModels {
                 center: e.$2!,
                 radiusKm: e.$1.dbl('radiusKm', 2),
                 waitingMinutes: e.$1.integer('waitingMinutes'),
+                city: e.$1.str('city'),
+                pickupName: e.$1.str('pickupName'),
+                stale: e.$1.flag('stale'),
               ))
           .toList(),
+      orders: j.objs('orders').map(liveOrder).toList(),
+      ordersTruncated: j.flag('ordersTruncated'),
+      openOrders: stats.integer('openOrders'),
+      codPending: stats.integer('codPending'),
+      assignedOrders: stats.integer('assignedOrders'),
+      inProgressOrders: stats.integer('inProgressOrders'),
+      staleOrders: stats.integer('staleOrders'),
       cities: j.objs('cities').map(city).toList(),
       updatedAt: j.date('updatedAt'),
     );
@@ -250,12 +290,13 @@ abstract final class CouriersModels {
         image: j.strOrNull('image'),
         vehicleType: j.str('vehicleType'),
         state: j.str('state', 'offline'),
-        online: j.flag('online'),
+        online: j.flag('isOnline', j.flag('online')),
         cashInHand: j.dbl('cashInHand'),
         cashLimit: j.dbl('cashLimit'),
         atCashLimit: j.flag('atCashLimit'),
         distanceKm: j.dblOrNull('distanceKm'),
         inZone: j.flag('inZone', true),
+        nearest: j.flag('nearest'),
       );
 
   static TicketsPage tickets(Map<String, dynamic> j) {
@@ -293,6 +334,7 @@ abstract final class CouriersModels {
       governorate: j.str('governorate'),
       cities: j.objs('cities').map(city).toList(),
       allCities: j.flag('allCities', true),
+      isGeneral: j.flag('isGeneral'),
       managerName: j.objOrNull('manager')?.str('name') ?? '',
       custodyOnHand: custody.dbl('onHand'),
       pendingDeposits: custody.dbl('pendingDeposits'),

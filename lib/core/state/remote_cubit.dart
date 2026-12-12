@@ -32,6 +32,10 @@ class RemoteCubit<T> extends Cubit<RemoteState<T>> {
 
   Future<Either<Failure, T>> Function() _loader;
 
+  /// Only the latest load may update the state: a slow answer for an old
+  /// filter never replaces the new one.
+  int _loadId = 0;
+
   T? get data => switch (state) {
         RemoteLoaded<T>(:final data) => data,
         _ => null,
@@ -44,10 +48,11 @@ class RemoteCubit<T> extends Cubit<RemoteState<T>> {
   }
 
   Future<void> load() async {
+    final loadId = ++_loadId;
     final current = data;
     emit(current == null ? RemoteLoading<T>() : RemoteLoaded<T>(current, refreshing: true));
     final result = await _loader();
-    if (isClosed) return;
+    if (isClosed || loadId != _loadId) return;
     result.fold(
       (failure) => emit(RemoteFailed<T>(failure.message)),
       (value) => emit(RemoteLoaded<T>(value)),

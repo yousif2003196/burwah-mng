@@ -10,34 +10,36 @@ import 'package:barwah_app/core/widgets/side_panel.dart';
 import 'package:barwah_app/core/widgets/edge_swipe_opener.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/admin/data/datasources/admin_security_store.dart';
-import 'package:barwah_app/features/admin/presentation/screens/admin/admin_escalations_screen.dart';
-import 'package:barwah_app/features/admin/presentation/screens/admin/admin_finance_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/admin/admin_decisions_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_more_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_overview_screen.dart';
-import 'package:barwah_app/features/admin/presentation/screens/admin/admin_users_screen.dart';
-import 'package:barwah_app/features/admin/presentation/screens/puse/puse_catalog_screen.dart';
-import 'package:barwah_app/features/admin/presentation/screens/puse/puse_control_screen.dart';
-import 'package:barwah_app/features/admin/presentation/screens/puse/puse_customers_screen.dart';
-import 'package:barwah_app/features/admin/presentation/screens/puse/puse_merchants_screen.dart';
-import 'package:barwah_app/features/admin/presentation/screens/puse/puse_more_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/admin/admin_platform_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/admin/admin_team_screen.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_top_bar.dart';
+import 'package:barwah_app/features/auth/domain/entities/app_section.dart';
 import 'package:barwah_app/features/finance/presentation/widgets/finance_navigation.dart';
 import 'package:barwah_app/features/messaging/data/datasources/local_event_store.dart';
 import 'package:barwah_app/features/messaging/presentation/screens/local_event_inbox_screen.dart';
 
-/// Admin account shell: two systems (Admin and the PUSE market) with top and
-/// bottom bars that hide when scrolling down and reappear when scrolling up.
+/// General admin account shell: one system with five tabs
+/// (Home / Decisions / Platform / Team / More), with top and bottom bars that
+/// hide when scrolling down and reappear when scrolling up.
 class AdminTabsShell extends StatefulWidget {
   final VoidCallback onLogout;
 
-  /// Returns to the section picker (the admin dashboard or one of the four
-  /// sections).
+  /// Opens a supervisor section "as the supervisor" on top of the admin
+  /// account; the section's switch button returns here.
+  final ValueChanged<AppSection>? onOpenSection;
+
+  /// Kept for compatibility; the admin no longer goes through the section
+  /// picker, so the shell ignores it.
   final VoidCallback? onSwitchSection;
 
   const AdminTabsShell({
     super.key,
     required this.onLogout,
+    this.onOpenSection,
     this.onSwitchSection,
   });
 
@@ -45,17 +47,23 @@ class AdminTabsShell extends StatefulWidget {
   State<AdminTabsShell> createState() => _AdminTabsShellState();
 }
 
+/// Tab indexes of the admin shell.
+abstract final class AdminTab {
+  static const home = 0;
+  static const decisions = 1;
+  static const platform = 2;
+  static const team = 3;
+  static const more = 4;
+}
+
 class _AdminTabsShellState extends State<AdminTabsShell>
     with TabShellBars<AdminTabsShell> {
-  final _controllers = [PageController(), PageController()];
-  final _indexes = [0, 0];
-  int _system = 0;
+  final _controller = PageController();
+  final _decisionsTab = ValueNotifier<int>(0);
+  int _index = 0;
   int _unread = 0;
   Timer? _idleTimer;
   Duration _idleLimit = const Duration(minutes: 10);
-
-  PageController get _controller => _controllers[_system];
-  int get _index => _indexes[_system];
 
   @override
   void initState() {
@@ -108,27 +116,43 @@ class _AdminTabsShellState extends State<AdminTabsShell>
     AdminSecurityStore.revision.removeListener(_loadIdleLimit);
     GestureBinding.instance.pointerRouter.removeGlobalRoute(_onPointer);
     _idleTimer?.cancel();
-    for (final c in _controllers) {
-      c.dispose();
-    }
+    _controller.dispose();
+    _decisionsTab.dispose();
     super.dispose();
   }
 
   void _selectPage(int index) {
     if (index == _index) return;
     setState(() {
-      _indexes[_system] = index;
+      _index = index;
       barsVisible = true;
     });
     animateToTab(_controller, index);
   }
 
-  void _selectSystem(int system) {
-    if (system == _system) return;
-    setState(() {
-      _system = system;
-      barsVisible = true;
-    });
+  /// The overview was written for the old tabs
+  /// (0 home, 1 users, 2 escalations, 3 finance, 4 more); map them to the new
+  /// places without touching the overview itself.
+  void _openFromOverview(int oldTab) {
+    switch (oldTab) {
+      case 1:
+        _selectPage(AdminTab.team);
+      case 2:
+        _decisionsTab.value = 0;
+        _selectPage(AdminTab.decisions);
+      case 3:
+        _decisionsTab.value = 1;
+        _selectPage(AdminTab.decisions);
+      case 4:
+        _selectPage(AdminTab.more);
+      default:
+        _selectPage(AdminTab.home);
+    }
+  }
+
+  void _openSection(AppSection section) {
+    final open = widget.onOpenSection;
+    if (open != null) open(section);
   }
 
   void _openNotifications() {
@@ -142,54 +166,30 @@ class _AdminTabsShellState extends State<AdminTabsShell>
     );
   }
 
-  List<Widget> get _adminPages => [
-        AdminOverviewScreen(onOpenTab: _selectPage),
-        const AdminUsersScreen(),
-        const AdminEscalationsScreen(),
-        const AdminFinanceScreen(),
+  List<Widget> get _pages => [
+        AdminOverviewScreen(onOpenTab: _openFromOverview),
+        AdminDecisionsScreen(tab: _decisionsTab),
+        AdminPlatformScreen(onOpenSection: _openSection),
+        AdminTeamScreen(onOpenSection: _openSection),
         AdminMoreScreen(onLogout: widget.onLogout),
       ];
 
-  static const _pusePages = <Widget>[
-    PuseControlScreen(),
-    PuseMerchantsScreen(),
-    PuseCatalogScreen(),
-    PuseCustomersScreen(),
-    PuseMoreScreen(),
-  ];
-
   @override
   Widget build(BuildContext context) {
-    final titles = _system == 0
-        ? [
-            adminText(context, ar: 'الرئيسية', en: 'Overview'),
-            adminText(context, ar: 'المستخدمون', en: 'Users'),
-            adminText(context, ar: 'التصعيدات', en: 'Escalations'),
-            adminText(context, ar: 'المالية', en: 'Finance'),
-            adminText(context, ar: 'المزيد', en: 'More'),
-          ]
-        : [
-            adminText(context, ar: 'التحكم', en: 'Control'),
-            adminText(context, ar: 'التجار والمحافظ', en: 'Merchants'),
-            adminText(context, ar: 'الكتالوج', en: 'Catalog'),
-            adminText(context, ar: 'العملاء', en: 'Customers'),
-            adminText(context, ar: 'المزيد', en: 'More'),
-          ];
-    final icons = _system == 0
-        ? const [
-            Icons.dashboard_outlined,
-            Icons.manage_accounts_outlined,
-            Icons.warning_amber_rounded,
-            Icons.account_balance_wallet_outlined,
-            Icons.tune_rounded,
-          ]
-        : const [
-            Icons.toggle_on_outlined,
-            Icons.account_balance_wallet_outlined,
-            Icons.inventory_2_outlined,
-            Icons.people_outline,
-            Icons.tune_rounded,
-          ];
+    final titles = [
+      adminText(context, ar: 'الرئيسية', en: 'Home'),
+      adminText(context, ar: 'القرارات', en: 'Decisions'),
+      adminText(context, ar: 'المنصة', en: 'Platform'),
+      adminText(context, ar: 'الفريق', en: 'Team'),
+      adminText(context, ar: 'المزيد', en: 'More'),
+    ];
+    const icons = [
+      Icons.dashboard_outlined,
+      Icons.gavel_rounded,
+      Icons.storefront_outlined,
+      Icons.groups_2_outlined,
+      Icons.tune_rounded,
+    ];
     final navItems = [
       for (var i = 0; i < titles.length; i++)
         FinanceNavigationItem(icon: icons[i], label: titles[i]),
@@ -204,16 +204,10 @@ class _AdminTabsShellState extends State<AdminTabsShell>
         badge: const UnreadEventsDot(recipient: 'admin'),
         bar: AdminTopBar(
                 title: titles[_index],
-                system: _system,
                 unread: _unread,
-                onSystemChanged: _selectSystem,
-                onProfile: () {
-                  _selectSystem(0);
-                  _selectPage(4);
-                },
+                onProfile: () => _selectPage(AdminTab.more),
                 onLogout: widget.onLogout,
                 onNotifications: _openNotifications,
-                onSwitchSection: widget.onSwitchSection,
               ),
       ),
       body: NotificationListener<Notification>(
@@ -237,16 +231,15 @@ class _AdminTabsShellState extends State<AdminTabsShell>
             ),
           ),
           child: PageView(
-            key: ValueKey('admin-system-$_system'),
             controller: _controller,
             physics: const PageScrollPhysics(parent: ClampingScrollPhysics()),
             onPageChanged: (index) => setState(() {
-              _indexes[_system] = index;
+              _index = index;
               topDocked = true;
             }),
             children: TabPageTransition.wrap(
               _controller,
-              _system == 0 ? _adminPages : _pusePages,
+              _pages,
             ),
           ),
         ),

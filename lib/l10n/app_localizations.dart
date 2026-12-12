@@ -8287,7 +8287,7 @@ abstract class AppLocalizations {
   /// No description provided for @productSupervisorWelcome.
   ///
   /// In ar, this message translates to:
-  /// **'مرحباً، المشرف محمد'**
+  /// **'مرحباً بك'**
   String get productSupervisorWelcome;
 
   /// No description provided for @productReviewSubtitle.
@@ -8353,13 +8353,13 @@ abstract class AppLocalizations {
   /// No description provided for @productConditionNew.
   ///
   /// In ar, this message translates to:
-  /// **'جديد بالكرتون'**
+  /// **'جديد'**
   String get productConditionNew;
 
   /// No description provided for @productConditionUsed.
   ///
   /// In ar, this message translates to:
-  /// **'غير مستخدم'**
+  /// **'مستعمل'**
   String get productConditionUsed;
 
   /// No description provided for @productAcceptAction.

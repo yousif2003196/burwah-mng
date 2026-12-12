@@ -6,6 +6,7 @@ import 'package:barwah_app/core/auth/supervisor_scope.dart';
 import 'package:barwah_app/core/state/remote_cubit.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/assign_courier_tile.dart';
 import 'package:barwah_app/features/couriers_supervisor/domain/entities/couriers_entities.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cod_approvals_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/cs_common.dart';
@@ -240,16 +241,24 @@ class _CandidateRow extends StatelessWidget {
     return OpsCard(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       margin: const EdgeInsets.only(bottom: 8),
+      borderColor: c.nearest ? AppColors.success : null,
       child: Column(children: [
         Row(children: [
           OpsAvatar(name: c.name, image: c.image, size: 40, dot: courierStateColor(state)),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(c.name, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
+              Row(children: [
+                Flexible(child: Text(c.name, style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink))),
+                if (c.nearest) ...[const SizedBox(width: 6), const NearestCourierBadge()],
+              ]),
+              Text(
+                courierDistanceText(context, c.distanceKm),
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: c.nearest ? AppColors.success : AppColors.ink),
+              ),
+              CourierOnlineLabel(online: c.online),
               Text(
                 [
-                  if (c.distanceKm != null) tr(context, '${c.distanceKm!.toStringAsFixed(1)} كم', '${c.distanceKm!.toStringAsFixed(1)} km'),
                   courierStateLabel(context, state),
                   tr(context, 'عهدة ${money(c.cashInHand)}', 'Cash ${money(c.cashInHand)}'),
                 ].join(' · '),

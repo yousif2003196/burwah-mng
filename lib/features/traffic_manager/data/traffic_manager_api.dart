@@ -107,8 +107,10 @@ class TrafficManagerApi {
   /// Work reports. Every supervisor with what is waiting for his own decision
   /// now: {total, byType{type:n}, supervisors[{id,name,image,type,typeAr,
   /// governorate,suspended,distributed,pending,bySub{sub:n},oldestSince,over24h}]}.
-  TmResult<Json> pendingWork({String? type, int? cityId}) =>
-      _obj('pending-work', {'type': type, ...TmPlace.query(cityId)});
+  /// [managerId]: the admin (no scope) narrows the list to one traffic
+  /// manager's supervisors; without it the admin sees every supervisor.
+  TmResult<Json> pendingWork({String? type, int? cityId, int? managerId}) =>
+      _obj('pending-work', {'type': type, ...TmPlace.query(cityId), 'managerId': managerId});
 
   /// One supervisor's work report. status: pending (waiting for him now) |
   /// approved | held | rejected | deleted | other | all (his decisions in the

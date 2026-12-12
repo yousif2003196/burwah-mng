@@ -6,6 +6,7 @@ import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/case_escalation.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/doc_viewer.dart';
 import 'package:barwah_app/features/messaging/presentation/widgets/direct_chat.dart';
 
@@ -135,6 +136,7 @@ class _CourierOrderReviewScreenState extends State<CourierOrderReviewScreen> {
   Widget _card(_Json d) {
     final id = d.integer('orderId');
     final photo = d.str('deliveryPhotoUrl');
+    final escalated = escalationBadge(context, d);
     return OpsCard(
       onTap: () => _open(d),
       child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -169,6 +171,7 @@ class _CourierOrderReviewScreenState extends State<CourierOrderReviewScreen> {
                   icon: Icons.schedule),
               if (d.flag('customerDisputed'))
                 OpsBadge(tr(context, 'العميل بلّغ إنه ما استلمش', 'Customer says not received'), tone: OpsTone.danger),
+              if (escalated != null) escalated,
             ]),
             if (d.str('issueNote').isNotEmpty) ...[
               const SizedBox(height: 6),
@@ -241,6 +244,14 @@ class _CourierOrderReviewDetailsScreenState extends State<CourierOrderReviewDeta
       _load();
     }
   }
+
+  Future<void> _escalate() async {
+    final reason = await askEscalationReason(context, orderId: widget.orderId);
+    if (reason != null && mounted) await _act('Escalate', {'note': reason});
+  }
+
+  /// المتصعّد لحد تاني: القرار عنده هو (السيرفر بيحدد).
+  bool get _canSupervise => widget.canSupervise && _d.flag('canAct', true);
 
   Future<void> _reportIssue() async {
     final note = TextEditingController();
@@ -353,6 +364,7 @@ class _CourierOrderReviewDetailsScreenState extends State<CourierOrderReviewDeta
         OpsNote(
             tr(context, 'المشكلة (${d.str('issueBy', '—')}): ${d.str('issueNote')}', 'Issue (${d.str('issueBy', '—')}): ${d.str('issueNote')}'),
             tone: OpsTone.warning),
+      EscalationNote(row: d),
       OpsSectionTitle(tr(context, 'صورة التسليم للعميل', 'Delivery photo')),
       _Photo(url: d.str('deliveryPhotoUrl'), title: tr(context, 'صورة التسليم', 'Delivery photo')),
       const SizedBox(height: 12),
@@ -417,7 +429,24 @@ class _CourierOrderReviewDetailsScreenState extends State<CourierOrderReviewDeta
   }
 
   List<Widget> _actions(BuildContext context, String stage) {
-    if (stage == 'supervisor' && widget.canSupervise) {
+    final escalate = [
+      if (_d.flag('canEscalate')) ...[
+        const SizedBox(height: 8),
+        OpsButton(
+          label: tr(context, 'تصعيد', 'Escalate'),
+          icon: Icons.trending_up,
+          kind: OpsButtonKind.outline,
+          busy: _busy,
+          onPressed: _escalate,
+        ),
+      ],
+    ];
+    if ((stage == 'supervisor' || stage == 'issue') && widget.canSupervise && !_canSupervise) {
+      return [
+        OpsNote(tr(context, 'القرار دلوقتي مش عندك، هيوصلك إشعار باللي اتقرر.', 'Someone else is deciding; you will be notified.')),
+      ];
+    }
+    if (stage == 'supervisor' && _canSupervise) {
       return [
         OpsButtonRow(children: [
           OpsButton(
@@ -434,9 +463,10 @@ class _CourierOrderReviewDetailsScreenState extends State<CourierOrderReviewDeta
             onPressed: _reportIssue,
           ),
         ]),
+        ...escalate,
       ];
     }
-    if (stage == 'issue' && widget.canSupervise) {
+    if (stage == 'issue' && _canSupervise) {
       return [
         OpsButton(
           label: tr(context, 'المشكلة اتحلت', 'Issue solved'),
@@ -444,6 +474,7 @@ class _CourierOrderReviewDetailsScreenState extends State<CourierOrderReviewDeta
           busy: _busy,
           onPressed: () => _act('Issue/Resolve'),
         ),
+        ...escalate,
       ];
     }
     if (stage == 'finance' && widget.canFinance) {

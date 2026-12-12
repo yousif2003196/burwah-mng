@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/di/injection_container.dart';
@@ -7,8 +9,9 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 
-/// المدير التنفيذي: مراجعة قرارات مديرين الحركة على قرارات مشرفينهم
-/// (قبول / رفض نهائي / تحويل / تأكيد)، وإلغاء أي قرار منهم بسبب.
+/// المدير التنفيذي: كل قرارات مديرين الحركة (على قرارات المشرفين، والتصعيدات،
+/// والطلبات، والنزاعات، والمناديب، والفريق)، بالمدير والفترة والبحث.
+/// القرارات على قرارات المشرفين (قبول / رفض نهائي / تحويل / تأكيد) بيقدر يلغيها بسبب.
 /// قبول مدير الحركة بيتلغي برفض، ورفضه (أو تأكيده لرفض المشرف) بيتلغي بقبول.
 class HeadTmDecisionsReviewScreen extends StatefulWidget {
   const HeadTmDecisionsReviewScreen({super.key});
@@ -23,6 +26,16 @@ class _HeadTmDecisionsReviewScreenState extends State<HeadTmDecisionsReviewScree
 
   // «الكل» افتراضي: التأكيدات كمان قرارات، و«غيّروا» لوحده كان بيبان فاضي لو مدير الحركة أكّد بس.
   String _action = 'all';
+  String _group = 'all';
+  int? _managerId;
+  String _search = '';
+  int _page = 1;
+  bool _loadingMore = false;
+  Timer? _searchDebounce;
+  Map<String, dynamic> _data = const {};
+
+  /// بيتزوّد مع كل تغيير فلتر: أي رد قديم بيتجاهل.
+  int _request = 0;
   int _days = 30;
   bool _loading = true;
   String? _error;
@@ -35,21 +48,71 @@ class _HeadTmDecisionsReviewScreenState extends State<HeadTmDecisionsReviewScree
     _load();
   }
 
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    super.dispose();
+  }
+
+  Future<Map<String, dynamic>> _fetch(int page) async => asJson(await _api.get(_base, query: {
+        'group': _group,
+        'action': _action,
+        'managerId': _managerId,
+        'days': _days,
+        'search': _search,
+        'page': page,
+      }));
+
+  void _set(VoidCallback change) {
+    setState(change);
+    _load();
+  }
+
+  void _onSearch(String value) {
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 450), () {
+      final term = value.trim();
+      if (mounted && term != _search) _set(() => _search = term);
+    });
+  }
+
+  Future<void> _more() async {
+    if (_loadingMore) return;
+    final request = _request;
+    setState(() => _loadingMore = true);
+    final r = await OpsApi.guard(() => _fetch(_page + 1));
+    if (!mounted) return;
+    setState(() => _loadingMore = false);
+    if (request != _request) return;
+    r.fold(
+      (f) => ScaffoldMessenger.maybeOf(context)
+          ?.showSnackBar(SnackBar(content: Text(f.message), backgroundColor: AppColors.danger)),
+      (data) => setState(() {
+        _page++;
+        _data = data;
+        _items = [..._items, ...data.objs('items')];
+      }),
+    );
+  }
+
   Future<void> _load() async {
+    final request = ++_request;
     setState(() {
       _loading = _items.isEmpty;
       _error = null;
     });
-    final r = await OpsApi.guard(() async => asJsonList(await _api.get(_base, query: {'action': _action, 'days': _days})));
-    if (!mounted) return;
+    final r = await OpsApi.guard(() => _fetch(1));
+    if (!mounted || request != _request) return;
     r.fold(
       (f) => setState(() {
         _loading = false;
         _error = f.message;
       }),
-      (list) => setState(() {
+      (data) => setState(() {
         _loading = false;
-        _items = list;
+        _page = 1;
+        _data = data;
+        _items = data.objs('items');
       }),
     );
   }
@@ -108,20 +171,48 @@ class _HeadTmDecisionsReviewScreenState extends State<HeadTmDecisionsReviewScree
   @override
   Widget build(BuildContext context) {
     void pick(String a) {
-      if (a == _action) return;
-      setState(() => _action = a);
-      _load();
+      if (a != _action) _set(() => _action = a);
     }
+
+    void pickGroup(String g) {
+      if (g == _group) return;
+      _set(() {
+        _group = g;
+        _action = 'all';
+      });
+    }
+
+    final groups = _data.objs('groups');
+    final managers = _data.objs('managers');
 
     return OpsPage(
       title: tr(context, 'قرارات مديرين الحركة', "Traffic managers' decisions"),
-      subtitle: tr(context, 'قراراتهم على قرارات مشرفينهم · آخر $_days يوم', 'On their supervisors\' decisions · last $_days days'),
+      subtitle: tr(context, 'كل قراراتهم وتصرفاتهم · آخر $_days يوم', 'All their decisions and actions · last $_days days'),
       body: BrandRefreshIndicator(
         onRefresh: _load,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(14, 10, 14, kOpsBottomGap),
           children: [
+            OpsSearchField(hint: tr(context, 'بحث في القرارات أو اسم المدير', 'Search decisions or manager name'), onChanged: _onSearch),
+            if (managers.isNotEmpty)
+              OpsChips(chips: [
+                OpsChipData(tr(context, 'كل مديرين الحركة', 'All managers'), selected: _managerId == null, onTap: () {
+                  if (_managerId != null) _set(() => _managerId = null);
+                }),
+                for (final m in managers)
+                  OpsChipData(m.str('name'),
+                      selected: _managerId == m.integer('id'), onTap: () => _set(() => _managerId = m.integer('id'))),
+              ]),
+            if (groups.isNotEmpty)
+              OpsChips(chips: [
+                OpsChipData(tr(context, 'كل القرارات', 'All decisions'), selected: _group == 'all', onTap: () => pickGroup('all')),
+                for (final g in groups)
+                  OpsChipData(g.str('label'),
+                      count: g.integer('count'), selected: _group == g.str('key'), onTap: () => pickGroup(g.str('key'))),
+              ]),
+            // فلتر نوع القرار لقرارات المشرفين بس.
+            if (_group == 'items')
             OpsChips(chips: [
               OpsChipData(tr(context, 'الكل', 'All'), selected: _action == 'all', onTap: () => pick('all')),
               OpsChipData(tr(context, 'غيّروا قرار المشرف', 'Changed'), selected: _action == 'changed', onTap: () => pick('changed')),
@@ -132,10 +223,8 @@ class _HeadTmDecisionsReviewScreenState extends State<HeadTmDecisionsReviewScree
             ]),
             OpsChips(chips: [
               for (final d in const [7, 30, 90])
-                OpsChipData(tr(context, 'آخر $d يوم', 'Last $d days'), selected: _days == d, onTap: () {
-                  if (_days == d) return;
-                  setState(() => _days = d);
-                  _load();
+                OpsChipData(tr(context, 'آخر $d ${d <= 10 ? 'أيام' : 'يوم'}', 'Last $d days'), selected: _days == d, onTap: () {
+                  if (_days != d) _set(() => _days = d);
                 }),
             ]),
             if (_loading)
@@ -144,22 +233,35 @@ class _HeadTmDecisionsReviewScreenState extends State<HeadTmDecisionsReviewScree
               OpsErrorView(message: _error!, onRetry: _load)
             else if (_items.isEmpty)
               OpsEmpty(
-                text: tr(
-                    context,
-                    'مفيش قرارات لمديرين الحركة في الفترة دي. الصفحة دي بتعرض بس قرارات مدير الحركة على الإعلانات والطلبات اللي مشرفينه علّقوها أو رفضوها (تأكيد / قبول / رفض / تحويل).',
-                    "No traffic-manager decisions in this period. This page only lists a manager's decisions on items their supervisors held or rejected."),
+                text: tr(context, 'مفيش قرارات لمديرين الحركة بالاختيارات دي', 'No traffic-manager decisions match'),
                 icon: Icons.fact_check_outlined,
               )
-            else
+            else ...[
+              if (_data.flag('truncated'))
+                OpsNote(tr(context, 'فيه قرارات أكتر من اللي ظاهر، قلّل المدة أو اختار مدير.', 'More decisions than shown: shorten the period or pick a manager.'),
+                    tone: OpsTone.warning),
               for (final d in _items) _card(d),
+              if (_data.flag('hasMore'))
+                OpsButton(
+                    label: tr(context, 'عرض أكتر', 'Show more'), kind: OpsButtonKind.outline, busy: _loadingMore, onPressed: _more),
+            ],
           ],
         ),
       ),
     );
   }
 
+  OpsTone _outcomeTone(Map<String, dynamic> d) => switch (d.str('outcome')) {
+        'approved' => OpsTone.success,
+        'rejected' || 'deleted' => OpsTone.danger,
+        'held' => OpsTone.warning,
+        _ => _tone(d.str('action')),
+      };
+
   Widget _card(Map<String, dynamic> d) {
     final id = d.integer('id');
+    // غير قرارات المشرفين (تصعيد، طلب، نزاع، مندوب، فريق): عرض بس.
+    final onSupervisor = d.str('group') == 'items' && id > 0;
     final reversed = d.flag('reversed');
     return OpsCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
@@ -169,15 +271,16 @@ class _HeadTmDecisionsReviewScreenState extends State<HeadTmDecisionsReviewScree
                 maxLines: 2, overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AppColors.ink)),
           ),
-          OpsBadge(d.str('actionAr'), tone: _tone(d.str('action'))),
+          OpsBadge(d.str('actionAr'), tone: _outcomeTone(d)),
         ]),
         const SizedBox(height: 6),
         Text(
           tr(context,
-              'مدير الحركة: ${d.str('managerName')} · ${d.str('governorate')}',
-              'Manager: ${d.str('managerName')} · ${d.str('governorate')}'),
+              'مدير الحركة: ${d.str('managerName')}${d.str('governorate').isEmpty ? '' : ' · ${d.str('governorate')}'}',
+              'Manager: ${d.str('managerName')}${d.str('governorate').isEmpty ? '' : ' · ${d.str('governorate')}'}'),
           style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
         ),
+        if (onSupervisor)
         Text(
           tr(context,
               'قرار المشرف ${d.str('supervisorName')}: ${d.str('originalStatusAr')}'
@@ -188,7 +291,11 @@ class _HeadTmDecisionsReviewScreenState extends State<HeadTmDecisionsReviewScree
         ),
         if (d.str('note').isNotEmpty) ...[
           const SizedBox(height: 6),
-          OpsNote(tr(context, 'ملاحظة مدير الحركة: ${d.str('note')}', "Manager's note: ${d.str('note')}"), margin: EdgeInsets.zero),
+          OpsNote(
+              onSupervisor
+                  ? tr(context, 'ملاحظة مدير الحركة: ${d.str('note')}', "Manager's note: ${d.str('note')}")
+                  : d.str('note'),
+              margin: EdgeInsets.zero),
         ],
         const SizedBox(height: 6),
         Text('${dateOf(d.date('createdAt'))} ${timeOf(d.date('createdAt'))}',

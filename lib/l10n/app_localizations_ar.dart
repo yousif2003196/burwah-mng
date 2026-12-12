@@ -4394,7 +4394,7 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get productSupervisorWelcome => 'مرحباً، المشرف محمد';
+  String get productSupervisorWelcome => 'مرحباً بك';
 
   @override
   String get productReviewSubtitle => 'مشرف المنتجات';
@@ -4429,10 +4429,10 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get productConditionNew => 'جديد بالكرتون';
+  String get productConditionNew => 'جديد';
 
   @override
-  String get productConditionUsed => 'غير مستخدم';
+  String get productConditionUsed => 'مستعمل';
 
   @override
   String get productAcceptAction => 'قبول';

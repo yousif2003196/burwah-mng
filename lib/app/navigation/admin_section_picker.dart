@@ -220,6 +220,11 @@ class _SectionTile extends StatelessWidget {
             en: 'Wasalny and airport trip requests, and Wasalny providers',
           ),
         ),
+      AppSection.productsUnified => (
+          Icons.inventory_2_outlined,
+          adminText(context, ar: 'مشرف المنتجات', en: 'Products supervisor'),
+          adminText(context, ar: 'المنتجات الجديدة والمستعملة', en: 'New and used products'),
+        ),
     };
     final accent = AppColors.isDark ? AppColors.info : AppColors.primaryDark;
     final shape = RoundedRectangleBorder(

@@ -11,6 +11,7 @@ import 'package:barwah_app/core/localization/app_locale_controller.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/features/messaging/presentation/screens/ad_owner_chat_screen.dart';
 import 'package:barwah_app/features/messaging/presentation/screens/server_notifications_screen.dart';
+import 'package:barwah_app/features/products_unified/presentation/screens/products_notifications_screen.dart';
 
 /// إشعارات Firebase (FCM): بتوصل للمشرف حتى لو التطبيق مقفول.
 ///
@@ -124,9 +125,9 @@ class PushService {
       return;
     }
     navigator.push(MaterialPageRoute<void>(
-      builder: (_) => ServerNotificationsScreen(
-        title: arabic ? 'الإشعارات' : 'Notifications',
-      ),
+      builder: (_) => isProductsSupervisor
+          ? const ProductsNotificationsScreen()
+          : ServerNotificationsScreen(title: arabic ? 'الإشعارات' : 'Notifications'),
     ));
   }
 

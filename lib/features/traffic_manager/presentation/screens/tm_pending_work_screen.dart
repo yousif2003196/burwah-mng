@@ -14,8 +14,14 @@ import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_comm
 /// oldest one and how many waited over 24 hours. A tap opens his work report
 /// (waiting / approved / held / rejected).
 class TmPendingWorkScreen extends StatefulWidget {
-  const TmPendingWorkScreen({super.key, this.initialType});
+  const TmPendingWorkScreen({super.key, this.initialType, this.managerId, this.title});
   final String? initialType;
+
+  /// Admin only: one traffic manager's supervisors (null = all of them).
+  final int? managerId;
+
+  /// Admin only: replaces the page title (e.g. the manager's name).
+  final String? title;
 
   @override
   State<TmPendingWorkScreen> createState() => _TmPendingWorkScreenState();
@@ -24,7 +30,7 @@ class TmPendingWorkScreen extends StatefulWidget {
 class _TmPendingWorkScreenState extends State<TmPendingWorkScreen> {
   late String? _type = widget.initialType;
   int? _cityId;
-  late final _cubit = RemoteCubit<Json>(() => tmApi.pendingWork(type: _type, cityId: _cityId))..load();
+  late final _cubit = RemoteCubit<Json>(() => tmApi.pendingWork(type: _type, cityId: _cityId, managerId: widget.managerId))..load();
 
   @override
   void dispose() {
@@ -40,7 +46,7 @@ class _TmPendingWorkScreenState extends State<TmPendingWorkScreen> {
   @override
   Widget build(BuildContext context) {
     return OpsPage(
-      title: tr(context, 'شغل المشرفين', "Supervisors' work"),
+      title: widget.title ?? tr(context, 'شغل المشرفين', "Supervisors' work"),
       subtitle: tr(context, 'المتعلّق عند كل مشرف وتقرير شغله', 'What waits at each supervisor, and his report'),
       body: OpsRemoteList<Json>(
         cubit: _cubit,

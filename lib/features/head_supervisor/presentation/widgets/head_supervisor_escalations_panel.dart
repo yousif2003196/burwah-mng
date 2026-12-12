@@ -4,6 +4,8 @@ import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/full_data_view.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cod_approvals_screen.dart' show CodOrderDetailsScreen;
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart' show CourierOrderReviewDetailsScreen;
 import 'package:barwah_app/features/head_supervisor/domain/entities/boss_status.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/merchant_complaint.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_complaint_details_screen.dart';
@@ -159,8 +161,8 @@ class _HeadSupervisorEscalationsPanelState
         ]),
         Text(
             headSupervisorText(context,
-                arabic: 'من مشرفي المنتجات الجديدة والتجار وشكاوى الخدمات',
-                english: 'From the new products, merchants and services supervisors'),
+                arabic: 'من مشرفي المنتجات والتجار والخدمات والمناديب',
+                english: 'From the products, merchants, services and couriers supervisors'),
             textAlign: TextAlign.right,
             style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
         const SizedBox(height: 10),
@@ -187,6 +189,9 @@ class _HeadSupervisorEscalationsPanelState
               item: item,
               busy: _busyId == item.id,
               onDecide: (decision) => _decide(item, decision),
+              onReload: () {
+                if (mounted) _load();
+              },
               onOpenMerchant: item.merchantId == null ? null : () => _openMerchant(item),
             ),
             const SizedBox(height: 8),
@@ -204,9 +209,18 @@ int? _refNumber(String refKey) {
 }
 
 /// Opens what was escalated: the full ad or the complaint details.
-void _openReference(BuildContext context, SupervisorEscalationRecord item) {
+Future<void> _openReference(BuildContext context, SupervisorEscalationRecord item) async {
   final number = _refNumber(item.refKey);
   if (number == null) return;
+  // طلب كاش أو مراجعة طلب مندوب: القرار بيتاخد من الطلب نفسه.
+  if (item.department == 'couriers') {
+    await Navigator.of(context).push(MaterialPageRoute<bool>(
+      builder: (_) => item.kind == 'cod_approval'
+          ? CodOrderDetailsScreen(orderId: number)
+          : CourierOrderReviewDetailsScreen(orderId: number, canSupervise: true, canFinance: false),
+    ));
+    return;
+  }
   if (item.department == 'products' && item.kind == 'product') {
     Navigator.of(context).push(MaterialPageRoute<void>(
       builder: (_) => FullDataScreen(
@@ -237,13 +251,17 @@ void _openReference(BuildContext context, SupervisorEscalationRecord item) {
 bool _canOpenReference(SupervisorEscalationRecord item) =>
     item.merchantId == null &&
     _refNumber(item.refKey) != null &&
-    ((item.department == 'products' && item.kind == 'product') ||
+    ((item.department == 'couriers' && (item.kind == 'cod_approval' || item.kind == 'courier_review')) ||
+        (item.department == 'products' && item.kind == 'product') ||
         (item.department == 'services' && item.kind == 'complaint'));
 
 class _EscalationTile extends StatelessWidget {
   final SupervisorEscalationRecord item;
   final bool busy;
   final ValueChanged<String> onDecide;
+
+  /// بعد ما يفتح الطلب المتصعّد ممكن يكون قرر فيه.
+  final VoidCallback onReload;
 
   /// Present when the escalation is about a merchant (`MER-…`).
   final VoidCallback? onOpenMerchant;
@@ -252,6 +270,7 @@ class _EscalationTile extends StatelessWidget {
     required this.item,
     required this.busy,
     required this.onDecide,
+    required this.onReload,
     this.onOpenMerchant,
   });
 
@@ -349,14 +368,19 @@ class _EscalationTile extends StatelessWidget {
         if (_canOpenReference(item)) ...[
           const SizedBox(height: 8),
           OutlinedButton.icon(
-            onPressed: () => _openReference(context, item),
+            onPressed: () async {
+              await _openReference(context, item);
+              if (item.department == 'couriers') onReload();
+            },
             icon: MotionIcon(
                 item.department == 'products' ? Icons.inventory_2_outlined : Icons.description_outlined,
                 size: 16),
             label: Text(
                 item.department == 'products'
                     ? headSupervisorText(context, arabic: 'عرض المنتج بالتفاصيل', english: 'View product')
-                    : headSupervisorText(context, arabic: 'فتح الشكوى', english: 'Open complaint'),
+                    : item.department == 'couriers'
+                        ? headSupervisorText(context, arabic: 'افتح الطلب وقرر', english: 'Open the order & decide')
+                        : headSupervisorText(context, arabic: 'فتح الشكوى', english: 'Open complaint'),
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
             style: OutlinedButton.styleFrom(
               foregroundColor: AppColors.infoDark,

@@ -4526,7 +4526,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get productSupervisorWelcome => 'Welcome, Supervisor Mohamed';
+  String get productSupervisorWelcome => 'Welcome';
 
   @override
   String get productReviewSubtitle => 'New products review supervisor';
@@ -4561,7 +4561,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get productConditionNew => 'New in box';
+  String get productConditionNew => 'New';
 
   @override
   String get productConditionUsed => 'Used';

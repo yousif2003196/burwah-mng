@@ -7,7 +7,7 @@ import 'package:barwah_app/features/head_supervisor/presentation/screens/tm_kind
 
 /// نوع مدير الحركة وحسابات المشرفين اللي تحته. بعد إنشاء مدير الحركة دي خطوة
 /// إجبارية ([mandatory]): لازم كل نوع من الأنواع المطلوبة يبقى ليه حساب
-/// (العام: تجار + منتجات + خدمات + وصلني، التجار: مشرف تجار، التشغيلي: الأنواع
+/// (العام: تجار + منتجات + خدمات + وصلني + مناديب، التجار: مشرف تجار، التشغيلي: الأنواع
 /// اللي اتنسبتله). المدير التنفيذي بس هو اللي بينشئ الحسابات.
 class HeadTmSetupScreen extends StatefulWidget {
   const HeadTmSetupScreen({super.key, required this.managerId, this.mandatory = false});
@@ -123,7 +123,7 @@ class _HeadTmSetupScreenState extends State<HeadTmSetupScreen> {
                   const SizedBox(height: 4),
                   Text(
                     tm.kind == tmKindGeneral
-                        ? 'من غير نطاق: بيستلم أي حاجة ملهاش مشرف في منطقتها، وكل تاجر بيسجل من غير كود مشرف.'
+                        ? 'من غير نطاق: بيستلم أي حاجة ملهاش مشرف في منطقتها (ومنها المناديب وطلباتهم)، وكل تاجر بيسجل من غير كود مشرف.'
                         : 'ملوش نطاق خاص بيه: نطاقه بيتحدد من نطاقات مشرفينه.',
                     style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
                   ),

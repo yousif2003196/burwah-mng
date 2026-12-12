@@ -22,7 +22,7 @@ import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/overview/overview_cards.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/overview/overview_data.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/overview/overview_panels.dart';
-import 'package:barwah_app/features/head_supervisor/presentation/widgets/overview/head_workflow_by_governorate.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/widgets/overview/head_managers_activity.dart';
 
 class HeadSupervisorOverviewScreen extends StatefulWidget {
   const HeadSupervisorOverviewScreen({super.key});
@@ -286,8 +286,8 @@ class _HeadSupervisorOverviewScreenState
                   onOpen: (item) => _openItem(context, item),
                 )),
                 const SizedBox(height: 12),
-                // مقسّم حسب مدير الحركة لكل محافظة + فلتر بالمحافظة (القرار 5).
-                ScrollFx(child: HeadWorkflowByGovernorate(
+                // كارت لكل مدير حركة، والضغط عليه بيفتح متابعته.
+                ScrollFx(child: HeadManagersActivity(
                   days: data.trendDays,
                   trends: data.workflowTrends,
                 )),

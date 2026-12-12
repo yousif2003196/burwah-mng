@@ -21,6 +21,9 @@ class BossSupervisorRemoteDataSource {
   Future<BossOperationsPageModel> getOperations({
     String? search,
     BossOperationFilter filter = BossOperationFilter.all,
+    int? managerId,
+    int? days,
+    int? page,
   }) async {
     final query = search?.trim() ?? '';
     final response = await apiConsumer.get<Object>(
@@ -28,6 +31,9 @@ class BossSupervisorRemoteDataSource {
       queryParameters: {
         if (query.isNotEmpty) 'search': query,
         'filterTab': filter.apiValue,
+        if (managerId != null) 'managerId': managerId,
+        if (days != null) 'days': days,
+        if (page != null) 'page': page,
       },
     );
     final data = _envelope(response.data)['data'];

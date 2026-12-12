@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import 'package:barwah_app/core/network/api_consumer.dart';
+import 'package:barwah_app/core/realtime/realtime_hub.dart';
 import 'package:barwah_app/features/products/domain/entities/product_promotion_request.dart';
 
 /// Ad promotion requests (Featured / VIP) from the backend.
@@ -226,6 +227,13 @@ class ProductPromotionApiDataSource {
       vipRunningHere: (json['vipRunningHere'] as num?)?.toInt(),
       vipWaitingHere: (json['vipWaitingHere'] as num?)?.toInt(),
       vipLimitHere: (json['vipLimitHere'] as num?)?.toInt(),
+      used: '${json['condition']}' == 'Used',
+      adImage: '${json['adImage'] ?? ''}',
+      adPrice: (json['adPrice'] as num?)?.toDouble(),
+      adCity: '${json['adCity'] ?? ''}'.trim(),
+      adCategory: '${json['categoryName'] ?? ''}'.trim(),
+      sellerPhone: '${json['userPhone'] ?? ''}'.trim(),
+      endsAt: RealtimeHub.parseServerDate(json['endsAt'])?.toLocal(),
       paymentNote: [
         _methodLabel(method),
         if (reference.isNotEmpty) reference,

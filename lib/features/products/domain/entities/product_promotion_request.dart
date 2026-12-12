@@ -79,6 +79,21 @@ class ProductPromotionRequest {
   /// لطلبات VIP: عدد أماكن بنر VIP في محافظة الإعلان (حدها الخاص أو الافتراضي).
   final int? vipLimitHere;
 
+  /// إعلان مستعمل (غير كده جديد).
+  final bool used;
+
+  /// بيانات الإعلان نفسه للعرض في الكارت.
+  final String adImage;
+  final double? adPrice;
+  final String adCity;
+  final String adCategory;
+  final String sellerPhone;
+
+  /// نهاية الباقة الشغالة.
+  final DateTime? endsAt;
+
+  int? get adId => int.tryParse(adReference.replaceFirst('AD-', ''));
+
   double get amount => exactAmount ?? price.toDouble();
 
   /// "149.5" أو "150" من غير أصفار زيادة.
@@ -115,6 +130,13 @@ class ProductPromotionRequest {
     this.vipRunningHere,
     this.vipWaitingHere,
     this.vipLimitHere,
+    this.used = false,
+    this.adImage = '',
+    this.adPrice,
+    this.adCity = '',
+    this.adCategory = '',
+    this.sellerPhone = '',
+    this.endsAt,
   });
 
   ProductPromotionRequest copyWith({
@@ -150,6 +172,13 @@ class ProductPromotionRequest {
       vipRunningHere: vipRunningHere,
       vipWaitingHere: vipWaitingHere,
       vipLimitHere: vipLimitHere,
+      used: used,
+      adImage: adImage,
+      adPrice: adPrice,
+      adCity: adCity,
+      adCategory: adCategory,
+      sellerPhone: sellerPhone,
+      endsAt: endsAt,
     );
   }
 

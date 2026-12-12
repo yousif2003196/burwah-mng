@@ -1486,7 +1486,7 @@
       "section": {}
     }
   },
-  "productSupervisorWelcome": "مرحباً، المشرف محمد",
+  "productSupervisorWelcome": "مرحباً بك",
   "productReviewSubtitle": "مشرف المنتجات",
   "productPendingAdsCount": "بانتظار المراجعة",
   "productApprovedAdsCount": "إعلان معتمد",
@@ -1497,8 +1497,8 @@
   "productCategoryWatches": "عطور وساعات",
   "productReviewListTitle": "المنتجات الجديدة قيد المراجعة",
   "productReceivedMinutesAgo": "منذ {count} دقيقة",
-  "productConditionNew": "جديد بالكرتون",
-  "productConditionUsed": "غير مستخدم",
+  "productConditionNew": "جديد",
+  "productConditionUsed": "مستعمل",
   "productAcceptAction": "قبول",
   "productHideAction": "إخفاء",
   "productRejectAction": "رفض",

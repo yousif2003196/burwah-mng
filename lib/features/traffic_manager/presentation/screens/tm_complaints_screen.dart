@@ -4,6 +4,8 @@ import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/state/remote_cubit.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cod_approvals_screen.dart' show CodOrderDetailsScreen;
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart' show CourierOrderReviewDetailsScreen;
 import 'package:barwah_app/features/traffic_manager/data/traffic_manager_api.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_requests_common.dart';
@@ -105,6 +107,22 @@ class _TmComplaintsScreenState extends State<TmComplaintsScreen> {
   }
 
   // ───────────── escalation actions ─────────────
+
+  /// تصعيد طلب كاش أو مراجعة طلب مندوب: القرار بيتاخد من الطلب نفسه.
+  Widget? _orderPage(Json e) {
+    final id = int.tryParse(e.str('refKey').replaceFirst('ORD-', ''));
+    if (id == null) return null;
+    return switch (e.str('escalationKind')) {
+      'cod_approval' => CodOrderDetailsScreen(orderId: id),
+      'courier_review' => CourierOrderReviewDetailsScreen(orderId: id, canSupervise: true, canFinance: false),
+      _ => null,
+    };
+  }
+
+  Future<void> _openOrder(Widget page) async {
+    await pushPage<bool>(context, page);
+    if (mounted) _cubit.load();
+  }
 
   Future<void> _escalation(Json e, String action) async {
     final (title, label, confirm, min, kind) = switch (action) {
@@ -251,6 +269,7 @@ class _TmComplaintsScreenState extends State<TmComplaintsScreen> {
     final state = e.str('state');
     final pending = state == 'pending';
     final type = e.strOrNull('type');
+    final order = _orderPage(e);
     final from = type != null ? tmTypeLabel(context, type) : e.str('departmentName');
     return OpsCard(
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -283,7 +302,9 @@ class _TmComplaintsScreenState extends State<TmComplaintsScreen> {
           const SizedBox(height: 10),
           OpsButtonRow(children: [
             OpsButton(label: tr(context, 'رد على المشرف', 'Reply'), kind: OpsButtonKind.tonal, onPressed: () => _escalation(e, 'reply')),
-            OpsButton(label: tr(context, 'حل', 'Resolve'), onPressed: () => _escalation(e, 'resolve')),
+            order != null
+                ? OpsButton(label: tr(context, 'افتح الطلب وقرر', 'Open & decide'), onPressed: () => _openOrder(order))
+                : OpsButton(label: tr(context, 'حل', 'Resolve'), onPressed: () => _escalation(e, 'resolve')),
           ]),
           const SizedBox(height: 8),
           OpsButtonRow(children: [

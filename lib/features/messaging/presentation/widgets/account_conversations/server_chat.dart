@@ -14,6 +14,8 @@ class ServerChat {
     required this.closed,
     this.lastFromMe = false,
     this.image,
+    this.condition,
+    this.otherSide,
   });
 
   final int id;
@@ -29,6 +31,12 @@ class ServerChat {
   final bool lastFromMe;
   final String? image;
 
+  /// new / used when the chat is about a product ad, otherwise null.
+  final String? condition;
+
+  /// seller / buyer when the other side is one of them, otherwise null.
+  final String? otherSide;
+
   factory ServerChat.fromJson(Map<String, dynamic> j) => ServerChat(
         id: (j['id'] as num).toInt(),
         kind: (j['kind'] as num?)?.toInt() ?? 0,
@@ -40,6 +48,8 @@ class ServerChat {
         closed: j['closed'] == true,
         lastFromMe: j['lastFromMe'] == true,
         image: '${j['otherImage'] ?? ''}'.trim().isEmpty ? null : '${j['otherImage']}'.trim(),
+        condition: j['condition'] as String?,
+        otherSide: j['otherSide'] as String?,
       );
 
   /// The server sends times in UTC without a Z.

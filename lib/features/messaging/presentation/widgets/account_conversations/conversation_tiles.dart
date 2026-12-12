@@ -15,10 +15,13 @@ bool _isArabic(BuildContext context) =>
 /// A server chat row: avatar with the chat type, name, time, type label and
 /// the last message. Opens the chat and calls [onClosed] when it is popped.
 class ServerChatTile extends StatelessWidget {
-  const ServerChatTile({super.key, required this.chat, required this.onClosed});
+  const ServerChatTile({super.key, required this.chat, required this.onClosed, this.badge});
 
   final ServerChat chat;
   final VoidCallback onClosed;
+
+  /// Shown next to the name (e.g. the product's condition).
+  final Widget? badge;
 
   @override
   Widget build(BuildContext context) {
@@ -117,6 +120,7 @@ class ServerChatTile extends StatelessWidget {
                           ),
                         ),
                       ),
+                      if (badge != null) ...[const SizedBox(width: 6), badge!],
                       const SizedBox(width: 6),
                       Text(_timeLabel(chat.at, isArabic),
                           style: TextStyle(

@@ -178,6 +178,17 @@ class BossOperationCard extends StatelessWidget {
                 style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
           ]),
         ),
+        if (operation.managerName.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+              headSupervisorText(context,
+                  arabic: 'مدير الحركة: ${operation.managerName}',
+                  english: 'Traffic manager: ${operation.managerName}'),
+              style: TextStyle(
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary)),
+        ],
         if (operation.type == BossOperationType.ad) ...[
           const SizedBox(height: 8),
           OutlinedButton.icon(

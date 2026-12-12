@@ -7,6 +7,7 @@ import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/assign_courier_tile.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_settlements_screen.dart' show SettlementFormScreen;
 
 /// طلبات توصيل عدّت ساعتين ومحدش من المناديب قبلها (`api/StaleCourierOrders`).
@@ -213,27 +214,9 @@ class _StaleOrdersScreenState extends State<StaleOrdersScreen> {
         children: [
           if (couriers.isEmpty) OpsEmpty(text: tr(sheet, 'مفيش مناديب متاحين', 'No couriers available'), icon: Icons.two_wheeler),
           for (final c in couriers)
-            OpsCard(
+            AssignCourierTile(
+              courier: c,
               onTap: c.str('state') == 'busy' || c.flag('atCashLimit') && d.flag('cash') ? null : () => Navigator.pop(sheet, c.integer('id')),
-              child: Row(children: [
-                OpsAvatar(name: c.str('name'), image: c.strOrNull('image'), size: 38),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(c.str('name'), style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
-                    Text(
-                      [
-                        if (c.dblOrNull('distanceKm') != null) tr(sheet, '${c.dbl('distanceKm').toStringAsFixed(1)} كم', '${c.dbl('distanceKm').toStringAsFixed(1)} km'),
-                        c.flag('online') ? tr(sheet, 'متصل', 'Online') : tr(sheet, 'غير متصل', 'Offline'),
-                        if (!c.flag('inZone')) tr(sheet, 'برا نطاقه', 'Out of zone'),
-                      ].join(' · '),
-                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                    ),
-                  ]),
-                ),
-                if (c.str('state') == 'busy') OpsBadge(tr(sheet, 'معاه طلب', 'Busy'), tone: OpsTone.warning),
-                if (c.flag('atCashLimit')) OpsBadge(tr(sheet, 'وصل حد العهدة', 'Cash limit'), tone: OpsTone.danger),
-              ]),
             ),
         ],
       ),
@@ -287,8 +270,8 @@ class _StaleOrdersScreenState extends State<StaleOrdersScreen> {
   Widget build(BuildContext context) {
     final note = switch (_viewer) {
       'manager' => tr(context,
-          'دي طلبات مشرفين المناديب بتوعك اللي محدش قبلها بعد ساعتين. اللي اتصعّد لك عندك 6 ساعات تقرر فيه، بعدها بيطلع للمدير التنفيذي.',
-          "Your couriers supervisors' orders nobody took in 2 hours. Escalations reach the executive after 6 hours."),
+          'دي طلبات مشرفين المناديب بتوعك اللي محدش قبلها بعد ساعتين، ولو انت مدير الحركة العام كمان طلبات الأماكن اللي مفيهاش مشرف مناديب. اللي عندك قدامك 6 ساعات تقرر فيه، بعدها بيطلع للمدير التنفيذي.',
+          "Orders nobody took in 2 hours from your couriers supervisors (and, for the general manager, places without one). After 6 hours they go to the executive."),
       'boss' => tr(context,
           'طلبات عدّت ساعتين من غير مندوب: اللي في أماكن مفيهاش مشرف مناديب، واللي اتصعّدت لك. تقدر تسند أو تلغي أو تبعت طلب تسوية للمشرف المالي.',
           'Orders nobody took in 2 hours that reached you. Assign, cancel or send a settlement to finance.'),
@@ -359,7 +342,8 @@ class _StaleOrdersScreenState extends State<StaleOrdersScreen> {
     final canAct = d.flag('canAct');
     final esc = d.objOrNull('escalation');
     final last = d.objOrNull('lastAction');
-    final deadline = esc?.date('managerDeadline');
+    // مهلة مدير الحركة: من التصعيد، أو (مدير الحركة العام في مكان مفيهوش مشرف مناديب) من الطلب نفسه.
+    final deadline = d.date('managerDeadline') ?? esc?.date('managerDeadline');
     final left = deadline?.difference(DateTime.now());
     return OpsCard(
       borderColor: stage == 'boss' ? AppColors.dangerBorder : stage == 'manager' ? AppColors.warningBorder : null,

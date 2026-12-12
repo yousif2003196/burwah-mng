@@ -5,18 +5,19 @@ import 'package:barwah_app/core/theme/app_theme_switcher.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_account_settings_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_audit_screen.dart';
-import 'package:barwah_app/features/admin/presentation/screens/admin/admin_broadcast_screen.dart';
-import 'package:barwah_app/features/admin/presentation/screens/admin/admin_cash_blocked_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_service_commission_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_subscriptions_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/puse/puse_backup_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/puse/puse_cms_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/puse/puse_control_screen.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_subpage.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
-import 'package:barwah_app/features/messaging/presentation/screens/account_conversations_screen.dart';
-import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_user_broadcast_sheet.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-/// More: profile, audit log and settings, language, sign out.
+/// More: profile, app control (both apps), terms, rates, subscriptions,
+/// account and security, audit log, backup, language, theme, sign out.
 class AdminMoreScreen extends StatelessWidget {
   final VoidCallback onLogout;
 
@@ -45,18 +46,6 @@ class AdminMoreScreen extends StatelessWidget {
 
   void _push(BuildContext context, Widget page) {
     Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
-  }
-
-  Future<void> _showUserBroadcast(BuildContext context) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final message = await showModalBottomSheet<String>(
-      context: context,
-      isScrollControlled: true,
-      useSafeArea: true,
-      backgroundColor: Colors.transparent,
-      builder: (_) => const HeadSupervisorUserBroadcastSheet(),
-    );
-    if (message != null) messenger.showSnackBar(SnackBar(content: Text(message)));
   }
 
   @override
@@ -109,30 +98,35 @@ class AdminMoreScreen extends StatelessWidget {
           ),
         ),
         AdminSectionTitle(
-          icon: Icons.apps_rounded,
-          title: adminText(context, ar: 'الأدوات', en: 'Tools'),
+          icon: Icons.toggle_on_outlined,
+          title: adminText(context, ar: 'التطبيقات', en: 'Apps'),
         ),
         AdminListRow(
-          icon: Icons.campaign_outlined,
-          color: AppColors.warning,
-          title: adminText(context,
-              ar: 'مركز الإشعارات والبث', en: 'Notification center'),
-          subtitle: adminText(context,
-              ar: 'إشعار لكل المشرفين أو الرؤساء أو حساب محدد',
-              en: 'Notify all supervisors, heads or one account'),
-          onTap: () => _push(context, const AdminBroadcastScreen()),
-        ),
-        const SizedBox(height: 8),
-        AdminListRow(
-          icon: Icons.notifications_active_outlined,
+          icon: Icons.power_settings_new_rounded,
           color: AppColors.danger,
-          title: adminText(context, ar: 'إشعار لمستخدمين التطبيق', en: 'Notify app users'),
+          title: adminText(context,
+              ar: 'التحكم في التطبيقات', en: 'App control'),
           subtitle: adminText(context,
-              ar: 'لكل المستخدمين أو العملاء أو التجار أو الكباتن (للأدمن بس)',
-              en: 'Everyone, customers, merchants or captains (admin only)'),
-          onTap: () => _showUserBroadcast(context),
+              ar: 'تشغيل / إيقاف مؤقت / جزئي / كلي لتطبيق المستخدم وتطبيق الإدارة، والتحديث الإجباري ومفاتيح الدفع',
+              en: 'Run / pause / partial / full stop for both apps, force update and payment switches'),
+          onTap: () => pushAdminSubPage(context,
+              (ar: 'التحكم في التطبيقات', en: 'App control'),
+              const PuseControlScreen()),
         ),
         const SizedBox(height: 8),
+        AdminListRow(
+          icon: Icons.gavel_outlined,
+          color: AppColors.purple,
+          title: adminText(context, ar: 'الشروط والسياسات', en: 'Terms & policies'),
+          subtitle: adminText(context,
+              ar: 'تعديل شروط الاستخدام والخصوصية فورياً',
+              en: 'Edit terms of use and privacy instantly'),
+          onTap: () => _push(context, const PuseCmsScreen()),
+        ),
+        AdminSectionTitle(
+          icon: Icons.percent_rounded,
+          title: adminText(context, ar: 'النسب', en: 'Rates'),
+        ),
         AdminListRow(
           icon: Icons.percent_rounded,
           color: AppColors.successDark,
@@ -142,33 +136,10 @@ class AdminMoreScreen extends StatelessWidget {
               en: 'General and per-section percent; providers see the price after it'),
           onTap: () => _push(context, const AdminServiceCommissionScreen()),
         ),
-        const SizedBox(height: 8),
-        AdminListRow(
-          icon: Icons.lock_person_outlined,
-          color: AppColors.danger,
-          title: adminText(context, ar: 'حسابات الكاش المقفول', en: 'Cash-locked accounts'),
-          subtitle: adminText(context,
-              ar: 'عملاء اتقفل عليهم الدفع عند الاستلام بسبب طلب ماتستلمش، وفك القفل',
-              en: 'Customers locked out of cash after a not-received order; unlock them'),
-          onTap: () => _push(context, const AdminCashBlockedScreen()),
+        AdminSectionTitle(
+          icon: Icons.settings_outlined,
+          title: adminText(context, ar: 'النظام وحسابي', en: 'System & account'),
         ),
-        const SizedBox(height: 8),
-        AdminListRow(
-          icon: Icons.chat_bubble_outline,
-          color: AppColors.success,
-          title: adminText(context, ar: 'الدردشة المباشرة', en: 'Direct chat'),
-          subtitle: adminText(context,
-              ar: 'محادثة سريعة مع أي مشرف أو مدير تنفيذي',
-              en: 'Quick chat with any supervisor or head'),
-          trailing: AccountChatUnreadBadge(
-            accountId: 'admin',
-            child: MotionIcon(Icons.arrow_forward_ios_rounded,
-                size: 14, color: AppColors.textMuted),
-          ),
-          onTap: () =>
-              _push(context, const AccountConversationsScreen(accountId: 'admin')),
-        ),
-        const SizedBox(height: 8),
         AdminListRow(
           icon: Icons.event_repeat_outlined,
           color: AppColors.danger,
@@ -200,6 +171,17 @@ class AdminMoreScreen extends StatelessWidget {
               ar: 'كل القرارات والتغييرات على الحسابات',
               en: 'Every decision and account change'),
           onTap: () => _openAudit(context),
+        ),
+        const SizedBox(height: 8),
+        AdminListRow(
+          icon: Icons.security_outlined,
+          color: AppColors.danger,
+          title: adminText(context,
+              ar: 'النسخ الاحتياطي والأمان', en: 'Backup & security'),
+          subtitle: adminText(context,
+              ar: 'النسخ الاحتياطية ومحاولات الدخول غير المصرح بها',
+              en: 'Backups and unauthorized login attempts'),
+          onTap: () => _push(context, const PuseBackupScreen()),
         ),
         const SizedBox(height: 8),
         AdminListRow(

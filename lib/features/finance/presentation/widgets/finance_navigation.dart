@@ -35,6 +35,10 @@ class FinancePageAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.additionalActions = const [],
   });
 
+  /// أقل مساحة للعنوان قبل ما الشريط يتحول للشكل المضغوط.
+  static const double _minTitleWidth = 96;
+  static const double _compactButton = 40;
+
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
 
@@ -46,7 +50,21 @@ class FinancePageAppBar extends StatelessWidget implements PreferredSizeWidget {
     return SizedBox(
       height: kToolbarHeight + MediaQuery.paddingOf(context).top,
       child: FloatingBarFrame(
-        child: Row(
+        child: LayoutBuilder(builder: (context, box) {
+          // الشاشة الضيقة: الأزرار بتتضغط، والمظهر واللغة بيدخلوا في قايمة واحدة،
+          // عشان العنوان يفضل ظاهر ومفيش overflow.
+          final buttons = (showBackButton ? 1 : 0) +
+              (showProfileButton ? 1 : 0) +
+              additionalActions.length;
+          final toggles = showLanguageToggle
+              ? kMinInteractiveDimension + 50 + MediaQuery.textScalerOf(context).scale(45)
+              : 0;
+          final titleSpace = box.maxWidth -
+              (showBackButton ? 0 : 14) -
+              buttons * kMinInteractiveDimension -
+              toggles;
+          final compact = titleSpace < _minTitleWidth;
+          final row = Row(
           children: [
             if (showBackButton)
               IconButton(
@@ -78,8 +96,9 @@ class FinancePageAppBar extends StatelessWidget implements PreferredSizeWidget {
                     color: AppColors.textSecondary, fontSize: 9)),
         ],
       )),
-        if (showLanguageToggle) const AppThemeSwitcherButton(dense: true),
-        if (showLanguageToggle) Padding(
+        if (showLanguageToggle && compact) _BarSettingsMenu(isArabic: isArabic),
+        if (showLanguageToggle && !compact) const AppThemeSwitcherButton(dense: true),
+        if (showLanguageToggle && !compact) Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 10),
           child: InkWell(
             borderRadius: BorderRadius.circular(20),
@@ -121,8 +140,46 @@ class FinancePageAppBar extends StatelessWidget implements PreferredSizeWidget {
           ),
         ...additionalActions,
           ],
-        ),
+          );
+          if (!compact) return row;
+          return IconButtonTheme(
+            data: IconButtonThemeData(
+              style: IconButton.styleFrom(
+                padding: EdgeInsets.zero,
+                minimumSize: const Size.square(_compactButton),
+                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              ),
+            ),
+            child: row,
+          );
+        }),
       ),
+    );
+  }
+}
+
+/// المظهر واللغة في زرار واحد، للشريط العلوي على الشاشات الضيقة.
+class _BarSettingsMenu extends StatelessWidget {
+  const _BarSettingsMenu({required this.isArabic});
+
+  final bool isArabic;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<VoidCallback>(
+      tooltip: isArabic ? 'المظهر واللغة' : 'Appearance and language',
+      icon: MotionIcon(Icons.more_vert, color: AppColors.ink),
+      onSelected: (action) => action(),
+      itemBuilder: (_) => [
+        PopupMenuItem(
+          value: () => showAppThemeMenu(context),
+          child: Text(isArabic ? 'المظهر' : 'Appearance'),
+        ),
+        PopupMenuItem(
+          value: AppLocaleController.instance.toggle,
+          child: Text(isArabic ? 'English' : 'العربية'),
+        ),
+      ],
     );
   }
 }

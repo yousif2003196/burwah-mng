@@ -8,6 +8,8 @@ import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/assign_courier_tile.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/case_escalation.dart';
 
 const _base = 'api/CouriersSupervisor/cod-orders';
 
@@ -21,7 +23,9 @@ typedef _Json = Map<String, dynamic>;
 /// - يسنده لمندوب من مناديبه (بيرد خلال 7 دقايق).
 /// - يرفضه بسبب: يتلغي والعربون يرجع للعميل.
 ///
-/// نفس الشاشة لمشرف المناديب (منطقته بس) والمدير التنفيذي والأدمن (الكل).
+/// - يصعّده بسبب: لمدير الحركة بتاعه، ومنه للمدير التنفيذي.
+///
+/// نفس الشاشة لمشرف المناديب (منطقته)، ومدير الحركة والمدير التنفيذي (المتصعّد ليهم بس)، والأدمن (الكل).
 class CodApprovalsScreen extends StatefulWidget {
   const CodApprovalsScreen({super.key});
 
@@ -133,6 +137,8 @@ class _CodOrderCard extends StatelessWidget {
     final history = d.obj('history');
     final flags = d.strs('flags');
     final risky = flags.any(_dangerFlags.contains);
+    final escalated = escalationBadge(context, d);
+    final deadline = d.flag('canAct', true) ? d.date('autoEscalateAt') : null;
     return OpsCard(
       onTap: onTap,
       borderColor: risky ? AppColors.dangerBorder : null,
@@ -174,6 +180,8 @@ class _CodOrderCard extends StatelessWidget {
           if (d.str('city').isNotEmpty || d.str('governorate').isNotEmpty)
             OpsBadge([d.str('city'), d.str('governorate')].where((s) => s.isNotEmpty).join(' · '), icon: Icons.place_outlined),
           for (final f in flags) _FlagBadge(flag: f, history: history),
+          if (escalated != null) escalated,
+          if (deadline != null) AutoEscalateCountdown(at: deadline),
         ]),
       ]),
     );
@@ -386,6 +394,11 @@ class _CodOrderDetailsScreenState extends State<CodOrderDetailsScreen> {
     if (ok == true && mounted) await _act(() => _api.post('$_base/$_id/reject', {'reason': reason}));
   }
 
+  Future<void> _escalate() async {
+    final reason = await askEscalationReason(context, orderId: _id);
+    if (reason != null && mounted) await _act(() => _api.post('$_base/$_id/escalate', {'reason': reason}));
+  }
+
   Future<void> _assign() async {
     final result = await OpsApi.guard(() async => asJsonList(await _api.get('api/CouriersSupervisor/assign/orders/$_id/couriers')));
     if (!mounted) return;
@@ -403,27 +416,9 @@ class _CodOrderDetailsScreenState extends State<CodOrderDetailsScreen> {
         children: [
           if (couriers.isEmpty) OpsEmpty(text: tr(sheet, 'مفيش مناديب متاحين', 'No couriers available'), icon: Icons.two_wheeler),
           for (final c in couriers)
-            OpsCard(
+            AssignCourierTile(
+              courier: c,
               onTap: c.str('state') == 'busy' || c.flag('atCashLimit') ? null : () => Navigator.pop(sheet, c.integer('id')),
-              child: Row(children: [
-                OpsAvatar(name: c.str('name'), image: c.strOrNull('image'), size: 38),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(c.str('name'), style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
-                    Text(
-                      [
-                        if (c.dblOrNull('distanceKm') != null) tr(sheet, '${c.dbl('distanceKm').toStringAsFixed(1)} كم', '${c.dbl('distanceKm').toStringAsFixed(1)} km'),
-                        c.flag('online') ? tr(sheet, 'متصل', 'Online') : tr(sheet, 'غير متصل', 'Offline'),
-                        if (!c.flag('inZone')) tr(sheet, 'برا نطاقه', 'Out of zone'),
-                      ].join(' · '),
-                      style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                    ),
-                  ]),
-                ),
-                if (c.str('state') == 'busy') OpsBadge(tr(sheet, 'معاه طلب', 'Busy'), tone: OpsTone.warning),
-                if (c.flag('atCashLimit')) OpsBadge(tr(sheet, 'وصل حد العهدة', 'Cash limit'), tone: OpsTone.danger),
-              ]),
             ),
         ],
       ),
@@ -475,6 +470,7 @@ class _CodOrderDetailsScreenState extends State<CodOrderDetailsScreen> {
     final flags = d.strs('flags');
     final decision = d.objOrNull('decision');
     final awaiting = d.flag('awaiting');
+    final deadline = d.date('autoEscalateAt');
     final phone = c.str('phone');
     final email = c.str('email');
     return [
@@ -485,6 +481,12 @@ class _CodOrderDetailsScreenState extends State<CodOrderDetailsScreen> {
               : tr(context, 'اتاخد فيه قرار: ${decision.str('by')} · ${dateOf(decision.date('at'))} ${timeOf(decision.date('at'))}'
                   '${decision.str('note').isEmpty ? '' : '\n${decision.str('note')}'}', 'Decided by ${decision.str('by')}'),
           tone: OpsTone.info,
+        ),
+      EscalationNote(row: d),
+      if (awaiting && d.flag('canAct', true) && deadline != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: Align(alignment: AlignmentDirectional.centerStart, child: AutoEscalateCountdown(at: deadline)),
         ),
       if (flags.isNotEmpty)
         OpsCard(
@@ -607,7 +609,10 @@ class _CodOrderDetailsScreenState extends State<CodOrderDetailsScreen> {
               OpsBadge(_statusLabel(context, p.str('status')), tone: _statusTone(p.str('status'))),
             ]),
           ),
-      if (awaiting) ...[
+      // متصعّد لحد تاني: القرار عنده هو.
+      if (awaiting && !d.flag('canAct', true))
+        OpsNote(tr(context, 'القرار دلوقتي مش عندك، هيوصلك إشعار باللي اتقرر.', 'Someone else is deciding; you will be notified.')),
+      if (awaiting && d.flag('canAct', true)) ...[
         const SizedBox(height: 12),
         OpsButtonRow(children: [
           OpsButton(label: tr(context, 'اقبل', 'Approve'), icon: Icons.check_rounded, busy: _busy, onPressed: _busy ? null : _approve),
@@ -616,6 +621,11 @@ class _CodOrderDetailsScreenState extends State<CodOrderDetailsScreen> {
         ]),
         const SizedBox(height: 8),
         OpsButton(label: tr(context, 'ارفض', 'Reject'), icon: Icons.block_rounded, kind: OpsButtonKind.danger, onPressed: _busy ? null : _reject),
+        if (d.flag('canEscalate')) ...[
+          const SizedBox(height: 8),
+          OpsButton(
+              label: tr(context, 'تصعيد', 'Escalate'), icon: Icons.trending_up, kind: OpsButtonKind.outline, onPressed: _busy ? null : _escalate),
+        ],
       ],
     ];
   }

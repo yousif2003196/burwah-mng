@@ -17,6 +17,7 @@ class BossOperationModel extends BossOperation {
     super.decidedAt,
     super.sellerName,
     super.price,
+    super.managerName,
   });
 
   factory BossOperationModel.fromJson(Map<String, dynamic> json) {
@@ -37,6 +38,7 @@ class BossOperationModel extends BossOperation {
       decidedAt: BossJson.date(json['decidedAt']),
       sellerName: BossJson.text(json['sellerName']),
       price: _price(json['price']),
+      managerName: BossJson.text(json['managerName']),
     );
   }
 
@@ -58,6 +60,10 @@ class BossOperationsPageModel extends BossOperationsPage {
   const BossOperationsPageModel({
     required super.totalOperations,
     required super.operations,
+    super.page,
+    super.hasMore,
+    super.truncated,
+    super.managers,
   });
 
   /// [json] is the outer `data`; the list is inside `data.data`.
@@ -70,6 +76,13 @@ class BossOperationsPageModel extends BossOperationsPage {
     return BossOperationsPageModel(
       totalOperations: total ?? operations.length,
       operations: operations,
+      page: BossJson.optionalInteger(json['page']) ?? 1,
+      hasMore: json['hasMore'] == true,
+      truncated: json['truncated'] == true,
+      managers: [
+        for (final m in BossJson.mapList(json['managers']))
+          (BossJson.integer(m['id']), BossJson.text(m['name'])),
+      ],
     );
   }
 }

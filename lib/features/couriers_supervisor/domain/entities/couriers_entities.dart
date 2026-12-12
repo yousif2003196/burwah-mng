@@ -192,6 +192,9 @@ class LiveCourier {
   final String city;
   final int? cityId;
 
+  /// The active trip (busy couriers only).
+  final CourierRoute? route;
+
   const LiveCourier({
     required this.id,
     required this.name,
@@ -207,7 +210,73 @@ class LiveCourier {
     required this.cashLimit,
     required this.city,
     this.cityId,
+    this.route,
   });
+}
+
+/// A busy courier's trip: stage is `to_pickup` (heading to the store) or
+/// `to_customer` (picked up, heading to the customer).
+class CourierRoute {
+  final int orderId;
+  final String stage;
+  final GeoPoint? pickup;
+  final String pickupName;
+  final GeoPoint? dropoff;
+  final String dropoffAddress;
+
+  const CourierRoute({
+    required this.orderId,
+    required this.stage,
+    this.pickup,
+    this.pickupName = '',
+    this.dropoff,
+    this.dropoffAddress = '',
+  });
+
+  bool get toPickup => stage == 'to_pickup';
+}
+
+/// An order on the live map. category: `open` (no courier yet),
+/// `cod_pending` (cash order awaiting the supervisor), `assigned` (courier
+/// heading to the store) or `in_progress` (picked up / on the way).
+class LiveOrder {
+  final int id;
+  final String category;
+  final GeoPoint? pickup;
+  final String pickupName;
+  final GeoPoint? dropoff;
+  final String dropoffAddress;
+  final String city;
+  final DateTime? createdAt;
+  final int waitingMinutes;
+  final bool isCash;
+
+  /// No online courier within 5 km of the pickup.
+  final bool uncovered;
+
+  /// Two hours without a courier (gone from the couriers' radar).
+  final bool stale;
+  final int? courierId;
+  final String courierName;
+
+  const LiveOrder({
+    required this.id,
+    required this.category,
+    this.pickup,
+    this.pickupName = '',
+    this.dropoff,
+    this.dropoffAddress = '',
+    this.city = '',
+    this.createdAt,
+    required this.waitingMinutes,
+    this.isCash = false,
+    this.uncovered = false,
+    this.stale = false,
+    this.courierId,
+    this.courierName = '',
+  });
+
+  bool get unassigned => category == 'open';
 }
 
 class UncoveredArea {
@@ -215,7 +284,20 @@ class UncoveredArea {
   final GeoPoint center;
   final double radiusKm;
   final int waitingMinutes;
-  const UncoveredArea({required this.orderId, required this.center, required this.radiusKm, required this.waitingMinutes});
+  final String city;
+  final String pickupName;
+
+  /// عدّى ساعتين من غير مندوب (اختفى من رادار المناديب).
+  final bool stale;
+  const UncoveredArea({
+    required this.orderId,
+    required this.center,
+    required this.radiusKm,
+    required this.waitingMinutes,
+    this.city = '',
+    this.pickupName = '',
+    this.stale = false,
+  });
 }
 
 class LiveSnapshot {
@@ -226,6 +308,15 @@ class LiveSnapshot {
   final int uncoveredAreas;
   final List<LiveCourier> couriers;
   final List<UncoveredArea> uncovered;
+  final List<LiveOrder> orders;
+
+  /// The server capped [orders] (500).
+  final bool ordersTruncated;
+  final int openOrders;
+  final int codPending;
+  final int assignedOrders;
+  final int inProgressOrders;
+  final int staleOrders;
   final List<ScopeCity> cities;
   final DateTime? updatedAt;
 
@@ -237,6 +328,13 @@ class LiveSnapshot {
     required this.uncoveredAreas,
     required this.couriers,
     required this.uncovered,
+    this.orders = const [],
+    this.ordersTruncated = false,
+    this.openOrders = 0,
+    this.codPending = 0,
+    this.assignedOrders = 0,
+    this.inProgressOrders = 0,
+    this.staleOrders = 0,
     required this.cities,
     this.updatedAt,
   });
@@ -446,6 +544,9 @@ class AssignCandidate {
   final double? distanceKm;
   final bool inZone;
 
+  /// أول مندوب في ترتيب السيرفر (الأقرب لنقطة الاستلام).
+  final bool nearest;
+
   const AssignCandidate({
     required this.id,
     required this.name,
@@ -458,6 +559,7 @@ class AssignCandidate {
     required this.atCashLimit,
     this.distanceKm,
     required this.inZone,
+    this.nearest = false,
   });
 }
 
@@ -507,6 +609,9 @@ class CouriersSupervisorProfile {
   final String governorate;
   final List<ScopeCity> cities;
   final bool allCities;
+
+  /// مشرف المناديب العام: ملوش محافظة، وبيمسك المناطق اللي مفيهاش مشرف مناديب.
+  final bool isGeneral;
   final String managerName;
   final double custodyOnHand;
   final double pendingDeposits;
@@ -516,6 +621,7 @@ class CouriersSupervisorProfile {
 
   const CouriersSupervisorProfile({
     this.handoverRequests = 0,
+    this.isGeneral = false,
     required this.id,
     required this.name,
     required this.email,

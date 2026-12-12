@@ -6,11 +6,13 @@ import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/core/widgets/switch_section_button.dart';
 
-/// Top bar: account avatar + title + bell + switch (Admin / PUSE market).
+/// Top bar: account avatar + title + bell. The old Admin / PUSE switch row is
+/// shown only when [onSystemChanged] is given (the admin shell no longer
+/// passes it: the account is one system with five tabs).
 class AdminTopBar extends StatelessWidget {
   final String title;
-  final int system; // 0 = Admin, 1 = PUSE
-  final ValueChanged<int> onSystemChanged;
+  final int system; // 0 = Admin, 1 = PUSE (legacy switch only)
+  final ValueChanged<int>? onSystemChanged;
   final VoidCallback onProfile;
   final VoidCallback onLogout;
   final VoidCallback onNotifications;
@@ -22,8 +24,8 @@ class AdminTopBar extends StatelessWidget {
   const AdminTopBar({
     super.key,
     required this.title,
-    required this.system,
-    required this.onSystemChanged,
+    this.system = 0,
+    this.onSystemChanged,
     required this.onProfile,
     required this.onLogout,
     required this.onNotifications,
@@ -31,7 +33,12 @@ class AdminTopBar extends StatelessWidget {
     this.onSwitchSection,
   });
 
-  static const double height = 56 + 56 + 2 * FloatingBarFrame.verticalGap;
+  /// Height without the legacy switch row.
+  static const double height = 56 + 2 * FloatingBarFrame.verticalGap;
+
+  /// Height with the legacy Admin / PUSE switch row.
+  static const double heightWithSwitch =
+      56 + 56 + 2 * FloatingBarFrame.verticalGap;
 
   @override
   Widget build(BuildContext context) {
@@ -147,16 +154,17 @@ class AdminTopBar extends StatelessWidget {
                 ],
               ),
             ),
-            SizedBox(
-              height: 56,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-                child: _SystemSwitch(
-                  selected: system,
-                  onChanged: onSystemChanged,
+            if (onSystemChanged != null)
+              SizedBox(
+                height: 56,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+                  child: _SystemSwitch(
+                    selected: system,
+                    onChanged: onSystemChanged!,
+                  ),
                 ),
               ),
-            ),
           ],
         ),
     );

@@ -14,6 +14,9 @@ abstract class BossSupervisorRepository {
   Future<Either<Failure, BossOperationsPage>> getOperations({
     String? search,
     BossOperationFilter filter = BossOperationFilter.all,
+    int? managerId,
+    int? days,
+    int? page,
   });
 
   Future<Either<Failure, String>> reevaluateRequest(

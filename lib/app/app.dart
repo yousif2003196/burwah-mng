@@ -1,3 +1,4 @@
+import 'package:barwah_app/app/navigation/admin_pin_gate.dart';
 import 'package:barwah_app/app/navigation/admin_section_picker.dart';
 import 'package:barwah_app/app/navigation/admin_tabs_shell.dart';
 import 'package:barwah_app/app/navigation/finance_tabs_shell.dart';
@@ -6,6 +7,7 @@ import 'package:barwah_app/app/navigation/couriers_supervisor_tabs_shell.dart';
 import 'package:barwah_app/app/navigation/traffic_manager_tabs_shell.dart';
 import 'package:barwah_app/app/navigation/merchants_tabs_shell.dart';
 import 'package:barwah_app/app/navigation/product_supervisor_tabs_shell.dart';
+import 'package:barwah_app/app/navigation/products_tabs_shell.dart';
 import 'package:barwah_app/app/navigation/services_supervisor_tabs_shell.dart';
 import 'package:barwah_app/app/navigation/wasalny_supervisor_tabs_shell.dart';
 import 'package:barwah_app/app/navigation/wasalny_rides_tabs_shell.dart';
@@ -119,12 +121,56 @@ class _BarwahAppState extends State<BarwahApp> {
     );
   }
 
-  /// Section picker for the admin: after sign-in, and from the "switch section"
-  /// button inside sections.
+  /// The general admin goes straight to his account (no section picker):
+  /// after sign-in, and from the "switch section" button of a section opened
+  /// with pushReplacement.
+  void _openAdminHome() {
+    final user = _authorize((user) => user.role == UserRole.admin);
+    if (user == null) return;
+    _navigatorKey.currentState?.pushReplacement(
+      MaterialPageRoute<void>(
+        builder: (_) => _adminHome(user, requirePin: false),
+      ),
+    );
+  }
+
+  Widget _adminHome(UserEntity user, {required bool requirePin}) {
+    return AdminPinGate(
+      user: user,
+      requirePin: requirePin,
+      onLogout: _logout,
+      builder: (_) => AdminTabsShell(
+        onLogout: _logout,
+        onOpenSection: _openSectionForAdmin,
+      ),
+    );
+  }
+
+  /// The admin opens a supervisor section "as the supervisor" on top of his
+  /// account; the section's switch button just goes back to the account.
+  void _openSectionForAdmin(AppSection section) {
+    final user = _authorize(
+      (user) => user.role == UserRole.admin && section.isAllowedFor(user.role),
+    );
+    if (user == null) return;
+    final navigator = _navigatorKey.currentState;
+    if (navigator == null) return;
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (_) => _sectionScreen(
+          section,
+          user,
+          onSwitchSectionOverride: () => navigator.maybePop(),
+        ),
+      ),
+    );
+  }
+
+  /// Section picker for accounts that have more than one section (not the
+  /// admin anymore: he has his own five-tab account).
   void _openSectionPicker() {
-    // الأدمن، وأي حساب ليه أكتر من قسم (مشرف المنتجات: الجديدة والمستعمل).
     final user = _authorize((user) =>
-        user.role == UserRole.admin ||
+        user.role != UserRole.admin &&
         AppSection.allowedFor(user.role).length > 1);
     if (user == null) return;
     _navigatorKey.currentState?.pushReplacement(
@@ -144,16 +190,19 @@ class _BarwahAppState extends State<BarwahApp> {
     );
   }
 
-  Widget _sectionScreen(AppSection section, UserEntity user) {
-    final onSwitchSection = user.role == UserRole.admin ||
-            AppSection.allowedFor(user.role).length > 1
-        ? _openSectionPicker
-        : null;
+  Widget _sectionScreen(
+    AppSection section,
+    UserEntity user, {
+    VoidCallback? onSwitchSectionOverride,
+  }) {
+    final onSwitchSection = onSwitchSectionOverride ??
+        (user.role == UserRole.admin
+            ? _openAdminHome
+            : AppSection.allowedFor(user.role).length > 1
+                ? _openSectionPicker
+                : null);
     return switch (section) {
-      AppSection.adminDashboard => AdminTabsShell(
-          onLogout: _logout,
-          onSwitchSection: onSwitchSection,
-        ),
+      AppSection.adminDashboard => _adminHome(user, requirePin: false),
       AppSection.adsReview => ProductSupervisorTabsShell(
           onLogout: _logout,
           onSwitchSection: onSwitchSection,
@@ -185,14 +234,15 @@ class _BarwahAppState extends State<BarwahApp> {
           onLogout: _logout,
           onSwitchSection: onSwitchSection,
         ),
+      AppSection.productsUnified => ProductsTabsShell(onLogout: _logout),
     };
   }
 
   /// First screen when a saved session is restored: the account's section
-  /// directly, or the section picker for the admin after the second-factor PIN.
+  /// directly, or the admin account after the second-factor PIN.
   Widget _buildHome(BuildContext context, UserEntity user) {
     if (user.role == UserRole.admin) {
-      return _sectionPicker(user, requirePin: true);
+      return _adminHome(user, requirePin: true);
     }
     final sections = AppSection.allowedFor(user.role);
     if (sections.length > 1) return _sectionPicker(user, requirePin: false);
@@ -217,15 +267,15 @@ class _BarwahAppState extends State<BarwahApp> {
     return LoginScreen(
       onFinancialLogin: () => _openSection(AppSection.finance),
       onMerchantLogin: () => _openSection(AppSection.merchants),
-      // مشرف المنتجات (الجديدة + المستعمل): يختار القسم.
-      onProductLogin: _openSectionPicker,
+      // مشرف المنتجات (الجديدة + المستعمل): واجهة واحدة بأي دور من الاتنين.
+      onProductLogin: () => _openSection(AppSection.productsUnified),
       onWasalnyRidesLogin: () => _openSection(AppSection.wasalnyRides),
-      onWasalnyLogin: () => _openSection(AppSection.usedGoods),
+      onWasalnyLogin: () => _openSection(AppSection.productsUnified),
       onServicesLogin: () => _openSection(AppSection.serviceRequests),
       onCouriersLogin: () => _openSection(AppSection.couriers),
       onTrafficLogin: () => _openSection(AppSection.traffic),
       onHeadSupervisorLogin: () => _openSection(AppSection.headOfSupervisors),
-      onAdminLogin: _openSectionPicker,
+      onAdminLogin: _openAdminHome,
     );
   }
 

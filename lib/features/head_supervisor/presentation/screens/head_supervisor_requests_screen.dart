@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/boss_operation.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/merchant_complaint.dart';
@@ -49,6 +50,9 @@ class _RequestsView extends StatefulWidget {
 class _RequestsViewState extends State<_RequestsView> {
   final _search = TextEditingController();
   Timer? _searchDebounce;
+
+  /// آخر قايمة مديرين وصلت: الفلتر بيفضل ظاهر أثناء التحميل.
+  List<(int, String)> _managers = const [];
 
   @override
   void dispose() {
@@ -124,6 +128,7 @@ class _RequestsViewState extends State<_RequestsView> {
       builder: (context, state) {
         final cubit = context.read<BossOperationsCubit>();
         final page = state.page;
+        if (page is BossLoaded<BossOperationsPage>) _managers = page.data.managers;
         return ColoredBox(
           color: AppColors.background,
           child: RefreshIndicator(
@@ -144,12 +149,29 @@ class _RequestsViewState extends State<_RequestsView> {
                   child: BossRequestsFilterBar(
                     selected: state.filter,
                     selectedCount: page is BossLoaded<BossOperationsPage>
-                        ? page.data.operations.length
+                        ? page.data.totalOperations
                         : null,
                     onChanged: cubit.changeFilter,
                   ),
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
+                if (_managers.isNotEmpty)
+                  OpsChips(padding: const EdgeInsets.only(bottom: 8), chips: [
+                    OpsChipData(
+                        headSupervisorText(context, arabic: 'كل مديرين الحركة', english: 'All managers'),
+                        selected: state.managerId == null,
+                        onTap: () => cubit.changeManager(null)),
+                    for (final (id, name) in _managers)
+                      OpsChipData(name,
+                          selected: state.managerId == id, onTap: () => cubit.changeManager(id)),
+                  ]),
+                OpsChips(padding: const EdgeInsets.only(bottom: 12), chips: [
+                  for (final d in const [7, 30, 90, 180])
+                    OpsChipData(
+                        headSupervisorText(context, arabic: 'آخر $d ${d <= 10 ? 'أيام' : 'يوم'}', english: 'Last $d days'),
+                        selected: state.days == d,
+                        onTap: () => cubit.changeDays(d)),
+                ]),
                 if (page is BossLoaded<BossOperationsPage>) ...[
                   ScrollFx(
                     child: BossRequestsSummary(
@@ -167,7 +189,7 @@ class _RequestsViewState extends State<_RequestsView> {
                   const HeadUsedComplaintEscalationsPanel(),
                   const SizedBox(height: 12),
                 ],
-                ..._buildOperations(page, cubit),
+                ..._buildOperations(page, cubit, state.loadingMore),
                 const ScrollFx(child: BossRequestsGovernanceFooter()),
               ],
             ),
@@ -180,6 +202,7 @@ class _RequestsViewState extends State<_RequestsView> {
   List<Widget> _buildOperations(
     BossLoadState<BossOperationsPage> page,
     BossOperationsCubit cubit,
+    bool loadingMore,
   ) {
     return switch (page) {
       BossLoading() => const [
@@ -199,11 +222,30 @@ class _RequestsViewState extends State<_RequestsView> {
           ),
         ],
       BossLoaded(:final data) => [
+          if (data.truncated)
+            OpsNote(
+                headSupervisorText(context,
+                    arabic: 'فيه عمليات أكتر من اللي ظاهر في الفترة دي، قلّل المدة أو ابحث.',
+                    english: 'More operations than shown: shorten the period or search.'),
+                tone: OpsTone.warning),
           for (final operation in data.operations) ...[
             BossOperationCard(
               operation: operation,
               onReview: () => _open(operation, intervene: false),
               onIntervene: () => _open(operation, intervene: true),
+            ),
+            const SizedBox(height: 12),
+          ],
+          if (data.hasMore) ...[
+            OpsButton(
+              label: headSupervisorText(context, arabic: 'عرض أكتر', english: 'Show more'),
+              kind: OpsButtonKind.outline,
+              busy: loadingMore,
+              onPressed: () async {
+                final messenger = ScaffoldMessenger.maybeOf(context);
+                final error = await cubit.loadMore();
+                if (error != null) messenger?.showSnackBar(SnackBar(content: Text(error), backgroundColor: AppColors.danger));
+              },
             ),
             const SizedBox(height: 12),
           ],

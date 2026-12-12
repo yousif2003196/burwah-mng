@@ -20,10 +20,14 @@ class BossSupervisorRepositoryImpl implements BossSupervisorRepository {
   Future<Either<Failure, BossOperationsPage>> getOperations({
     String? search,
     BossOperationFilter filter = BossOperationFilter.all,
+    int? managerId,
+    int? days,
+    int? page,
   }) {
     return _guard(
       'orders-and-disputes',
-      () => dataSource.getOperations(search: search, filter: filter),
+      () => dataSource.getOperations(
+          search: search, filter: filter, managerId: managerId, days: days, page: page),
     );
   }
 

@@ -17,6 +17,8 @@ import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_pend
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/delivery_disputes_screen.dart' show DeliveryDisputesScreen;
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applications_screen.dart' show CourierApplicationsScreen;
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/stale_orders_screen.dart' show StaleOrdersScreen;
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cod_approvals_screen.dart' show CodApprovalsScreen;
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart' show CourierOrderReviewScreen;
 import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_location_requests_screen.dart';
 import 'package:barwah_app/features/scope_requests/presentation/screens/scope_requests_inbox_screen.dart';
@@ -98,10 +100,21 @@ class _TmMoreScreenState extends State<TmMoreScreen> {
               OpsMenuTile(icon: Icons.person_add_alt, title: tr(context, 'طلبات إضافة مشرف', 'Supervisor requests'),
                   hint: tr(context, 'المدير التنفيذي هو اللي بينشئ الحسابات', 'The executive manager creates accounts'),
                   onTap: () => pushPage<void>(context, const TmAddRequestScreen())),
-              if (couriers)
+              // العام بيستلم طلبات الأماكن اللي مفيهاش مشرف مناديب (6 ساعات وبعدها للمدير التنفيذي).
+              if (couriers || kind.isGeneral)
               OpsMenuTile(icon: Icons.hourglass_bottom_rounded, title: tr(context, 'طلبات محدش قبلها', 'Orders nobody accepted'),
-                  hint: tr(context, 'اللي صعّدها مشرف المناديب ليك', 'Escalated to you by couriers supervisors'),
+                  hint: kind.isGeneral && !couriers
+                      ? tr(context, 'في أماكن مفيهاش مشرف مناديب', 'In places without a couriers supervisor')
+                      : tr(context, 'اللي صعّدها مشرف المناديب ليك', 'Escalated to you by couriers supervisors'),
                   onTap: () => pushPage<void>(context, const StaleOrdersScreen())),
+              if (couriers) ...[
+                OpsMenuTile(icon: Icons.fact_check_outlined, title: tr(context, 'مراجعة طلبات المناديب', 'Courier order review'),
+                    hint: tr(context, 'اللي صعّدها مشرف المناديب ليك', 'Escalated to you by couriers supervisors'),
+                    onTap: () => pushPage<void>(context, const CourierOrderReviewScreen())),
+                OpsMenuTile(icon: Icons.payments_outlined, title: tr(context, 'طلبات الكاش', 'Cash orders'),
+                    hint: tr(context, 'اللي صعّدها مشرف المناديب ليك', 'Escalated to you by couriers supervisors'),
+                    onTap: () => pushPage<void>(context, const CodApprovalsScreen())),
+              ],
               if (couriers)
               OpsMenuTile(icon: Icons.report_problem_outlined, title: tr(context, 'نزاعات التوصيل', 'Delivery disputes'),
                   onTap: () => pushPage<void>(context, const DeliveryDisputesScreen(asManager: true))),

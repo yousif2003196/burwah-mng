@@ -11,7 +11,9 @@ enum AppSection {
   couriers,
   traffic,
   /// مشرف وصلني الجديد: طلبات وصلني ومشوار المطار ومقدمي خدمة وصلني.
-  wasalnyRides;
+  wasalnyRides,
+  /// مشرف المنتجات الموحد: الجديد والمستعمل في واجهة واحدة من غير اختيار قسم.
+  productsUnified;
 
   /// Sections allowed for each role: the admin chooses between the dashboard
   /// and the four sections; every other role has exactly one section.
@@ -26,12 +28,10 @@ enum AppSection {
             traffic,
             wasalnyRides,
           ],
-        // مشرف المنتجات بعد الدمج: المنتجات الجديدة + المستعمل في حساب واحد.
-        UserRole.productSupervisor => const [adsReview, usedGoods],
+        UserRole.productSupervisor || UserRole.wasalnySupervisor => const [productsUnified],
         UserRole.wasalnyRidesSupervisor => const [wasalnyRides],
         UserRole.merchantSupervisor => const [merchants],
         UserRole.servicesSupervisor => const [serviceRequests],
-        UserRole.wasalnySupervisor => const [usedGoods],
         UserRole.financialSupervisor => const [finance],
         UserRole.headOfSupervisors => const [headOfSupervisors],
         UserRole.couriersSupervisor => const [couriers],

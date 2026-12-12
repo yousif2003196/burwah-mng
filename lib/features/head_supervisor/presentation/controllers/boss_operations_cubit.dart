@@ -11,22 +11,34 @@ class BossOperationsState {
   final BossLoadState<BossOperationsPage> page;
   final BossOperationFilter filter;
   final String search;
+  final int? managerId;
+  final int days;
+  final bool loadingMore;
 
   const BossOperationsState({
     this.page = const BossLoading(),
     this.filter = BossOperationFilter.all,
     this.search = '',
+    this.managerId,
+    this.days = 30,
+    this.loadingMore = false,
   });
 
   BossOperationsState copyWith({
     BossLoadState<BossOperationsPage>? page,
     BossOperationFilter? filter,
     String? search,
+    (int?,)? managerId,
+    int? days,
+    bool? loadingMore,
   }) {
     return BossOperationsState(
       page: page ?? this.page,
       filter: filter ?? this.filter,
       search: search ?? this.search,
+      managerId: managerId == null ? this.managerId : managerId.$1,
+      days: days ?? this.days,
+      loadingMore: loadingMore ?? this.loadingMore,
     );
   }
 }
@@ -54,6 +66,60 @@ class BossOperationsCubit extends Cubit<BossOperationsState> {
     if (filter == state.filter) return Future.value();
     emit(state.copyWith(filter: filter));
     return _fetch(showLoading: true);
+  }
+
+  Future<void> changeManager(int? managerId) {
+    if (managerId == state.managerId) return Future.value();
+    emit(state.copyWith(managerId: (managerId,)));
+    return _fetch(showLoading: true);
+  }
+
+  Future<void> changeDays(int days) {
+    if (days == state.days) return Future.value();
+    emit(state.copyWith(days: days));
+    return _fetch(showLoading: true);
+  }
+
+  /// Appends the next page; returns the error message when it fails.
+  Future<String?> loadMore() async {
+    final current = state.page;
+    if (state.loadingMore || current is! BossLoaded<BossOperationsPage> || !current.data.hasMore) return null;
+    final id = _requestId;
+    emit(state.copyWith(loadingMore: true));
+    final result = await getOperations(
+      search: state.search,
+      filter: state.filter,
+      managerId: state.managerId,
+      days: state.days,
+      page: current.data.page + 1,
+    );
+    if (isClosed) return null;
+    if (id != _requestId) {
+      emit(state.copyWith(loadingMore: false));
+      return null;
+    }
+    return result.fold((failure) {
+      emit(state.copyWith(loadingMore: false));
+      return failure.message;
+    }, (next) {
+      final seen = {for (final o in current.data.operations) (o.type, o.id)};
+      emit(state.copyWith(
+        loadingMore: false,
+        page: BossLoaded(BossOperationsPage(
+          totalOperations: next.totalOperations,
+          operations: [
+            ...current.data.operations,
+            for (final o in next.operations)
+              if (!seen.contains((o.type, o.id))) o,
+          ],
+          page: next.page,
+          hasMore: next.hasMore,
+          truncated: next.truncated,
+          managers: next.managers,
+        )),
+      ));
+      return null;
+    });
   }
 
   Future<void> search(String query) {
@@ -110,6 +176,9 @@ class BossOperationsCubit extends Cubit<BossOperationsState> {
     final result = await getOperations(
       search: state.search,
       filter: state.filter,
+      managerId: state.managerId,
+      days: state.days,
+      page: 1,
     );
     if (isClosed || id != _requestId) return;
     emit(state.copyWith(

@@ -44,7 +44,9 @@ class _CouriersSupervisorProfileScreenState extends State<CouriersSupervisorProf
     return OpsRemoteList<CouriersSupervisorProfile>(
       cubit: _cubit,
       builder: (context, p) {
-        final cities = p.allCities
+        final cities = p.isGeneral
+            ? ''
+            : p.allCities
             ? tr(context, 'كل مدن المحافظة', 'All cities')
             : p.cities.map((c) => isArabic(context) ? c.name : c.nameEn).join('، ');
         return [
@@ -56,7 +58,7 @@ class _CouriersSupervisorProfileScreenState extends State<CouriersSupervisorProf
                 Expanded(
                   child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                     Text(p.name, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: AppColors.ink)),
-                    Text(tr(context, 'مشرف المناديب · ${p.governorate}', 'Couriers supervisor · ${p.governorate}'),
+                    Text(p.isGeneral ? tr(context, 'مشرف المناديب العام', 'General couriers supervisor') : tr(context, 'مشرف المناديب · ${p.governorate}', 'Couriers supervisor · ${p.governorate}'),
                         style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
                     Text([p.email, p.phone].where((s) => s.isNotEmpty).join(' · '),
                         style: TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
@@ -66,7 +68,8 @@ class _CouriersSupervisorProfileScreenState extends State<CouriersSupervisorProf
               const SizedBox(height: 10),
               OpsNote(
                 [
-                  if (p.managerName.isNotEmpty) tr(context, 'بيتبع: ${p.managerName} (مدير الحركة) · ${p.governorate}', 'Follows: ${p.managerName} (traffic manager) · ${p.governorate}'),
+                  if (p.managerName.isNotEmpty) tr(context, 'بيتبع: ${p.managerName} (مدير الحركة)${p.isGeneral ? '' : ' · ${p.governorate}'}', 'Follows: ${p.managerName} (traffic manager)${p.isGeneral ? '' : ' · ${p.governorate}'}'),
+                  if (p.isGeneral) tr(context, 'بتستلم مناديب وطلبات كل المناطق اللي مفيهاش مشرف مناديب.', 'You handle couriers and orders of every area without a couriers supervisor.'),
                   if (cities.isNotEmpty) tr(context, 'المدن: $cities', 'Cities: $cities'),
                 ].join('\n'),
                 margin: EdgeInsets.zero,
@@ -117,6 +120,7 @@ class _CouriersSupervisorProfileScreenState extends State<CouriersSupervisorProf
               OpsMenuTile(icon: Icons.person_add_alt_1_outlined, title: tr(context, 'إضافة مندوب', 'Add courier'),
                   hint: tr(context, 'بكل بياناته ومستنداته، في نطاقك', 'With all his data, in your area'),
                   onTap: () => pushPage<bool>(context, const AddCourierScreen())),
+              if (!p.isGeneral)
               OpsMenuTile(icon: Icons.add_location_alt_outlined, title: tr(context, 'توسيع نطاقي', 'Expand my area'),
                   hint: tr(context, 'اطلب مدن زيادة من مدير الحركة', 'Ask for more cities'),
                   onTap: () => pushPage<void>(context, const ScopeExpansionScreen())),

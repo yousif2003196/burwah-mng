@@ -1486,7 +1486,7 @@
       "section": {}
     }
   },
-  "productSupervisorWelcome": "Welcome, Supervisor Mohamed",
+  "productSupervisorWelcome": "Welcome",
   "productReviewSubtitle": "New products review supervisor",
   "productPendingAdsCount": "Awaiting review",
   "productApprovedAdsCount": "Approved ads",
@@ -1497,7 +1497,7 @@
   "productCategoryWatches": "Perfumes & watches",
   "productReviewListTitle": "New products under review",
   "productReceivedMinutesAgo": "{count} minutes ago",
-  "productConditionNew": "New in box",
+  "productConditionNew": "New",
   "productConditionUsed": "Used",
   "productAcceptAction": "Accept",
   "productHideAction": "Hide",
