@@ -238,20 +238,8 @@ class _CashCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         OpsSectionTitle(tr(context, 'العهدة النقدية', 'Cash custody'),
             trailing: Text(money(cash.total), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppColors.ink))),
-        Text(tr(context, 'تخص التجار: ${money(cash.merchants)}', 'For merchants: ${money(cash.merchants)}'),
-            style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
-        for (final m in cash.byMerchant)
-          Padding(
-            padding: const EdgeInsetsDirectional.only(start: 10, top: 2),
-            child: Row(children: [
-              Expanded(child: Text(m.name, style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary))),
-              Text(money(m.amount), style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
-            ]),
-          ),
-        const SizedBox(height: 6),
-        Text(tr(context, 'تخص التطبيق (رسوم التوصيل): ${money(cash.app)}', 'For the app (delivery fees): ${money(cash.app)}'),
-            style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.ink)),
-        const SizedBox(height: 12),
+        // توزيع العهدة (تجار / تطبيق) من اختصاص المالية بس، فمش بيظهر هنا.
+        const SizedBox(height: 4),
         Row(children: [
           Expanded(child: Text(tr(context, 'حد العهدة', 'Cash limit'), style: TextStyle(fontSize: 12, color: AppColors.textSecondary))),
           Text('${money(cash.total)} / ${money(cash.limit)}', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
@@ -267,15 +255,14 @@ class _CashCard extends StatelessWidget {
             child: Text(tr(context, 'وصل للحد: استلام طلبات الكاش واقف', 'At limit: cash orders paused'),
                 style: TextStyle(fontSize: 12, color: AppColors.danger)),
           ),
-        if (cash.total > 0 && context.can(Permission.manageCash)) ...[
+        // استلام العهدة بقى من اختصاص المدير المالي بس: المندوب بيودع في حساب التطبيق ويبعت الإيصالات.
+        if (cash.total > 0) ...[
           const SizedBox(height: 12),
-          OpsButton(
-            label: tr(context, 'استلام المبلغ من المندوب', 'Collect cash from courier'),
-            icon: Icons.payments_outlined,
-            kind: OpsButtonKind.warning,
-            onPressed: () async {
-              if (await showCashCollectSheet(context, courierId: courier.id, name: courier.name, cash: cash)) onChanged();
-            },
+          OpsNote(
+            tr(context,
+                'المندوب بيسلّم العهدة بإيداع في حساب التطبيق من ماكينة ATM ويبعت الإيصالات من تطبيقه، والمدير المالي هو اللي بيأكّد الاستلام.',
+                'The courier deposits custody into the app account via ATM; finance confirms receipt.'),
+            margin: EdgeInsets.zero,
           ),
         ],
       ]),

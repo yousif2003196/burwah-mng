@@ -539,7 +539,7 @@ class HeadSupervisorApiDataSource {
     final governorate = _text(row['governorate']);
     final city = _text(row['city']);
     final decisions = _int(row['decisionsLast30Days']);
-    final lastActivity = _utcDate(row['lastActivityAt']);
+    final lastActivity = _utcDate(row['lastSeenAt'] ?? row['lastActivityAt']);
     final suspendedUntil = _utcDate(row['suspendedUntil']);
     final note = _text(row['suspensionNote']);
     final reasonAt = note.indexOf('السبب:');
@@ -556,9 +556,11 @@ class HeadSupervisorApiDataSource {
               ' · ${_int(manager['decisionsLast30Days'])} قرار خلال 30 يوم',
       score: manager != null && manager['isOnline'] == true
           ? 'متصل الآن · ${_int(manager['onlineSupervisors'])} مشرف متصل'
+          : manager == null && row['isOnline'] == true
+          ? 'متصل الآن'
           : lastActivity == null
           ? 'لا يوجد نشاط مسجل'
-          : 'آخر نشاط ${_shortDate(lastActivity)}',
+          : 'آخر ظهور ${_shortDate(lastActivity)}',
       avatar: name.isEmpty ? 'م' : name.characters.take(2).toString(),
       color: _avatarColors[index % _avatarColors.length],
       suspended: frozen,

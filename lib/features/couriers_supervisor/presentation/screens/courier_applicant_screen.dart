@@ -49,8 +49,8 @@ class _CourierApplicantScreenState extends State<CourierApplicantScreen> {
     if (await perform(context, csRepo.accept(widget.id)) && mounted) Navigator.of(context).pop();
   }
 
-  Future<void> _decide(ApplicationDetails d, bool reject) async {
-    if (await showApplicationDecisionSheet(context, item: d.summary, reject: reject) == true && mounted) {
+  Future<void> _decide(ApplicationDetails d, bool reject, {bool completeData = false}) async {
+    if (await showApplicationDecisionSheet(context, item: d.summary, reject: reject, completeData: completeData) == true && mounted) {
       Navigator.of(context).pop();
     }
   }
@@ -179,6 +179,16 @@ class _CourierApplicantScreenState extends State<CourierApplicantScreen> {
                 'On approval the courier is notified and starts seeing orders in their zone. Before that they cannot see or take any order.')),
             if (s.reason.isNotEmpty && s.status != CourierStatus.pending)
               OpsNote(tr(context, 'آخر قرار: ${s.reason}', 'Last decision: ${s.reason}'), tone: OpsTone.warning),
+            if (pending && context.can(Permission.hold))
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: OpsButton(
+                  label: tr(context, 'طلب استكمال البيانات', 'Request missing data'),
+                  icon: Icons.assignment_late_outlined,
+                  kind: OpsButtonKind.tonal,
+                  onPressed: () => _decide(d, false, completeData: true),
+                ),
+              ),
             if (pending)
               OpsCard(
                 child: OpsButtonRow(flex: const [2, 2, 3], children: [

@@ -8,7 +8,6 @@ import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_subpage.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
-import 'package:barwah_app/features/auth/domain/entities/app_section.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/assign_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cod_approvals_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applications_screen.dart';
@@ -30,6 +29,20 @@ import 'package:barwah_app/features/services_supervisor/presentation/screens/ser
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_requests_review_screen.dart';
 import 'package:barwah_app/features/wasalny_rides/presentation/screens/wasalny_providers_screen.dart';
 import 'package:barwah_app/features/wasalny_rides/presentation/screens/wasalny_rides_screen.dart';
+import 'package:barwah_app/features/merchants/presentation/screens/merchant_location_requests_screen.dart';
+import 'package:barwah_app/features/scope_requests/presentation/screens/scope_requests_inbox_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_activity_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_all_requests_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_audit_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_broadcast_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_complaints_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_couriers_supervisors_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_decisions_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_flow_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_home_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_merchants_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_pending_work_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_supervisors_screen.dart';
 
 /// سطر في صفحة قسم من أقسام المنصة: بيفتح شاشة المشرف نفسها (نفس الكروت والأزرار
 /// والـ datasource)، والأدمن مش متقيد بنطاق في `SupervisorDataScope` فبيشوف كل المحافظات.
@@ -74,17 +87,11 @@ class AdminPlatformHub extends StatelessWidget {
     required this.title,
     required this.note,
     required this.groups,
-    this.sections = const [],
-    this.onOpenSection,
   });
 
   final Bi title;
   final Bi note;
   final List<AdminHubGroup> groups;
-
-  /// أقسام المشرفين اللي ممكن تتفتح كاملة «بصلاحية المشرف» (كل تاباته وحسابه).
-  final List<AppSection> sections;
-  final ValueChanged<AppSection>? onOpenSection;
 
   static Future<void> push(BuildContext context, AdminPlatformHub hub) =>
       pushAdminSubPage(context, hub.title, hub);
@@ -115,32 +122,13 @@ class AdminPlatformHub extends StatelessWidget {
             const SizedBox(height: 8),
           ],
         ],
-        if (onOpenSection != null && sections.isNotEmpty) ...[
-          AdminSectionTitle(
-            icon: Icons.open_in_new_rounded,
-            title: adminText(context, ar: 'القسم كامل بصلاحية المشرف', en: 'Full section as the supervisor'),
-          ),
-          for (final section in sections) ...[
-            Builder(builder: (context) {
-              final (icon, title, hint) = adminSectionInfo(context, section);
-              return AdminListRow(
-                icon: icon,
-                color: AppColors.textSecondary,
-                title: title,
-                subtitle: hint,
-                onTap: () => onOpenSection!(section),
-              );
-            }),
-            const SizedBox(height: 8),
-          ],
-        ],
       ],
     );
   }
 }
 
 /// الخدمات (نقطة 2): كل طلبات الخدمات ومقدميها وشكاويها، من غير نطاق.
-AdminPlatformHub adminServicesHub(ValueChanged<AppSection> onOpenSection) => AdminPlatformHub(
+AdminPlatformHub adminServicesHub() => AdminPlatformHub(
       title: (ar: 'الخدمات', en: 'Services'),
       note: (
         ar: 'كل طلبات الخدمات ومقدمي الخدمة في التطبيق كله. نفس شاشات وأزرار مشرف الخدمات، بس من غير نطاق ومن غير ما تستنى موافقة حد.',
@@ -188,12 +176,10 @@ AdminPlatformHub adminServicesHub(ValueChanged<AppSection> onOpenSection) => Adm
           ],
         ),
       ],
-      sections: const [AppSection.serviceRequests],
-      onOpenSection: onOpenSection,
     );
 
 /// التجار (نقطة 3): الطلبات والقبول والرفض والتعليق، ومنتجات التجار.
-AdminPlatformHub adminMerchantsHub(ValueChanged<AppSection> onOpenSection) => AdminPlatformHub(
+AdminPlatformHub adminMerchantsHub() => AdminPlatformHub(
       title: (ar: 'التجار', en: 'Merchants'),
       note: (
         ar: 'كل تجار التطبيق: طلبات التسجيل، التجار النشطين والمعلقين، وكل تاجر بيفتح صفحته فيها القبول والرفض والتعليق وإعادة التفعيل ومنتجاته.',
@@ -231,12 +217,10 @@ AdminPlatformHub adminMerchantsHub(ValueChanged<AppSection> onOpenSection) => Ad
           ],
         ),
       ],
-      sections: const [AppSection.merchants],
-      onOpenSection: onOpenSection,
     );
 
 /// إعلانات المستخدمين (نقطة 4): كل الإعلانات + الترويج المدفوع + بانرات VIP.
-AdminPlatformHub adminUserAdsHub(ValueChanged<AppSection> onOpenSection) => AdminPlatformHub(
+AdminPlatformHub adminUserAdsHub() => AdminPlatformHub(
       title: (ar: 'إعلانات المستخدمين', en: 'User ads'),
       note: (
         ar: 'إعلانات المستخدمين هي منتجاتهم المنشورة (جديد ومستعمل). من هنا تلغي أو تعلق أو ترفض أي إعلان وتشوف تفاصيله كاملة والناشر، والترويج المدفوع وبانرات VIP.',
@@ -291,12 +275,10 @@ AdminPlatformHub adminUserAdsHub(ValueChanged<AppSection> onOpenSection) => Admi
           ],
         ),
       ],
-      sections: const [AppSection.adsReview, AppSection.usedGoods],
-      onOpenSection: onOpenSection,
     );
 
 /// المناديب ووصلني (نقطة 5).
-AdminPlatformHub adminCouriersHub(ValueChanged<AppSection> onOpenSection) => AdminPlatformHub(
+AdminPlatformHub adminCouriersHub() => AdminPlatformHub(
       title: (ar: 'المناديب ووصلني', en: 'Couriers & Wasalny'),
       note: (
         ar: 'كل المناديب ورحلات وصلني في كل المحافظات: تسجيلات المناديب، المتابعة الحية، إسناد الطلبات، طلبات الكاش، النزاعات، ورحلات وصلني والمطار.',
@@ -393,6 +375,133 @@ AdminPlatformHub adminCouriersHub(ValueChanged<AppSection> onOpenSection) => Adm
           ],
         ),
       ],
-      sections: const [AppSection.couriers, AppSection.wasalnyRides],
-      onOpenSection: onOpenSection,
+    );
+
+/// مديرين الحركة: شغلهم كله جوه حساب الأدمن (بدل ما الأدمن يفتح حساب مدير الحركة
+/// «كأنه هو»): الرئيسية، المشرفين، الطلبات، الشكاوى، والمتابعة والسجل. نفس البيانات
+/// اللي السيرفر بيرجّعها للأدمن (كل المديرين)، من غير بروفايل مدير الحركة ولا تسجيل خروجه.
+AdminPlatformHub adminTrafficHub() => AdminPlatformHub(
+      title: (ar: 'شغل مديرين الحركة', en: 'Traffic managers work'),
+      note: (
+        ar: 'متابعة كل مديرين الحركة ومشرفينهم من حسابك: الطلبات والشكاوى والقرارات وسير العمل والسجل الرقابي.',
+        en: 'Follow every traffic manager and their supervisors from your account: requests, complaints, decisions, workflow and audit.',
+      ),
+      groups: [
+        AdminHubGroup(
+          title: (ar: 'المتابعة', en: 'Follow-up'),
+          icon: Icons.alt_route_outlined,
+          entries: [
+            AdminHubEntry(
+              icon: Icons.dashboard_outlined,
+              color: AppColors.info,
+              title: (ar: 'نظرة عامة', en: 'Overview'),
+              hint: (ar: 'المستني والشكاوى وشغل النهارده', en: 'Waiting, complaints and today'),
+              body: () => const TmHomeScreen(),
+            ),
+            AdminHubEntry(
+              icon: Icons.groups_2_outlined,
+              color: AppColors.primaryDark,
+              title: (ar: 'المشرفين', en: 'Supervisors'),
+              hint: (ar: 'مشرفين مديرين الحركة ومدنهم', en: "Managers' supervisors and their cities"),
+              body: () => const TmSupervisorsScreen(),
+            ),
+            AdminHubEntry(
+              icon: Icons.inbox_outlined,
+              color: AppColors.warning,
+              title: (ar: 'كل الطلبات', en: 'All requests'),
+              hint: (ar: 'الطلبات المرفوعة لمديرين الحركة', en: 'Requests raised to traffic managers'),
+              body: () => const TmAllRequestsScreen(),
+            ),
+            AdminHubEntry(
+              icon: Icons.report_problem_outlined,
+              color: AppColors.danger,
+              title: (ar: 'الشكاوى', en: 'Complaints'),
+              hint: (ar: 'شكاوى التجار والمناديب على المشرفين', en: 'Complaints about supervisors'),
+              body: () => const TmComplaintsScreen(),
+            ),
+          ],
+        ),
+        AdminHubGroup(
+          title: (ar: 'القرارات والسجل', en: 'Decisions & log'),
+          icon: Icons.policy_outlined,
+          entries: [
+            AdminHubEntry(
+              icon: Icons.assessment_outlined,
+              color: AppColors.info,
+              title: (ar: 'شغل المشرفين', en: "Supervisors' work"),
+              hint: (ar: 'المتعلّق عند كل مشرف وتقاريره', en: 'Pending work per supervisor'),
+              page: () => const TmPendingWorkScreen(),
+            ),
+            AdminHubEntry(
+              icon: Icons.timeline_outlined,
+              color: AppColors.purple,
+              title: (ar: 'نشاط المشرفين', en: "Supervisors' activity"),
+              hint: (ar: 'كل القرارات', en: 'Every decision'),
+              page: () => const TmActivityScreen(),
+            ),
+            AdminHubEntry(
+              icon: Icons.fact_check_outlined,
+              color: AppColors.warning,
+              title: (ar: 'المعلّق والمرفوض', en: 'Held & rejected'),
+              hint: (ar: 'قرارات المشرفين المستنية مدير الحركة', en: 'Waiting for the traffic manager'),
+              page: () => const TmDecisionsScreen(),
+            ),
+            AdminHubEntry(
+              icon: Icons.account_tree_outlined,
+              color: AppColors.successDark,
+              title: (ar: 'مجرى سير العمل', en: 'Workflow'),
+              hint: (ar: 'الطلب ماشي فين ومستني مين', en: 'Where each request is'),
+              page: () => const TmFlowScreen(),
+            ),
+            AdminHubEntry(
+              icon: Icons.policy_outlined,
+              color: AppColors.textSecondary,
+              title: (ar: 'السجل الرقابي', en: 'Audit log'),
+              hint: (ar: 'كل إجراء مين عمله وإمتى', en: 'Who did what and when'),
+              page: () => const TmAuditScreen(),
+            ),
+          ],
+        ),
+        AdminHubGroup(
+          title: (ar: 'التوزيع والنطاق', en: 'Distribution & areas'),
+          icon: Icons.map_outlined,
+          entries: [
+            AdminHubEntry(
+              icon: Icons.delivery_dining_outlined,
+              color: AppColors.info,
+              title: (ar: 'مشرفين المناديب', en: 'Couriers supervisors'),
+              hint: (ar: 'مشرفين المناديب تحت مديرين الحركة', en: 'Under the traffic managers'),
+              page: () => const TmCouriersSupervisorsScreen(),
+            ),
+            AdminHubEntry(
+              icon: Icons.storefront_outlined,
+              color: AppColors.successDark,
+              title: (ar: 'تجار بدون إشراف', en: 'Unassigned merchants'),
+              hint: (ar: 'توزيع التجار على المشرفين', en: 'Assign merchants to supervisors'),
+              page: () => const TmMerchantsScreen(),
+            ),
+            AdminHubEntry(
+              icon: Icons.add_location_alt_outlined,
+              color: AppColors.purple,
+              title: (ar: 'طلبات توسيع النطاق', en: 'Area expansion requests'),
+              hint: (ar: 'مشرفين طالبين مدن زيادة', en: 'Supervisors asking for more cities'),
+              page: () => const ScopeRequestsInboxScreen(),
+            ),
+            AdminHubEntry(
+              icon: Icons.edit_location_alt_outlined,
+              color: AppColors.warning,
+              title: (ar: 'طلبات تغيير عنوان المحلات', en: 'Shop address changes'),
+              hint: (ar: 'مراجعة العنوان الجديد', en: 'Review the new address'),
+              page: () => const MerchantLocationRequestsScreen(),
+            ),
+            AdminHubEntry(
+              icon: Icons.campaign_outlined,
+              color: AppColors.danger,
+              title: (ar: 'رسائل للمشرفين', en: 'Notify supervisors'),
+              hint: (ar: 'إشعار لمشرفين مديرين الحركة', en: "Message the managers' supervisors"),
+              page: () => const TmBroadcastScreen(),
+            ),
+          ],
+        ),
+      ],
     );

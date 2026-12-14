@@ -16,6 +16,8 @@ import 'package:barwah_app/features/finance/presentation/screens/merchant_commis
 import 'package:barwah_app/features/finance/presentation/screens/service_disputes_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/staff_pay_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/puse/puse_coupons_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/puse/puse_free_delivery_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/platform_wallet_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/wallet_topups_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/payouts_screen.dart';
@@ -209,6 +211,18 @@ class _FinanceOverviewScreenState extends State<FinanceOverviewScreen>
               icon: Icons.storefront_outlined,
               title: tr(context, 'عمولة كل تاجر', 'Per-merchant commission'),
               onTap: () => _open(const MerchantCommissionsScreen()),
+            ),
+            OpsMenuTile(
+              icon: Icons.confirmation_number_outlined,
+              title: tr(context, 'كوبونات الخصم', 'Discount coupons'),
+              hint: tr(context, 'كل الكوبونات واستخدامها ومين متحمّلها، والموافقة على الجديد', 'All coupons, their use and who pays; approve new ones'),
+              onTap: () => _open(const PuseCouponsScreen()),
+            ),
+            OpsMenuTile(
+              icon: Icons.local_shipping_outlined,
+              title: tr(context, 'التوصيل المجاني', 'Free delivery'),
+              hint: tr(context, 'الإعدادات الحالية وتكلفتها على التطبيق والتجار', 'Current settings and their cost'),
+              onTap: () => _open(const PuseFreeDeliveryScreen()),
             ),
             OpsMenuTile(
               icon: Icons.badge_outlined,

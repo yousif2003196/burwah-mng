@@ -14,7 +14,7 @@ import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dar
 import 'package:barwah_app/features/admin/presentation/widgets/puse_live_widgets.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/puse_tool_widgets.dart';
 
-typedef _BackupData = (PlatformJson, ({bool configured, List<PlatformJson> items}));
+typedef _BackupData = (PlatformJson, ({bool configured, String directory, List<PlatformJson> items}));
 
 /// PUSE — النسخ الاحتياطي والأمان (المرحلة 6، من السيرفر):
 /// أرقام الأمان (حظر المحاولات، الجلسات، الحسابات المجمّدة)، نسخة احتياطية كاملة من الداتا بيز وسجلها،
@@ -124,6 +124,15 @@ class _PuseBackupScreenState extends State<PuseBackupScreen> {
                     ? (ar: 'جاري عمل النسخة...', en: 'Backing up...')
                     : (ar: 'إنشاء نسخة احتياطية الآن', en: 'Create a backup now'),
                 _running ? () {} : _backup,
+              ),
+            if (backups.configured && backups.directory.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  adminText(context, ar: 'مكان النسخ على سيرفر الداتا بيز: ${backups.directory}',
+                      en: 'Saved on the database server in: ${backups.directory}'),
+                  style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary),
+                ),
               ),
             if (backups.items.isNotEmpty) ...[
               const SizedBox(height: 14),

@@ -5,7 +5,8 @@ import 'package:barwah_app/features/head_supervisor/presentation/screens/tm_kind
 import 'package:barwah_app/features/head_supervisor/presentation/screens/tm_kinds/head_tm_supervisor_form_screen.dart';
 
 /// طلبات إضافة مشرف اللي بيبعتها مديرين الحركة (مبقوش بينشئوا حسابات).
-/// الموافقة = المدير التنفيذي بينشئ الحساب ويحدد نطاقه، أو رفض بسبب.
+/// الطلب الجديد فيه بيانات المشرف كاملة (الاسم، الموبايل، الإيميل، النطاق، الصلاحيات، وكلمة مرور متشفّرة):
+/// الموافقة بتنشئ الحساب بيها على طول. الطلب القديم من غير بيانات: المدير التنفيذي بيكملها في الفورم. أو رفض بسبب.
 class HeadAddRequestsScreen extends StatefulWidget {
   const HeadAddRequestsScreen({super.key, this.focusId});
 
@@ -55,7 +56,55 @@ class _HeadAddRequestsScreenState extends State<HeadAddRequestsScreen> {
   void _toast(String text) =>
       ScaffoldMessenger.of(context)..hideCurrentSnackBar()..showSnackBar(SnackBar(content: Text(text)));
 
+  /// A request with the full data: one tap creates the account (a shared city asks first).
+  Future<void> _approveAsIs(Json r) async {
+    final id = (r['id'] as num).toInt();
+    final name = '${r['fullName'] ?? ''}'.trim();
+    final sure = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        title: const Text('الموافقة وإنشاء الحساب'),
+        content: Text('هيتعمل حساب $name بالبيانات وكلمة المرور اللي مدير الحركة حددها، ويبقى من فريقه.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('رجوع')),
+          FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('موافقة')),
+        ],
+      ),
+    );
+    if (sure != true || !mounted) return;
+    setState(() => _busy.add(id));
+    try {
+      String message;
+      try {
+        message = await HeadTmKindsApi.approveAddRequestAsIs(id);
+      } on Object catch (e) {
+        if (!isSharedCityConflict(e) || !mounted) rethrow;
+        final share = await showDialog<bool>(
+          context: context,
+          builder: (dialog) => AlertDialog(
+            title: const Text('خد بالك'),
+            content: Text(serverMessage(e, 'فيه مدن عليها مشرف من نفس النوع')),
+            actions: [
+              TextButton(onPressed: () => Navigator.pop(dialog, false), child: const Text('رجوع')),
+              FilledButton(onPressed: () => Navigator.pop(dialog, true), child: const Text('أيوه، أكتر من مشرف')),
+            ],
+          ),
+        );
+        if (share != true) return;
+        message = await HeadTmKindsApi.approveAddRequestAsIs(id, allowShared: true);
+      }
+      if (!mounted) return;
+      _toast(message.isEmpty ? 'تم إنشاء حساب المشرف' : message);
+      await _load();
+    } on Object catch (e) {
+      if (mounted) _toast(serverMessage(e, 'تعذر إنشاء الحساب'));
+    } finally {
+      if (mounted) setState(() => _busy.remove(id));
+    }
+  }
+
   Future<void> _approve(Json r) async {
+    if (r['hasDetails'] == true) return _approveAsIs(r);
     final id = (r['id'] as num).toInt();
     final managerId = (r['managerId'] as num?)?.toInt() ?? 0;
     setState(() => _busy.add(id));
@@ -204,8 +253,29 @@ class _HeadAddRequestsScreenState extends State<HeadAddRequestsScreen> {
         const SizedBox(height: 4),
         Text('من: ${s('managerName')}${s('managerKindAr').isEmpty ? '' : ' (${s('managerKindAr')})'}',
             style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+        if (s('fullName').isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(10),
+            decoration: BoxDecoration(color: AppColors.surfaceMuted, borderRadius: BorderRadius.circular(12)),
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(s('fullName'), style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: AppColors.ink)),
+              if (s('phone').isNotEmpty) Text('موبايل: ${s('phone')}', textDirection: TextDirection.rtl, style: TextStyle(fontSize: 12.5, color: AppColors.textPrimary)),
+              if (s('email').isNotEmpty) Text('إيميل: ${s('email')}', style: TextStyle(fontSize: 12.5, color: AppColors.textPrimary)),
+              if (s('governorate').isNotEmpty) Text('المحافظة: ${s('governorate')}', style: TextStyle(fontSize: 12.5, color: AppColors.textPrimary)),
+              if (r['permissions'] is List && (r['permissions'] as List).isNotEmpty)
+                Text('الصلاحيات: ${(r['permissions'] as List).length}', style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+              if (r['allowShared'] == true)
+                Text('مدير الحركة موافق إنه يبقى في مدن عليها مشرف تاني من نفس النوع',
+                    style: TextStyle(fontSize: 12, color: AppColors.warningDark)),
+              Text('كلمة المرور حددها مدير الحركة (متشفّرة)', style: TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
+            ]),
+          ),
+        ],
         if (s('areasText').isNotEmpty)
-          Text('المناطق المقترحة: ${s('areasText')}', style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+          Text(r['hasDetails'] == true ? 'النطاق: ${s('areasText')}' : 'المناطق المقترحة: ${s('areasText')}',
+              style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
         if (s('note').isNotEmpty) Text('ملاحظة: ${s('note')}', style: TextStyle(fontSize: 12.5, color: AppColors.textPrimary)),
         if (s('decisionNote').isNotEmpty)
           Text('ردك: ${s('decisionNote')}', style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
@@ -217,7 +287,7 @@ class _HeadAddRequestsScreenState extends State<HeadAddRequestsScreen> {
                 onPressed: _busy.contains(id) ? null : () => _approve(r),
                 style: FilledButton.styleFrom(backgroundColor: AppColors.successDark),
                 icon: const Icon(Icons.person_add_alt, size: 18),
-                label: const Text('إنشاء الحساب'),
+                label: Text(r['hasDetails'] == true ? 'موافقة' : 'إنشاء الحساب'),
               ),
             ),
             const SizedBox(width: 8),

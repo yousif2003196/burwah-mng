@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/features/admin/presentation/screens/puse/puse_coupons_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/puse/puse_free_delivery_screen.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
-import 'package:barwah_app/features/admin/presentation/widgets/admin_extra_widgets.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_subpage.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/puse_tool_widgets.dart';
@@ -12,7 +13,7 @@ import 'package:barwah_app/features/products_unified/presentation/screens/promot
 
 /// PUSE — التسويق (المرحلة 6): كله على شاشات حقيقية موجودة بصلاحية الأدمن:
 /// بانرات VIP (`api/VipBanner`: إضافة / تعديل / إيقاف / حذف)، ترويج الإعلانات وباقات VIP، وطلبات حذف VIP.
-/// الكوبونات مفيش ليها نظام في الباك إند (ولا في الدفع)، فمش ظاهرة كأنها شغالة.
+/// الخصومات: كوبونات الخصم والتوصيل المجاني (`api/Admin/coupons`, `api/Admin/free-delivery`).
 class PuseMarketingScreen extends StatelessWidget {
   const PuseMarketingScreen({super.key});
 
@@ -49,15 +50,25 @@ class PuseMarketingScreen extends StatelessWidget {
               context, (ar: 'طلبات حذف VIP', en: 'VIP deletions'), const PromotionsTab(initialDeletions: true)),
         ),
         const SizedBox(height: 14),
-        AdminInfoBox(
+        AdminSectionTitle(icon: Icons.local_offer_outlined, title: adminText(context, ar: 'الخصومات', en: 'Discounts')),
+        AdminListRow(
           icon: Icons.confirmation_number_outlined,
-          tone: AdminTone.warning,
-          title: adminText(context, ar: 'الكوبونات', en: 'Coupons'),
-          body: adminText(context,
-              ar: 'مفيش نظام كوبونات في السيرفر ولا في خطوة الدفع دلوقتي. عمله محتاج جدول كوبونات + تطبيقه في الدفع '
-                  '(نسبة/مبلغ، حد أدنى، تاريخ، عدد مرات) + إظهاره في تطبيق المستخدم، وده محتاج قرارك.',
-              en: 'There is no coupon system on the server or at checkout yet. Building it needs a coupons table, '
-                  'checkout support and the user app; that needs your decision.'),
+          color: AppColors.successDark,
+          title: adminText(context, ar: 'كوبونات الخصم', en: 'Discount coupons'),
+          subtitle: adminText(context,
+              ar: 'نسبة أو مبلغ، حد أدنى، مرات ومدة، تاجر أو قسم، وعلى حساب التطبيق أو التاجر',
+              en: 'Percent or amount, minimum, uses and dates, merchant or category, paid by the app or the merchant'),
+          onTap: () => pushAdminPage(context, const PuseCouponsScreen()),
+        ),
+        const SizedBox(height: 8),
+        AdminListRow(
+          icon: Icons.local_shipping_outlined,
+          color: AppColors.info,
+          title: adminText(context, ar: 'التوصيل المجاني', en: 'Free delivery'),
+          subtitle: adminText(context,
+              ar: 'لكل الطلبات أو لأول كام طلب لليوزر الجديد، وعلى حساب التطبيق أو التاجر',
+              en: "For every order or a new user's first orders, paid by the app or the merchant"),
+          onTap: () => pushAdminPage(context, const PuseFreeDeliveryScreen()),
         ),
       ]),
     );

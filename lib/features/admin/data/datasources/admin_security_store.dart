@@ -93,6 +93,13 @@ class AdminSecurityStore {
     await _write(data);
   }
 
+  /// The device PIN is still the default one (the account password lives on
+  /// the server, see `api/Account/ChangePassword`).
+  Future<bool> usesDefaultPin() async {
+    final data = await _read();
+    return data['defaultPin'] as bool? ?? false;
+  }
+
   Future<bool> usesDefaultCredentials() async {
     final data = await _read();
     return (data['defaultPassword'] as bool? ?? false) ||

@@ -17,7 +17,6 @@ import 'package:barwah_app/features/admin/presentation/screens/admin/admin_platf
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_team_screen.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_top_bar.dart';
-import 'package:barwah_app/features/auth/domain/entities/app_section.dart';
 import 'package:barwah_app/features/finance/presentation/widgets/finance_navigation.dart';
 import 'package:barwah_app/features/messaging/data/datasources/local_event_store.dart';
 import 'package:barwah_app/features/messaging/presentation/screens/local_event_inbox_screen.dart';
@@ -28,10 +27,6 @@ import 'package:barwah_app/features/messaging/presentation/screens/local_event_i
 class AdminTabsShell extends StatefulWidget {
   final VoidCallback onLogout;
 
-  /// Opens a supervisor section "as the supervisor" on top of the admin
-  /// account; the section's switch button returns here.
-  final ValueChanged<AppSection>? onOpenSection;
-
   /// Kept for compatibility; the admin no longer goes through the section
   /// picker, so the shell ignores it.
   final VoidCallback? onSwitchSection;
@@ -39,7 +34,6 @@ class AdminTabsShell extends StatefulWidget {
   const AdminTabsShell({
     super.key,
     required this.onLogout,
-    this.onOpenSection,
     this.onSwitchSection,
   });
 
@@ -150,11 +144,6 @@ class _AdminTabsShellState extends State<AdminTabsShell>
     }
   }
 
-  void _openSection(AppSection section) {
-    final open = widget.onOpenSection;
-    if (open != null) open(section);
-  }
-
   void _openNotifications() {
     Navigator.of(context).push(
       MaterialPageRoute<void>(
@@ -169,8 +158,8 @@ class _AdminTabsShellState extends State<AdminTabsShell>
   List<Widget> get _pages => [
         AdminOverviewScreen(onOpenTab: _openFromOverview),
         AdminDecisionsScreen(tab: _decisionsTab),
-        AdminPlatformScreen(onOpenSection: _openSection),
-        AdminTeamScreen(onOpenSection: _openSection),
+        const AdminPlatformScreen(),
+        const AdminTeamScreen(),
         AdminMoreScreen(onLogout: widget.onLogout),
       ];
 

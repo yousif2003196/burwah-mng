@@ -178,7 +178,7 @@ class _HeadManagersActivityState extends State<HeadManagersActivity> {
     final online = r.flag('isOnline');
     final frozen = r.flag('isFrozen');
     final escalations = r.integer('openEscalations');
-    final last = r.date('lastActivityAt');
+    final last = r.date('lastSeenAt') ?? r.date('lastActivityAt');
     return OpsCard(
       onTap: manager ? () => _open(r) : null,
       borderColor: frozen ? AppColors.dangerBorder : escalations > 0 ? AppColors.warningBorder : null,
@@ -205,7 +205,7 @@ class _HeadManagersActivityState extends State<HeadManagersActivity> {
                       ? tr(context, 'متصل دلوقتي', 'Online now')
                       : last == null
                           ? tr(context, 'مفيش نشاط مسجّل', 'No recorded activity')
-                          : tr(context, 'آخر نشاط ${ago(context, last)}', 'Last active ${ago(context, last)}'),
+                          : tr(context, 'آخر ظهور ${ago(context, last)}', 'Last seen ${ago(context, last)}'),
                   style: TextStyle(fontSize: 11, color: online ? AppColors.success : AppColors.textMuted, fontWeight: FontWeight.w700),
                 ),
             ]),

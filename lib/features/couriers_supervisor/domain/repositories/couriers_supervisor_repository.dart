@@ -11,7 +11,8 @@ abstract class CouriersSupervisorRepository {
   Future<Either<Failure, ApplicationsPage>> applications({required String status, String? query, int page = 1});
   Future<Either<Failure, ApplicationDetails>> application(int id);
   Future<Either<Failure, String>> accept(int id);
-  Future<Either<Failure, String>> decide(int id, {required bool reject, required List<String> reasons, required List<String> docsToReupload, required String message});
+  /// [complete]: a hold that asks the courier to complete missing data (kind «complete»).
+  Future<Either<Failure, String>> decide(int id, {required bool reject, required List<String> reasons, required List<String> docsToReupload, required String message, bool complete = false});
   Future<Either<Failure, String>> reopen(int id);
 
   // Documents

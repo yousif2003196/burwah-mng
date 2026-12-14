@@ -21,8 +21,14 @@ import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_comm
 /// is not distributed yet. Cities or whole governorates outside his own go in
 /// «محافظات ومدن إضافية» ([ExtraAreasEditor]). Pops `true` on success.
 class TmAddSupervisorScreen extends StatefulWidget {
-  const TmAddSupervisorScreen({super.key, this.supervisor});
+  const TmAddSupervisorScreen({super.key, this.supervisor, this.allowedTypes, this.isGeneral = false});
   final Json? supervisor;
+
+  /// New supervisor: the types this traffic manager may ask for (null = every type).
+  final List<String>? allowedTypes;
+
+  /// The general traffic manager's supervisors have no area: no governorate / cities to pick.
+  final bool isGeneral;
 
   @override
   State<TmAddSupervisorScreen> createState() => _TmAddSupervisorScreenState();
@@ -33,7 +39,9 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
   final _phone = TextEditingController();
   final _email = TextEditingController();
   final _password = TextEditingController();
-  late String _type = widget.supervisor?.str('type', 'merchants') ?? 'merchants';
+  final _note = TextEditingController();
+  late final List<String> _types = (widget.allowedTypes?.isNotEmpty ?? false) ? widget.allowedTypes! : tmTypes;
+  late String _type = widget.supervisor?.str('type', _types.first) ?? _types.first;
   late Set<String> _perms = _editing ? widget.supervisor!.strs('permissions').toSet() : tmPermissionsOf(_type).toSet();
   final _cities = <int>{};
   /// Extra areas outside his governorate ([AreaKey]).
@@ -48,6 +56,9 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
 
   bool get _editing => widget.supervisor != null;
 
+  /// Adding for the general traffic manager: no area to pick.
+  bool get _noArea => !_editing && widget.isGeneral;
+
   @override
   void initState() {
     super.initState();
@@ -60,6 +71,7 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
     _phone.dispose();
     _email.dispose();
     _password.dispose();
+    _note.dispose();
     super.dispose();
   }
 
@@ -104,7 +116,7 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
   }
 
   bool get _valid {
-    if (_govId == null || _cities.isEmpty) return false;
+    if (!_noArea && (_govId == null || _cities.isEmpty)) return false;
     if (_editing) return true;
     final n = _nameParts;
     return n.first.isNotEmpty &&
@@ -131,18 +143,19 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
     TmResult<OpsResult> run(bool allowShared) => _editing
         ? tmApi.updateScope(widget.supervisor!.integer('id'),
             governorateId: _govId, cityIds: cities, permissions: perms, extraAreas: extra, allowShared: allowShared)
-        : tmApi.createSupervisor(
-              firstName: _nameParts.first,
-              lastName: _nameParts.last,
+        // Adding: a request to the executive manager with the full data; the account is made when he approves.
+        : tmApi.requestSupervisor(
+              fullName: _name.text.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).join(' '),
               email: _email.text.trim(),
               phone: _phone.text.trim(),
               password: _password.text,
               type: _type,
-              governorateId: _govId!,
-              cityIds: cities,
+              governorateId: _noArea ? null : _govId,
+              cityIds: _noArea ? const [] : cities,
               permissions: perms,
-              extraAreas: extra,
+              extraAreas: _noArea ? const [] : extra,
               allowShared: allowShared,
+              note: _note.text.trim().isEmpty ? null : _note.text.trim(),
             );
     // مدن عليها مشرف من نفس النوع: تحذير باسمه، ومدير الحركة يختار يحط فيها أكتر من مشرف أو يرجع يعدّل.
     final first = await run(false);
@@ -189,8 +202,11 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
     return OpsPage(
       title: _editing
           ? (s!.str('status') == 'undistributed' ? tr(context, 'توزيع ${s.str('name')}', 'Distribute ${s.str('name')}') : tr(context, 'المدن والصلاحيات', 'Cities & permissions'))
-          : tr(context, 'إضافة مشرف', 'Add supervisor'),
-      subtitle: _editing ? s!.str('name') : tr(context, 'هيتبعك إنت، في أي محافظة تختارها', 'Will report to you, in any governorate you pick'),
+          : tr(context, 'طلب إضافة مشرف', 'Request a supervisor'),
+      subtitle: _editing
+          ? s!.str('name')
+          : tr(context, 'البيانات بتروح للمدير التنفيذي، والحساب بيتعمل بيها أول ما يوافق',
+              'The data goes to the executive manager; the account is created as soon as he approves'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 30),
         children: [
@@ -202,10 +218,10 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
                 OpsBadge(tmTypeLabel(context, _type), tone: OpsTone.info)
               else
                 OpsChoiceWrap(
-                  options: [for (final t in tmTypes) tmTypeLabel(context, t)],
+                  options: [for (final t in _types) tmTypeLabel(context, t)],
                   isSelected: (v) => v == tmTypeLabel(context, _type),
                   onTap: (v) => setState(() {
-                    _type = tmTypes.firstWhere((t) => tmTypeLabel(context, t) == v);
+                    _type = _types.firstWhere((t) => tmTypeLabel(context, t) == v);
                     _perms = tmPermissionsOf(_type).toSet();
                   }),
                 ),
@@ -255,9 +271,20 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
                       tr(context, '9 حروف على الأقل فيها حرف كبير وحرف صغير ورمز (مثل @)', 'At least 9 characters with upper, lower and a symbol')),
                   onChanged: (_) => setState(() {}),
                 ),
+                OpsField(
+                  label: tr(context, 'ملاحظة للمدير التنفيذي (اختياري)', 'Note to the executive manager (optional)'),
+                  controller: _note,
+                  maxLines: 2,
+                ),
               ]),
             ),
           ],
+          if (_noArea) ...[
+            const SizedBox(height: 10),
+            OpsNote(tr(context, 'مشرفين مدير الحركة العام ملهمش نطاق: بيستلموا اللي ملوش مشرف في منطقته.',
+                "The general manager's supervisors have no area: they get what has no supervisor in its area.")),
+          ],
+          if (!_noArea) ...[
           const SizedBox(height: 10),
           OpsCard(
             padding: const EdgeInsets.all(14),
@@ -350,6 +377,7 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
               onChanged: () => setState(() {}),
             ),
           ],
+          ],
           const SizedBox(height: 10),
           OpsCard(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
@@ -367,7 +395,7 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
           ),
           const SizedBox(height: 14),
           OpsButton(
-            label: _editing ? tr(context, 'حفظ', 'Save') : tr(context, 'إضافة المشرف وإنشاء الحساب', 'Add supervisor & create account'),
+            label: _editing ? tr(context, 'حفظ', 'Save') : tr(context, 'ابعت للمدير التنفيذي', 'Send to the executive manager'),
             busy: _busy,
             onPressed: _valid && !_busy ? _submit : null,
           ),

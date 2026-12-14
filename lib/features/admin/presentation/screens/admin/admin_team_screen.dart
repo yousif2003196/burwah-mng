@@ -9,6 +9,7 @@ import 'package:barwah_app/features/admin/presentation/screens/admin/admin_broad
 import 'package:barwah_app/features/admin/presentation/screens/admin/team/admin_executives_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/team/admin_staff_list_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/team/admin_traffic_managers_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/admin/platform/admin_platform_hubs.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_extra_widgets.dart';
@@ -27,9 +28,7 @@ import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_comm
 /// 0 = المشرفين والمتابعة والتواصل، 1 = مديرين الحركة وتقاريرهم، 2 = الحسابات (تنفيذيين / مديرين حركة / ماليات / دعم).
 class AdminTeamScreen extends StatefulWidget {
   /// يفتح قسم مشرف "بصلاحية المشرف" (زي قسم مدير الحركة).
-  final ValueChanged<AppSection> onOpenSection;
-
-  const AdminTeamScreen({super.key, required this.onOpenSection});
+  const AdminTeamScreen({super.key});
 
   @override
   State<AdminTeamScreen> createState() => _AdminTeamScreenState();
@@ -65,7 +64,7 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
             child: IndexedStack(
               index: _tab,
               children: [
-                _TeamSupervisors(onOpenSection: widget.onOpenSection),
+                const _TeamSupervisors(),
                 const AdminTrafficManagersScreen(),
                 AdminStaffListScreen(
                   onManageAccounts: () => pushAdminSubPage(
@@ -86,9 +85,7 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
 /// المشرفين: أرقام الشغل المتعلّق (من `api/TrafficManager/pending-work` اللي بقى يرجّع كل المشرفين للأدمن)،
 /// والتقارير، وإدارة الحسابات، والتوجيهات والتواصل.
 class _TeamSupervisors extends StatefulWidget {
-  const _TeamSupervisors({required this.onOpenSection});
-
-  final ValueChanged<AppSection> onOpenSection;
+  const _TeamSupervisors();
 
   @override
   State<_TeamSupervisors> createState() => _TeamSupervisorsState();
@@ -204,7 +201,7 @@ class _TeamSupervisorsState extends State<_TeamSupervisors> {
             color: AppColors.info,
             title: trafficTitle,
             subtitle: trafficHint,
-            onTap: () => widget.onOpenSection(AppSection.traffic),
+            onTap: () => AdminPlatformHub.push(context, adminTrafficHub()),
           ),
           AdminSectionTitle(icon: Icons.forum_outlined, title: adminText(context, ar: 'التوجيهات والتواصل', en: 'Directives & contact')),
           AdminListRow(

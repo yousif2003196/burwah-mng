@@ -10,7 +10,6 @@ import 'package:barwah_app/features/scope_requests/presentation/screens/scope_ex
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cash_limits_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_messages_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/custody_deposit_screen.dart';
-import 'package:barwah_app/features/couriers_supervisor/presentation/screens/custody_handover_requests_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/decision_log_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/delivery_disputes_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart';
@@ -89,28 +88,25 @@ class _CouriersSupervisorProfileScreenState extends State<CouriersSupervisorProf
                 Text(tr(context, 'إيداعات بتتراجع: ${money(p.pendingDeposits)}', 'Deposits under review: ${money(p.pendingDeposits)}'),
                     style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
               const SizedBox(height: 10),
-              // المناديب بيبعتوا طلب تسليم العهدة من التطبيق، والمشرف بيأكّد اللي استلمه فيتضاف هنا.
-              OpsButton(
-                label: p.handoverRequests > 0
-                    ? tr(context, 'استلام العهدة من المناديب (${p.handoverRequests})', 'Custody from couriers (${p.handoverRequests})')
-                    : tr(context, 'استلام العهدة من المناديب', 'Custody from couriers'),
-                icon: Icons.move_to_inbox_outlined,
-                kind: p.handoverRequests > 0 ? OpsButtonKind.primary : OpsButtonKind.outline,
-                onPressed: () async {
-                  await pushPage<void>(context, const CustodyHandoverRequestsScreen());
-                  _cubit.load();
-                },
-              ),
-              const SizedBox(height: 8),
-              OpsButton(
-                label: tr(context, 'إيداع في حساب الشركة ورفع الإيصال', 'Deposit to company account'),
-                icon: Icons.upload_file_outlined,
-                kind: OpsButtonKind.warning,
-                onPressed: () async {
-                  await pushPage<void>(context, const CustodyDepositScreen());
-                  _cubit.load();
-                },
-              ),
+              // استلام العهدة من المناديب اتقفل عند المشرف: المندوب بيودع بنفسه والمدير المالي بيأكّد.
+              // الإيداع هنا للعهدة القديمة اللي لسه معاه بس.
+              if (p.custodyOnHand > 0)
+                OpsButton(
+                  label: tr(context, 'إيداع العهدة اللي معايا ورفع الإيصال', 'Deposit my remaining custody'),
+                  icon: Icons.upload_file_outlined,
+                  kind: OpsButtonKind.warning,
+                  onPressed: () async {
+                    await pushPage<void>(context, const CustodyDepositScreen());
+                    _cubit.load();
+                  },
+                )
+              else
+                Text(
+                  tr(context,
+                      'استلام العهدة بقى من المدير المالي مباشرة: المندوب بيودع في حساب التطبيق ويبعت الإيصالات.',
+                      'Custody now goes straight to finance: couriers deposit into the app account.'),
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
             ]),
           ),
           OpsCard(

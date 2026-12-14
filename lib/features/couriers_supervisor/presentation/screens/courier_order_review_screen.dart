@@ -107,9 +107,13 @@ class _CourierOrderReviewScreenState extends State<CourierOrderReviewScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(14, 10, 14, kOpsBottomGap),
           children: [
-            OpsNote(tr(context,
-                'مستحقات المندوب بتتعلّق بعد التسليم: مشرف المناديب يراجع الصور والبيانات ويأكد، وبعدها المدير المالي يأكد إن الفلوس دخلت محفظة التطبيق، فالمبلغ يتوزع بين المندوب والتطبيق.',
-                "The courier's share is held after delivery: the couriers supervisor checks the photos and confirms, then finance confirms the money reached the app wallet and the amount is split.")),
+            OpsNote(widget.canFinance
+                ? tr(context,
+                    'مستحقات المندوب بتتعلّق بعد التسليم: مشرف المناديب يراجع الصور والبيانات ويأكد، وبعدها المدير المالي يأكد إن الفلوس دخلت محفظة التطبيق، فالمبلغ يتوزع بين المندوب والتطبيق.',
+                    "The courier's share is held after delivery: the couriers supervisor checks the photos and confirms, then finance confirms the money reached the app wallet and the amount is split.")
+                : tr(context,
+                    'راجع صور الاستلام والتسليم وبيانات الطلب وأكّد إن الطلب اتسلّم، أو بلّغ عن مشكلة. الحسابات بعد كده عند المدير المالي.',
+                    'Check the pickup/delivery photos and order details, then confirm or report an issue. Finance handles the money afterwards.')),
             OpsChips(chips: [
               OpsChipData(tr(context, 'مستني المشرف', 'Awaiting supervisor'),
                   selected: _stage == 'supervisor', count: _counts.integer('supervisor'), onTap: () => _select('supervisor')),
@@ -163,8 +167,9 @@ class _CourierOrderReviewScreenState extends State<CourierOrderReviewScreen> {
                 style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
             const SizedBox(height: 6),
             Wrap(spacing: 6, runSpacing: 6, children: [
-              OpsBadge(tr(context, 'نصيب المندوب ${money(d.dbl('courierNet'))}', 'Courier ${money(d.dbl('courierNet'))}'),
-                  icon: Icons.delivery_dining_outlined, tone: OpsTone.info),
+              if (widget.canFinance)
+                OpsBadge(tr(context, 'نصيب المندوب ${money(d.dbl('courierNet'))}', 'Courier ${money(d.dbl('courierNet'))}'),
+                    icon: Icons.delivery_dining_outlined, tone: OpsTone.info),
               OpsBadge(d.str('paymentMethod') == 'Cash' ? tr(context, 'كاش', 'Cash') : tr(context, 'إلكتروني', 'Online'),
                   icon: Icons.payments_outlined),
               OpsBadge(tr(context, 'اتسلّم ${ago(context, d.date('deliveredAt'))}', 'Delivered ${ago(context, d.date('deliveredAt'))}'),
@@ -335,12 +340,15 @@ class _CourierOrderReviewDetailsScreenState extends State<CourierOrderReviewDeta
             ),
             OpsBadge(stageLabel, tone: stageTone),
           ]),
-          const SizedBox(height: 10),
-          Row(children: [
-            Expanded(child: OpsInfo(tr(context, 'أجرة التوصيل', 'Delivery fee'), money(d.dbl('courierFee')))),
-            Expanded(child: OpsInfo(tr(context, 'نصيب التطبيق', 'App share'), money(d.dbl('appCommission')))),
-            Expanded(child: OpsInfo(tr(context, 'نصيب المندوب', 'Courier share'), money(d.dbl('courierNet')))),
-          ]),
+          // توزيع الأجرة (نصيب التطبيق / المندوب) للمالية والأدمن بس.
+          if (widget.canFinance) ...[
+            const SizedBox(height: 10),
+            Row(children: [
+              Expanded(child: OpsInfo(tr(context, 'أجرة التوصيل', 'Delivery fee'), money(d.dbl('courierFee')))),
+              Expanded(child: OpsInfo(tr(context, 'نصيب التطبيق', 'App share'), money(d.dbl('appCommission')))),
+              Expanded(child: OpsInfo(tr(context, 'نصيب المندوب', 'Courier share'), money(d.dbl('courierNet')))),
+            ]),
+          ],
           const SizedBox(height: 10),
           Row(children: [
             Expanded(

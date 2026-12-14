@@ -3,7 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 
-/// إيداع عهدة من مشرف المناديب في حساب الشركة (`api/CustodyDeposits`).
+/// إيداع عهدة في حساب التطبيق (`api/CustodyDeposits`): من مندوب مباشرة (ATM)، أو عهدة قديمة من مشرف مناديب.
 class CustodyDeposit {
   const CustodyDeposit(this.raw);
 
@@ -28,6 +28,23 @@ class CustodyDeposit {
   String get referenceNumber => _s('referenceNumber');
   String get receiptUrl => _s('receiptUrl');
   bool get isPdf => _s('receiptKind').toLowerCase() == 'pdf' || receiptUrl.toLowerCase().endsWith('.pdf');
+
+  /// courier = المندوب أودع بنفسه، supervisor = عهدة قديمة كانت مع مشرف مناديب.
+  bool get isCourier => _s('kind') == 'courier';
+  String get depositorRole => isCourier ? 'مندوب' : 'مشرف مناديب';
+  String get note => _s('note');
+
+  /// كل صور/ملفات الإيصال (المندوب ممكن يبعت أكتر من صورة).
+  List<String> get receipts {
+    final list = [
+      for (final r in (raw['receipts'] as List? ?? const []))
+        if ('$r'.trim().isNotEmpty && '$r' != 'null') '$r'.trim(),
+    ];
+    if (list.isEmpty && receiptUrl.isNotEmpty) list.add(receiptUrl);
+    return list;
+  }
+
+  static bool isPdfUrl(String url) => url.toLowerCase().endsWith('.pdf');
   String get status => _s('status');
   String get rejectReason => _s('rejectReason');
   DateTime? get depositDate => _date('depositDate');

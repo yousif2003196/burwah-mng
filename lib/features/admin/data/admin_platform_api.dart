@@ -74,6 +74,21 @@ class AdminPlatformApi {
 
   Future<AdminActionResult> unfreezeAccount(int id) => _act(() => api.post('$_p/accounts/$id/unfreeze'));
 
+  /// {paymob: {configured, missing: [key names], baseUrl}}: card payments link on the server.
+  Future<Either<Failure, PlatformJson>> paymentsStatus() => _obj('$_p/payments/status');
+
+  /// حساب التطبيق اللي المناديب بيودعوا فيه العهدة: {bankName, accountName, iban, configured}.
+  /// الأدمن العام بس هو اللي بيشوفه ويغيّره.
+  Future<Either<Failure, PlatformJson>> custodyAccount() => _obj('$_p/custody-account');
+
+  Future<AdminActionResult> saveCustodyAccount({required String bankName, required String accountName, required String iban}) =>
+      _act(() => api.put('$_p/custody-account', {'bankName': bankName.trim(), 'accountName': accountName.trim(), 'iban': iban}));
+
+  /// Frozen accounts (no staff) with the last recorded freeze: who, when and why.
+  /// [type]: all | customers | merchants | couriers.
+  Future<Either<Failure, PlatformPage>> frozenAccounts({String type = 'all', String q = '', int page = 1}) =>
+      _page('$_p/accounts/frozen', {'type': type, 'q': q.trim(), 'page': page, 'pageSize': 50});
+
   // ───────────────────────── الكتالوج ─────────────────────────
 
   /// [{id, name, type, ads, subCategories: [{id, name, ads, options}]}]
@@ -163,11 +178,11 @@ class AdminPlatformApi {
 
   Future<AdminActionResult> unlockThrottle(String key) => _act(() => api.post('$_p/security/throttles/unlock', {'key': key}));
 
-  /// `configured` بييجي جنب `data`.
-  Future<Either<Failure, ({bool configured, List<PlatformJson> items})>> backups() => OpsApi.guard(() async {
+  /// `configured` and `directory` (where the .bak files go on the database server) come next to `data`.
+  Future<Either<Failure, ({bool configured, String directory, List<PlatformJson> items})>> backups() => OpsApi.guard(() async {
         final response = await api.apiConsumer.get<Object?>('$_p/backups');
         final body = asJson(response.data);
-        return (configured: body.flag('configured'), items: asJsonList(body['data']));
+        return (configured: body.flag('configured'), directory: body.str('directory'), items: asJsonList(body['data']));
       });
 
   Future<AdminActionResult> runBackup() => _act(() => api.post('$_p/backups'));

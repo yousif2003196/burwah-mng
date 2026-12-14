@@ -139,30 +139,7 @@ class _BarwahAppState extends State<BarwahApp> {
       user: user,
       requirePin: requirePin,
       onLogout: _logout,
-      builder: (_) => AdminTabsShell(
-        onLogout: _logout,
-        onOpenSection: _openSectionForAdmin,
-      ),
-    );
-  }
-
-  /// The admin opens a supervisor section "as the supervisor" on top of his
-  /// account; the section's switch button just goes back to the account.
-  void _openSectionForAdmin(AppSection section) {
-    final user = _authorize(
-      (user) => user.role == UserRole.admin && section.isAllowedFor(user.role),
-    );
-    if (user == null) return;
-    final navigator = _navigatorKey.currentState;
-    if (navigator == null) return;
-    navigator.push(
-      MaterialPageRoute<void>(
-        builder: (_) => _sectionScreen(
-          section,
-          user,
-          onSwitchSectionOverride: () => navigator.maybePop(),
-        ),
-      ),
+      builder: (_) => AdminTabsShell(onLogout: _logout),
     );
   }
 
@@ -190,13 +167,8 @@ class _BarwahAppState extends State<BarwahApp> {
     );
   }
 
-  Widget _sectionScreen(
-    AppSection section,
-    UserEntity user, {
-    VoidCallback? onSwitchSectionOverride,
-  }) {
-    final onSwitchSection = onSwitchSectionOverride ??
-        (user.role == UserRole.admin
+  Widget _sectionScreen(AppSection section, UserEntity user) {
+    final onSwitchSection = (user.role == UserRole.admin
             ? _openAdminHome
             : AppSection.allowedFor(user.role).length > 1
                 ? _openSectionPicker

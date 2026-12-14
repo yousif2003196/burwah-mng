@@ -50,6 +50,8 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
   static const double _groupPx = 48;
   /// Online couriers within this distance of each other form one hotspot.
   static const double _hotspotKm = 1.5;
+  /// Coverage radius of an online courier: same 5 km the server uses for «uncovered areas».
+  static const double _coverKm = 5;
   final _map = MapController();
   bool _centered = false;
   /// Visible layers (the layers sheet). Routes: every busy courier's trip;
@@ -80,6 +82,29 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
       _centered = false;
     });
     _cubit.reloadWith(() => csRepo.live(cityId: id));
+  }
+
+  /// Couriers that count for hotspots and coverage: online and not suspended.
+  static List<LiveCourier> _active(List<LiveCourier> positioned) =>
+      positioned.where((c) => c.online && c.state != 'suspended').toList();
+
+  /// Switches the couriers / hotspots / coverage view and moves the camera to
+  /// what that view shows, so the change is visible even when it is off screen.
+  void _setView(int view) {
+    if (view == _view) return;
+    setState(() => _view = view);
+    final data = _cubit.data;
+    if (data == null) return;
+    final positioned = data.couriers.where((c) => c.position != null).toList();
+    final points = switch (view) {
+      1 => [for (final h in clusterCouriers(_active(positioned), _hotspotKm)) ll(h.center)],
+      2 => [
+          for (final c in _active(positioned)) ll(c.position!),
+          for (final u in data.uncovered) ll(u.center),
+        ],
+      _ => [for (final c in positioned) ll(c.position!)],
+    };
+    if (points.isNotEmpty) WidgetsBinding.instance.addPostFrameCallback((_) => _fit(points));
   }
 
   void _onCamera(MapCamera camera, bool _) {
@@ -460,6 +485,24 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
   /// Same navy as a busy courier pin.
   static Color get _routeColor => AppColors.primaryDark;
 
+  /// What the hotspots / coverage view shows, or why it looks empty.
+  String? _viewNote(BuildContext context, List<LiveCourier> positioned, List<CourierCluster> hotspots) {
+    final online = _active(positioned).length;
+    if (_hotspots) {
+      return hotspots.isEmpty
+          ? tr(context, 'مفيش مناديب أونلاين دلوقتي، فمفيش تمركزات تظهر. التمركزات بتتحسب من المناديب الأونلاين بس.',
+              'No couriers online now, so there are no hotspots. Hotspots count online couriers only.')
+          : null;
+    }
+    if (_coverage) {
+      return online == 0
+          ? tr(context, 'مفيش مندوب أونلاين دلوقتي، فكل الطلبات مكشوفة. الدواير الخضرا بتظهر حوالين كل مندوب أونلاين (5 كم).',
+              'No courier online now, so every order is uncovered. Green circles show 5 km around each online courier.')
+          : null;
+    }
+    return null;
+  }
+
   @override
   Widget build(BuildContext context) {
     return StreamBuilder<RemoteState<LiveSnapshot>>(
@@ -476,7 +519,7 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
         final positioned = data.couriers.where((c) => c.position != null).toList();
         // Hotspots: online, not suspended couriers grouped by distance.
         final hotspots = _hotspots
-            ? clusterCouriers(positioned.where((c) => c.online && c.state != 'suspended').toList(), _hotspotKm)
+            ? clusterCouriers(_active(positioned), _hotspotKm)
             : const <CourierCluster>[];
         final maxHot = hotspots.isEmpty ? 1 : hotspots.first.count;
         final mapOrders = data.orders.where((o) => o.pickup != null).toList();
@@ -512,14 +555,17 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
               ),
               children: [
                 osmTiles(),
+                // Coverage: what every online courier covers (5 km, like the server's uncovered rule).
                 if (_coverage)
                   CircleLayer(circles: [
-                    for (final c in positioned)
+                    for (final c in _active(positioned))
                       CircleMarker(
                         point: ll(c.position!),
-                        radius: 1500,
+                        radius: _coverKm * 1000,
                         useRadiusInMeter: true,
-                        color: courierStateColor(c.state).withValues(alpha: 0.12),
+                        color: AppColors.success.withValues(alpha: 0.10),
+                        borderColor: AppColors.success.withValues(alpha: 0.55),
+                        borderStrokeWidth: 1.5,
                       ),
                   ]),
                 // Uncovered areas (open orders with no online courier within 5 km), in every view like LiveMap.png.
@@ -651,7 +697,7 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
               OpsSegmented(
                 labels: [tr(context, 'المناديب', 'Couriers'), tr(context, 'التمركزات', 'Hotspots'), tr(context, 'التغطية', 'Coverage')],
                 index: _view,
-                onChanged: (i) => setState(() => _view = i),
+                onChanged: _setView,
               ),
               const SizedBox(height: 8),
               Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -667,6 +713,10 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
                 const SizedBox(width: 8),
                 _LayersButton(hidden: _Layer.values.where((l) => l != _Layer.routes && !_on(l)).length, onTap: _showLayers),
               ]),
+              if (_viewNote(context, positioned, hotspots) case final note?) ...[
+                const SizedBox(height: 8),
+                OpsNote(note, tone: OpsTone.warning, margin: EdgeInsets.zero),
+              ],
               const SizedBox(height: 8),
               if (data.cities.length > 1)
                 SingleChildScrollView(
@@ -711,7 +761,7 @@ class _LiveMapScreenState extends State<LiveMapScreen> {
                     OpsStatTile(value: '${data.busy}', label: tr(context, 'معاه طلب', 'On trip'), color: AppColors.primaryDark),
                     OpsStatTile(value: '${data.withCash}', label: tr(context, 'معاه فلوس', 'With cash'), color: AppColors.warningDark),
                     OpsStatTile(value: '${data.uncoveredAreas}', label: tr(context, 'مناطق مكشوفة', 'Uncovered'), color: AppColors.danger,
-                        onTap: () => setState(() => _view = 2)),
+                        onTap: () => _setView(2)),
                   ]),
                   const SizedBox(height: 8),
                   // Orders by category: a tap brings the layer back if it was hidden.

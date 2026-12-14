@@ -254,6 +254,13 @@ abstract class HeadTmKindsApi {
     return _message(r.data);
   }
 
+  /// A request that carries the supervisor's full data (from the traffic manager): approving creates the account
+  /// with it as it is. [allowShared] after a shared-city warning (409).
+  static Future<String> approveAddRequestAsIs(int id, {bool allowShared = false}) async {
+    final r = await _api.post<Object>(ApiEndpoints.bossAddRequestApprove(id), data: {'allowShared': allowShared});
+    return _message(r.data);
+  }
+
   static Future<String> rejectAddRequest(int id, String note) async {
     final r = await _api.post<Object>(ApiEndpoints.bossAddRequestReject(id), data: {'note': note});
     return _message(r.data);

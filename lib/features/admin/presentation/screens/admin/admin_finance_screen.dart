@@ -8,6 +8,8 @@ import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
+import 'package:barwah_app/features/admin/presentation/screens/admin/admin_custody_account_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/custody_deposits_screen.dart';
 import 'package:barwah_app/features/finance/data/datasources/finance_controls_api.dart';
 import 'package:barwah_app/features/finance/presentation/screens/admin_finance_controls.dart';
 import 'package:barwah_app/features/finance/presentation/screens/admin_rates_screen.dart';
@@ -206,6 +208,18 @@ class _AdminFinanceScreenState extends State<AdminFinanceScreen> with AutomaticK
                 icon: Icons.account_balance_outlined,
                 title: tr(context, 'محفظة التطبيق', 'Platform wallet'),
                 onTap: () => _open(const PlatformWalletScreen()),
+              ),
+              OpsMenuTile(
+                icon: Icons.atm_outlined,
+                title: tr(context, 'حساب إيداع العهدة (IBAN)', 'Custody deposit account (IBAN)'),
+                hint: tr(context, 'المناديب بيودعوا فيه العهدة، وأنت بس اللي تغيّره', 'Couriers deposit custody here; only you can change it'),
+                onTap: () => _open(const AdminCustodyAccountScreen()),
+              ),
+              OpsMenuTile(
+                icon: Icons.receipt_long_outlined,
+                title: tr(context, 'تسليمات العهدة من المناديب', 'Courier custody hand-overs'),
+                hint: tr(context, 'إيداعات بالإيصالات، تأكيد أو رفض', 'Deposits with receipts: confirm or reject'),
+                onTap: () => _open(const CustodyDepositsScreen()),
               ),
               OpsMenuTile(
                 icon: Icons.people_alt_outlined,

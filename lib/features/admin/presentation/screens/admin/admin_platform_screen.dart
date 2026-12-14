@@ -20,7 +20,6 @@ import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_subpage.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
-import 'package:barwah_app/features/auth/domain/entities/app_section.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_supervisor_user_broadcast_sheet.dart';
 import 'package:barwah_app/features/products_unified/data/products_models.dart';
 import 'package:barwah_app/features/products_unified/data/products_unified_api.dart';
@@ -31,9 +30,8 @@ import 'package:barwah_app/features/products_unified/data/products_unified_api.d
 /// والمستخدمين من `api/Admin/users`. تحتها أدوات المستخدمين وشاشات السوق (PUSE).
 class AdminPlatformScreen extends StatefulWidget {
   /// يفتح قسم مشرف كامل «بصلاحية المشرف» (من جوه صفحة كل قسم).
-  final ValueChanged<AppSection> onOpenSection;
 
-  const AdminPlatformScreen({super.key, required this.onOpenSection});
+  const AdminPlatformScreen({super.key});
 
   @override
   State<AdminPlatformScreen> createState() => _AdminPlatformScreenState();
@@ -97,28 +95,28 @@ class _AdminPlatformScreenState extends State<AdminPlatformScreen> {
               color: AppColors.purple,
               title: (ar: 'الخدمات', en: 'Services'),
               hint: (ar: 'الطلبات ومقدمي الخدمة', en: 'Requests and providers'),
-              onTap: () => _open(() => AdminPlatformHub.push(context, adminServicesHub(widget.onOpenSection))),
+              onTap: () => _open(() => AdminPlatformHub.push(context, adminServicesHub())),
             ),
             _Area(
               icon: Icons.storefront_outlined,
               color: AppColors.successDark,
               title: (ar: 'التجار', en: 'Merchants'),
               hint: (ar: 'القبول والتعليق والمنتجات', en: 'Approval, suspension, products'),
-              onTap: () => _open(() => AdminPlatformHub.push(context, adminMerchantsHub(widget.onOpenSection))),
+              onTap: () => _open(() => AdminPlatformHub.push(context, adminMerchantsHub())),
             ),
             _Area(
               icon: Icons.campaign_outlined,
               color: AppColors.warning,
               title: (ar: 'إعلانات المستخدمين', en: 'User ads'),
               hint: (ar: 'الإلغاء والتعليق والترويج', en: 'Cancel, hold, promotions'),
-              onTap: () => _open(() => AdminPlatformHub.push(context, adminUserAdsHub(widget.onOpenSection))),
+              onTap: () => _open(() => AdminPlatformHub.push(context, adminUserAdsHub())),
             ),
             _Area(
               icon: Icons.delivery_dining_outlined,
               color: AppColors.danger,
               title: (ar: 'المناديب ووصلني', en: 'Couriers & Wasalny'),
               hint: (ar: 'التسجيلات والرحلات والمتابعة', en: 'Registrations, trips, tracking'),
-              onTap: () => _open(() => AdminPlatformHub.push(context, adminCouriersHub(widget.onOpenSection))),
+              onTap: () => _open(() => AdminPlatformHub.push(context, adminCouriersHub())),
             ),
             _Area(
               icon: Icons.people_alt_outlined,
@@ -204,8 +202,8 @@ class _AdminPlatformScreenState extends State<AdminPlatformScreen> {
         (
           Icons.local_offer_outlined,
           AppColors.warning,
-          (ar: 'التسويق والبانرات', en: 'Marketing & banners'),
-          (ar: 'بانرات VIP وترويج الإعلانات', en: 'VIP banners and ad promotion'),
+          (ar: 'التسويق والخصومات', en: 'Marketing & discounts'),
+          (ar: 'كوبونات الخصم، التوصيل المجاني، بانرات VIP وترويج الإعلانات', en: 'Coupons, free delivery, VIP banners and ad promotion'),
           () => pushAdminPage(context, const PuseMarketingScreen()),
         ),
         (

@@ -153,6 +153,37 @@ class TrafficManagerApi {
         'allowShared': allowShared,
       });
 
+  /// A supervisor add request with the supervisor's full data (name, phone, email, the password the manager sets,
+  /// area and permissions). The server checks it all now (like creating the account) and keeps the password hashed;
+  /// the account is created as it is when the executive manager approves. A shared city comes back as
+  /// SharedCityFailure (send again with [allowShared]).
+  TmResult<OpsResult> requestSupervisor({
+    required String fullName,
+    required String email,
+    required String phone,
+    required String password,
+    required String type,
+    int? governorateId,
+    List<int> cityIds = const [],
+    required List<String> permissions,
+    List<int> extraAreas = const [],
+    bool allowShared = false,
+    String? note,
+  }) =>
+      _post('supervisors/add-requests', {
+        'fullName': fullName,
+        'email': email,
+        'phone': phone,
+        'password': password,
+        'type': type,
+        'governorateId': governorateId,
+        'cityIds': cityIds,
+        'permissions': permissions,
+        'extraAreas': extraAreas,
+        'allowShared': allowShared,
+        'note': note,
+      });
+
   /// Supervisor add requests to the executive manager (the traffic manager no
   /// longer creates accounts). [{id,type,typeAr,areaKeys,areasText,note,status,
   /// decisionNote,createdSupervisorId,createdAt,decidedAt}].

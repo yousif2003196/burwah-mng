@@ -9,6 +9,7 @@ import 'package:barwah_app/features/admin/data/admin_platform_api.dart';
 import 'package:barwah_app/features/admin/data/admin_users_api.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/platform/admin_user_details_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/platform/admin_users_directory_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/puse/puse_frozen_accounts_screen.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_extra_widgets.dart';
@@ -116,8 +117,8 @@ class _CustomersTabState extends State<_CustomersTab> {
           color: AppColors.danger,
           title: adminText(context, ar: 'الحسابات المجمّدة', en: 'Frozen accounts'),
           subtitle: adminText(context,
-              ar: 'التجميد وفكه من «التجار والمحافظ ← العملاء»', en: 'Freeze/unfreeze from Merchants & wallets → Customers'),
-          onTap: () => pushAdminPage(context, const AdminUsersDirectoryScreen(initialType: 'customers')),
+              ar: 'مين جمّد كل حساب، إمتى، والسبب، وفك التجميد', en: 'Who froze each account, when and why, and unfreeze'),
+          onTap: () => pushAdminPage(context, const PuseFrozenAccountsScreen()),
         ),
       ],
     );

@@ -218,7 +218,7 @@ class _HeadManagerFollowScreenState extends State<HeadManagerFollowScreen> {
   List<Widget> _header(Map<String, dynamic> m) {
     final s = _data.obj('stats');
     final online = m.flag('isOnline');
-    final last = m.date('lastActivityAt');
+    final last = m.date('lastSeenAt') ?? m.date('lastActivityAt');
     final oldest = s.intOrNull('oldestEscalationHours');
     final avg = s.dblOrNull('avgDecisionHours');
     final phone = m.str('phone');
@@ -241,7 +241,7 @@ class _HeadManagerFollowScreenState extends State<HeadManagerFollowScreen> {
                       ? tr(context, 'متصل دلوقتي', 'Online now')
                       : last == null
                           ? tr(context, 'مفيش نشاط مسجّل', 'No recorded activity')
-                          : tr(context, 'آخر نشاط ${ago(context, last)}', 'Last active ${ago(context, last)}'),
+                          : tr(context, 'آخر ظهور ${ago(context, last)}', 'Last seen ${ago(context, last)}'),
                   style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w700, color: online ? AppColors.success : AppColors.textMuted),
                 ),
               ]),
@@ -401,7 +401,7 @@ class _HeadManagerFollowScreenState extends State<HeadManagerFollowScreen> {
   /// الضغط على المشرف بيعرض نشاطه هو بس.
   Widget _supervisorCard(Map<String, dynamic> s) {
     final online = s.flag('isOnline');
-    final last = s.date('lastActivityAt');
+    final last = s.date('lastSeenAt') ?? s.date('lastActivityAt');
     return OpsCard(
       onTap: () {
         _tab = 0;
@@ -432,7 +432,7 @@ class _HeadManagerFollowScreenState extends State<HeadManagerFollowScreen> {
           if (s.integer('openEscalations') > 0)
             OpsBadge(tr(context, 'تصعيدات مفتوحة ${s.integer('openEscalations')}', 'Open escalations ${s.integer('openEscalations')}'),
                 tone: OpsTone.warning),
-          if (!online && last != null) OpsBadge(tr(context, 'آخر نشاط ${ago(context, last)}', 'Last active ${ago(context, last)}')),
+          if (!online && last != null) OpsBadge(tr(context, 'آخر ظهور ${ago(context, last)}', 'Last seen ${ago(context, last)}')),
         ]),
       ]),
     );

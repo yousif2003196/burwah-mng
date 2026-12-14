@@ -36,9 +36,9 @@ class CouriersSupervisorRepositoryImpl implements CouriersSupervisorRepository {
 
   @override
   Future<Either<Failure, String>> decide(int id,
-          {required bool reject, required List<String> reasons, required List<String> docsToReupload, required String message}) =>
+          {required bool reject, required List<String> reasons, required List<String> docsToReupload, required String message, bool complete = false}) =>
       _act(() => ds.decide(id, {
-            'kind': reject ? 'reject' : 'hold',
+            'kind': reject ? 'reject' : complete ? 'complete' : 'hold',
             'reasons': reasons,
             'docsToReupload': docsToReupload,
             'message': message,

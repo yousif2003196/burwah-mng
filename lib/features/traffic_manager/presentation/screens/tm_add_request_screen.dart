@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
-import 'package:barwah_app/core/widgets/extra_areas_editor.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/traffic_manager/data/traffic_manager_api.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_add_supervisor_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_sup_common.dart';
 
-/// «طلب إضافة مشرف»: مدير الحركة مبقاش بينشئ حسابات. بيختار نوع المشرف (من
-/// الأنواع اللي من اختصاصه) والمناطق المقترحة جوه نطاقه وملاحظة، والطلب بيروح
-/// للمدير التنفيذي اللي بينشئ الحساب ويحدد نطاقه. تحت: طلباته اللي بعتها وحالتها.
+/// «طلب إضافة مشرف»: مدير الحركة بيدخل بيانات المشرف كاملة (الاسم، الموبايل، الإيميل، كلمة المرور اللي
+/// بيحددها، النطاق جوه نطاقه، والصلاحيات) في [TmAddSupervisorScreen]، والطلب بيروح للمدير التنفيذي
+/// يوافق (فالحساب بيتعمل بيها على طول) أو يرفض. هنا: زرار الطلب الجديد، وطلباته اللي بعتها وحالتها.
 class TmAddRequestScreen extends StatefulWidget {
   const TmAddRequestScreen({super.key});
 
@@ -20,12 +20,7 @@ class TmAddRequestScreen extends StatefulWidget {
 class _TmAddRequestScreenState extends State<TmAddRequestScreen> {
   TmKindInfo? _info;
   String? _error;
-  String? _type;
-  final _areas = <int>{};
-  final _note = TextEditingController();
-  List<Json> _governorates = const [];
   List<Json>? _requests;
-  bool _busy = false;
   bool _sent = false;
 
   @override
@@ -34,26 +29,14 @@ class _TmAddRequestScreenState extends State<TmAddRequestScreen> {
     _load();
   }
 
-  @override
-  void dispose() {
-    _note.dispose();
-    super.dispose();
-  }
-
   Future<void> _load() async {
     setState(() => _error = null);
     try {
       final info = await TmKindInfo.load(refresh: true);
-      final cities = await tmApi.cities();
       final requests = await tmApi.addRequests();
       if (!mounted) return;
-      final govIds = info.areaKeys.map(AreaKey.governorate).toSet();
       setState(() {
         _info = info;
-        _type ??= info.allowedTypes.isEmpty ? null : info.allowedTypes.first;
-        _governorates = cities.fold((_) => const <Json>[], (g) => g.objs('governorates'))
-            .where((g) => govIds.isEmpty || govIds.contains(g.integer('id')))
-            .toList();
         _requests = requests.fold((_) => const <Json>[], (r) => r);
       });
     } on Object catch (e) {
@@ -61,33 +44,15 @@ class _TmAddRequestScreenState extends State<TmAddRequestScreen> {
     }
   }
 
-  Future<List<Json>> _citiesOf(int governorateId) async {
-    final r = await tmApi.cities(governorateId: governorateId);
-    return r.fold((f) => throw Exception(f.message), (g) => g.objs('cities'));
-  }
-
-  Future<void> _send() async {
-    final type = _type;
-    if (type == null) return;
-    setState(() => _busy = true);
-    final ok = await tmRun(
+  Future<void> _newRequest(TmKindInfo info) async {
+    final ok = await pushPage<bool>(
       context,
-      () => tmApi.createAddRequest(
-        type: type,
-        areaKeys: _areas.toList(),
-        note: _note.text.trim().isEmpty ? null : _note.text.trim(),
-      ),
+      TmAddSupervisorScreen(allowedTypes: info.allowedTypes, isGeneral: info.isGeneral),
     );
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      if (ok) {
-        _sent = true;
-        _areas.clear();
-        _note.clear();
-      }
-    });
-    if (ok) await _load();
+    if (ok == true && mounted) {
+      _sent = true;
+      await _load();
+    }
   }
 
   Future<void> _cancel(Json r) async {
@@ -105,7 +70,8 @@ class _TmAddRequestScreenState extends State<TmAddRequestScreen> {
       },
       child: OpsPage(
         title: tr(context, 'طلب إضافة مشرف', 'Request a supervisor'),
-        subtitle: tr(context, 'المدير التنفيذي هو اللي بينشئ الحساب ويحدد نطاقه', 'The executive manager creates the account and sets its area'),
+        subtitle: tr(context, 'بتدخل بيانات المشرف كاملة، والمدير التنفيذي يوافق أو يرفض',
+            'You enter the full data; the executive manager approves or rejects'),
         body: info == null
             ? (_error != null
                 ? OpsErrorView(message: _error!, onRetry: _load)
@@ -119,60 +85,17 @@ class _TmAddRequestScreenState extends State<TmAddRequestScreen> {
                       tr(
                         context,
                         'إنت ${info.kindAr.isEmpty ? 'مدير حركة' : info.kindAr}'
-                            '${info.areasText.isEmpty ? '' : ' · نطاقك: ${info.areasText}'}',
+                            '${info.areasText.isEmpty ? '' : ' · نطاقك: ${info.areasText}'}'
+                            '. لما المدير التنفيذي يوافق، الحساب بيتعمل بالبيانات وكلمة المرور اللي حددتها ويبقى من فريقك.',
                         'You are ${info.kindAr.isEmpty ? 'a traffic manager' : info.kindAr}'
-                            '${info.areasText.isEmpty ? '' : ' · area: ${info.areasText}'}',
+                            '${info.areasText.isEmpty ? '' : ' · area: ${info.areasText}'}'
+                            '. Once approved, the account is created with your data and password and joins your team.',
                       ),
                     ),
-                    OpsCard(
-                      padding: const EdgeInsets.all(14),
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        OpsLabel(tr(context, 'نوع المشرف', 'Supervisor type'), required: true),
-                        Wrap(spacing: 8, runSpacing: 8, children: [
-                          for (final t in info.allowedTypes)
-                            OpsPill(
-                              label: tmTypeLabel(context, t),
-                              selected: _type == t,
-                              onTap: () => setState(() => _type = t),
-                            ),
-                        ]),
-                        const SizedBox(height: 12),
-                        OpsField(
-                          label: tr(context, 'ملاحظة للمدير التنفيذي', 'Note to the executive manager'),
-                          controller: _note,
-                          maxLines: 3,
-                          hint: tr(context, 'مثلاً: المنطقة فيها ضغط ومحتاجين مشرف تاني', 'e.g. the area is busy and needs another supervisor'),
-                        ),
-                      ]),
-                    ),
-                    if (!info.isGeneral && _governorates.isNotEmpty) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        tr(context, 'المناطق المقترحة (اختياري)', 'Suggested areas (optional)'),
-                        style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary, fontWeight: FontWeight.w600),
-                      ),
-                      const SizedBox(height: 6),
-                      ExtraAreasEditor(
-                        keys: _areas,
-                        primaryGovernorateId: null,
-                        governorates: _governorates,
-                        loadCities: _citiesOf,
-                        enabled: !_busy,
-                        onChanged: () => setState(() {}),
-                      ),
-                    ],
-                    if (info.isGeneral)
-                      OpsNote(
-                        tr(context, 'مشرفين مدير الحركة العام ملهمش نطاق: بيستلموا اللي ملوش مشرف في منطقته.',
-                            "The general manager's supervisors have no area: they get what has no supervisor."),
-                        margin: const EdgeInsets.only(top: 10),
-                      ),
-                    const SizedBox(height: 12),
                     OpsButton(
-                      label: tr(context, 'ابعت الطلب', 'Send request'),
-                      icon: Icons.send_rounded,
-                      busy: _busy,
-                      onPressed: _type == null || _busy ? null : _send,
+                      label: tr(context, 'طلب إضافة مشرف جديد', 'New supervisor request'),
+                      icon: Icons.person_add_alt_1_outlined,
+                      onPressed: info.allowedTypes.isEmpty ? null : () => _newRequest(info),
                     ),
                     const SizedBox(height: 18),
                     OpsSectionTitle(tr(context, 'طلباتك', 'Your requests')),
@@ -213,6 +136,12 @@ class _RequestCard extends StatelessWidget {
           ),
           OpsBadge(label, tone: tone),
         ]),
+        if (r.str('fullName').isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Text([r.str('fullName'), r.str('phone'), r.str('email')].where((x) => x.isNotEmpty).join(' · '),
+                style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: AppColors.ink)),
+          ),
         if (r.str('areasText').isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),

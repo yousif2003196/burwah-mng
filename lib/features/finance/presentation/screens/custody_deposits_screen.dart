@@ -98,17 +98,21 @@ class _CustodyDepositsScreenState extends State<CustodyDepositsScreen> {
       context,
       (c) => OpsSheetBody(
         title: 'تأكيد إيداع ${_egp(d.amount)}',
-        subtitle: d.supervisorName.isEmpty ? null : 'من ${d.supervisorName}',
+        subtitle: d.supervisorName.isEmpty ? null : 'من ${d.depositorRole} ${d.supervisorName}',
         icon: Icons.verified_outlined,
         iconTone: d.matches ? OpsTone.success : OpsTone.warning,
         children: [
-          _SheetLine('رقم العملية', d.referenceNumber),
+          if (d.referenceNumber.isNotEmpty) _SheetLine('رقم العملية', d.referenceNumber),
           _SheetLine('تاريخ الإيداع', dateOf(d.depositDate)),
           const SizedBox(height: 8),
           OpsNote(
-            d.matches
-                ? 'المبلغ مطابق للعهدة المسجّلة على المشرف (${_egp(d.recordedCustody)}). اتأكد إن الإيصال فيه نفس المبلغ ورقم العملية قبل التأكيد.'
-                : 'المبلغ أكبر من العهدة المسجّلة على المشرف (${_egp(d.recordedCustody)}) بفرق ${_egp(d.amount - d.recordedCustody)}. راجع الإيصال كويس قبل التأكيد.',
+            d.isCourier
+                ? (d.matches
+                    ? 'العهدة اللي على المندوب دلوقتي ${_egp(d.recordedCustody)}. اتأكد إن المبلغ وصل فعلًا لحساب التطبيق في كشف الحساب. بعد التأكيد المبلغ بيتشال من عهدته.'
+                    : 'المبلغ أكبر من عهدة المندوب الحالية (${_egp(d.recordedCustody)}). الأفضل ترفضه بسبب.')
+                : d.matches
+                    ? 'المبلغ مطابق للعهدة المسجّلة على المشرف (${_egp(d.recordedCustody)}). اتأكد إن الإيصال فيه نفس المبلغ ورقم العملية قبل التأكيد.'
+                    : 'المبلغ أكبر من العهدة المسجّلة على المشرف (${_egp(d.recordedCustody)}) بفرق ${_egp(d.amount - d.recordedCustody)}. راجع الإيصال كويس قبل التأكيد.',
             tone: d.matches ? OpsTone.success : OpsTone.danger,
           ),
         ],
@@ -126,10 +130,10 @@ class _CustodyDepositsScreenState extends State<CustodyDepositsScreen> {
     if (reason != null) await _run(d, () => _api.reject(d.id, reason));
   }
 
-  Future<void> _openReceipt(CustodyDeposit d) async {
-    if (d.receiptUrl.isEmpty) return;
-    if (d.isPdf) {
-      final ok = await launchUrl(Uri.parse(d.receiptUrl), mode: LaunchMode.externalApplication);
+  Future<void> _openReceipt(String url) async {
+    if (url.isEmpty) return;
+    if (CustodyDeposit.isPdfUrl(url)) {
+      final ok = await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
       if (!ok && mounted) AppSnackBar.showError(context, 'تعذر فتح الإيصال');
       return;
     }
@@ -143,7 +147,7 @@ class _CustodyDepositsScreenState extends State<CustodyDepositsScreen> {
           InteractiveViewer(
             maxScale: 5,
             child: Image.network(
-              d.receiptUrl,
+              url,
               fit: BoxFit.contain,
               errorBuilder: (_, __, ___) =>
                   const Padding(padding: EdgeInsets.all(24), child: Text('تعذر تحميل الصورة')),
@@ -193,7 +197,7 @@ class _CustodyDepositsScreenState extends State<CustodyDepositsScreen> {
             deposit: d,
             busy: _busyId == d.id,
             locked: _busyId != null && _busyId != d.id,
-            onReceipt: () => _openReceipt(d),
+            onReceipt: _openReceipt,
             onConfirm: () => _confirm(d),
             onReject: () => _reject(d),
           ),
@@ -205,7 +209,7 @@ class _CustodyDepositsScreenState extends State<CustodyDepositsScreen> {
       child: opsPageOrBody(
         embedded: widget.embedded,
         title: 'إيداعات العهدة',
-        subtitle: 'فلوس مشرفين المناديب في حساب الشركة',
+        subtitle: 'المناديب بيودعوا العهدة في حساب التطبيق ويبعتوا الإيصالات',
         body: BrandRefreshIndicator(
           onRefresh: () => _load(quiet: true),
           child: ListView(
@@ -225,7 +229,7 @@ class _CustodyDepositsScreenState extends State<CustodyDepositsScreen> {
               ]),
               if (_status == 'pending' && items.isNotEmpty)
                 const OpsNote(
-                  'طابق المبلغ ورقم العملية مع الإيصال. التأكيد بيقفل المبلغ من عهدة المشرف، والرفض بيرجّعه عليه.',
+                  'استلام العهدة بقى عندك بس: طابق المبلغ مع الإيصالات وكشف حساب التطبيق. التأكيد بيشيل المبلغ من عهدة المندوب، والرفض بيسيبها عليه.',
                 ),
               content,
             ],
@@ -293,7 +297,7 @@ class _DepositCard extends StatelessWidget {
 
   /// قرار على إيداع تاني شغال دلوقتي.
   final bool locked;
-  final VoidCallback onReceipt;
+  final ValueChanged<String> onReceipt;
   final VoidCallback onConfirm;
   final VoidCallback onReject;
 
@@ -313,16 +317,16 @@ class _DepositCard extends StatelessWidget {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // المشرف
         Row(children: [
-          OpsAvatar(name: d.supervisorName.isEmpty ? 'مشرف' : d.supervisorName, size: 42),
+          OpsAvatar(name: d.supervisorName.isEmpty ? d.depositorRole : d.supervisorName, size: 42),
           const SizedBox(width: 10),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(d.supervisorName.isEmpty ? 'مشرف المناديب' : d.supervisorName,
+              Text(d.supervisorName.isEmpty ? d.depositorRole : d.supervisorName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.ink)),
               Text(
-                ['مشرف مناديب', d.governorate, d.supervisorPhone].where((s) => s.isNotEmpty).join(' · '),
+                [d.depositorRole, d.governorate, d.supervisorPhone].where((s) => s.isNotEmpty).join(' · '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
@@ -348,8 +352,14 @@ class _DepositCard extends StatelessWidget {
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: AppColors.ink)),
           ]),
         ]),
-        const SizedBox(height: 10),
-        _ReferenceRow(reference: d.referenceNumber),
+        if (d.referenceNumber.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          _ReferenceRow(reference: d.referenceNumber),
+        ],
+        if (d.note.isNotEmpty) ...[
+          const SizedBox(height: 10),
+          OpsNote('ملاحظة ${d.isCourier ? 'المندوب' : 'المشرف'}: ${d.note}', tone: OpsTone.neutral, margin: EdgeInsets.zero),
+        ],
 
         // المطابقة مع العهدة (بتفرق وقت المراجعة بس)
         if (pending) ...[
@@ -375,9 +385,13 @@ class _DepositCard extends StatelessWidget {
         ],
 
         // الإيصال
-        if (d.receiptUrl.isNotEmpty) ...[
-          const SizedBox(height: 12),
-          _ReceiptTile(deposit: d, onTap: onReceipt),
+        for (final (i, url) in d.receipts.indexed) ...[
+          SizedBox(height: i == 0 ? 12 : 6),
+          _ReceiptTile(
+            url: url,
+            title: d.receipts.length > 1 ? 'إيصال الإيداع ${i + 1} من ${d.receipts.length}' : 'إيصال الإيداع',
+            onTap: () => onReceipt(url),
+          ),
         ],
 
         if (pending) ...[
@@ -466,7 +480,7 @@ class _MatchStrip extends StatelessWidget {
             const SizedBox(height: 2),
             Text(
               ok
-                  ? 'العهدة المسجّلة على المشرف ${_egp(d.recordedCustody)}'
+                  ? 'العهدة المسجّلة على ${d.isCourier ? 'المندوب' : 'المشرف'} ${_egp(d.recordedCustody)}'
                   : 'العهدة المسجّلة ${_egp(d.recordedCustody)} · الفرق ${_egp(d.amount - d.recordedCustody)}',
               style: TextStyle(fontSize: 12, color: toneColor(tone)),
             ),
@@ -572,16 +586,17 @@ class _CouriersListState extends State<_CouriersList> {
 
 /// الإيصال: صورة مصغّرة (أو ملف PDF) بتتفتح على الشاشة كلها.
 class _ReceiptTile extends StatelessWidget {
-  const _ReceiptTile({required this.deposit, required this.onTap});
-  final CustodyDeposit deposit;
+  const _ReceiptTile({required this.url, required this.title, required this.onTap});
+  final String url;
+  final String title;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final d = deposit;
+    final isPdf = CustodyDeposit.isPdfUrl(url);
     final placeholder = Center(
-      child: Icon(d.isPdf ? Icons.picture_as_pdf_outlined : Icons.receipt_long_outlined,
-          color: d.isPdf ? AppColors.danger : AppColors.textMuted, size: 26),
+      child: Icon(isPdf ? Icons.picture_as_pdf_outlined : Icons.receipt_long_outlined,
+          color: isPdf ? AppColors.danger : AppColors.textMuted, size: 26),
     );
     return Material(
       color: AppColors.surfaceHighlight,
@@ -597,10 +612,10 @@ class _ReceiptTile extends StatelessWidget {
               height: 56,
               clipBehavior: Clip.antiAlias,
               decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(10)),
-              child: d.isPdf
+              child: isPdf
                   ? placeholder
                   : Image.network(
-                      d.receiptUrl,
+                      url,
                       fit: BoxFit.cover,
                       cacheWidth: (56 * MediaQuery.devicePixelRatioOf(context)).round(),
                       errorBuilder: (_, __, ___) => placeholder,
@@ -609,12 +624,12 @@ class _ReceiptTile extends StatelessWidget {
             const SizedBox(width: 10),
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text('إيصال الإيداع', style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.ink)),
-                Text(d.isPdf ? 'ملف PDF · اضغط للفتح' : 'اضغط للتكبير',
+                Text(title, style: TextStyle(fontSize: 13, fontWeight: FontWeight.w800, color: AppColors.ink)),
+                Text(isPdf ? 'ملف PDF · اضغط للفتح' : 'اضغط للتكبير',
                     style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
               ]),
             ),
-            Icon(d.isPdf ? Icons.open_in_new_rounded : Icons.zoom_in_rounded, color: AppColors.primaryDark),
+            Icon(isPdf ? Icons.open_in_new_rounded : Icons.zoom_in_rounded, color: AppColors.primaryDark),
           ]),
         ),
       ),
@@ -673,7 +688,9 @@ class _RejectSheetState extends State<_RejectSheet> {
     final d = widget.deposit;
     return OpsSheetBody(
       title: 'رفض إيداع ${_egp(d.amount)}',
-      subtitle: 'المبلغ هيرجع على عهدة ${d.supervisorName.isEmpty ? 'المشرف' : d.supervisorName}، والسبب هيوصله.',
+      subtitle: d.isCourier
+          ? 'العهدة هتفضل على ${d.supervisorName.isEmpty ? 'المندوب' : d.supervisorName}، والسبب هيوصله.'
+          : 'المبلغ هيرجع على عهدة ${d.supervisorName.isEmpty ? 'المشرف' : d.supervisorName}، والسبب هيوصله.',
       icon: Icons.block_rounded,
       iconTone: OpsTone.danger,
       children: [

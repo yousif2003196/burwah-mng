@@ -1,7 +1,16 @@
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/auth/auth_session.dart';
+import 'package:barwah_app/core/di/injection_container.dart';
+import 'package:barwah_app/core/network/json_read.dart';
+import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/app_snack_bar.dart';
+import 'package:barwah_app/core/widgets/change_password_dialog.dart';
+import 'package:barwah_app/features/admin/data/admin_platform_api.dart';
+import 'package:barwah_app/features/admin/presentation/screens/puse/puse_backup_screen.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_subpage.dart';
+import 'package:barwah_app/features/finance/presentation/screens/admin_finance_controls.dart' show AdminFinanceSettingsScreen;
 import 'package:barwah_app/features/admin/data/datasources/admin_security_store.dart';
 import 'package:barwah_app/features/admin/domain/entities/admin_login_attempt.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
@@ -10,7 +19,9 @@ import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dar
 import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
-/// Admin account settings plus the online payment gateways link.
+/// Admin account settings: the signed-in account (from the server session),
+/// password (server), device PIN / 2FA / idle sign-out (this device), and the
+/// real payment setup (Paymob card status + finance transfer methods).
 class AdminAccountSettingsScreen extends StatefulWidget {
   const AdminAccountSettingsScreen({super.key});
 
@@ -26,12 +37,10 @@ class _AdminAccountSettingsScreenState
   bool _defaults = false;
   int _idleMinutes = 10;
   List<AdminLoginAttempt> _log = const [];
-  final Map<String, bool> _gateways = {
-    'mada': true,
-    'visa': true,
-    'applepay': true,
-    'stcpay': false,
-  };
+  final _platform = AdminPlatformApi(sl<OpsApi>());
+  /// Paymob card payments status from the server; null while loading.
+  PlatformJson? _paymob;
+  String? _paymentsError;
 
   @override
   void initState() {
@@ -42,7 +51,7 @@ class _AdminAccountSettingsScreenState
   Future<void> _load() async {
     try {
       final twoFactor = await _security.twoFactorEnabled();
-      final defaults = await _security.usesDefaultCredentials();
+      final defaults = await _security.usesDefaultPin();
       final idle = await _security.idleMinutes();
       final log = await _security.getLog();
       if (!mounted) return;
@@ -55,6 +64,15 @@ class _AdminAccountSettingsScreenState
     } catch (_) {
       // Keep the defaults if reading fails.
     }
+    final payments = await _platform.paymentsStatus();
+    if (!mounted) return;
+    payments.fold(
+      (f) => setState(() => _paymentsError = f.message),
+      (d) => setState(() {
+        _paymentsError = null;
+        _paymob = d.obj('paymob');
+      }),
+    );
   }
 
   Future<void> _guarded(Future<void> Function() action) async {
@@ -136,19 +154,14 @@ class _AdminAccountSettingsScreenState
     );
   }
 
+  /// The real account password, on the server (the one used to sign in).
   Future<void> _changePassword() async {
     final ok = await confirmAdminPin(context,
         reasonAr: 'تغيير كلمة المرور يتطلب تأكيد الهوية.',
         reasonEn: 'Changing the password needs identity confirmation.');
     if (!ok || !mounted) return;
-    final value = await _askSecret(
-      titleAr: 'كلمة مرور جديدة',
-      titleEn: 'New password',
-      validate: (v) => AdminSecurityStore.validatePassword(v),
-      numeric: false,
-    );
-    if (value == null) return;
-    await _guarded(() => _security.setPassword(value));
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    await showChangePasswordDialog(context, arabic: arabic);
   }
 
   Future<void> _changePin() async {
@@ -204,12 +217,16 @@ class _AdminAccountSettingsScreenState
             child: Column(
               children: [
                 _row(adminText(context, ar: 'الاسم', en: 'Name'),
-                    adminText(context, ar: 'الأدمن العام', en: 'General Admin')),
+                    AuthSession.name.trim().isNotEmpty
+                        ? AuthSession.name.trim()
+                        : adminText(context, ar: 'الأدمن العام', en: 'General Admin')),
                 const Divider(height: 18),
-                _row(adminText(context, ar: 'البريد', en: 'Email'), 'admin@barwah.com',
+                _row(adminText(context, ar: 'البريد', en: 'Email'),
+                    AuthSession.email.trim().isNotEmpty ? AuthSession.email.trim() : '—',
                     ltr: true),
                 const Divider(height: 18),
-                _row(adminText(context, ar: 'الدور', en: 'Role'), 'Super Admin'),
+                _row(adminText(context, ar: 'الدور', en: 'Role'),
+                    adminText(context, ar: 'الأدمن العام', en: 'General admin')),
                 const SizedBox(height: 10),
                 SizedBox(
                   width: double.infinity,
@@ -223,7 +240,7 @@ class _AdminAccountSettingsScreenState
                 SizedBox(
                   width: double.infinity,
                   child: AdminPrimaryButton(
-                    label: adminText(context, ar: 'تغيير رمز PIN', en: 'Change PIN'),
+                    label: adminText(context, ar: 'تغيير رمز PIN (على الجهاز ده)', en: 'Change PIN (this device)'),
                     outlined: true,
                     onPressed: _changePin,
                   ),
@@ -246,8 +263,8 @@ class _AdminAccountSettingsScreenState
                         color: AppColors.danger),
                     title: Text(
                       adminText(context,
-                          ar: 'ما زالت بيانات الدخول الافتراضية مستخدمة. غيّر كلمة المرور والـ PIN الآن.',
-                          en: 'Default credentials are still in use. Change the password and PIN now.'),
+                          ar: 'رمز PIN الافتراضي لسه مستخدم على الجهاز ده. غيّره دلوقتي.',
+                          en: 'The default PIN is still in use on this device. Change it now.'),
                       style: TextStyle(fontSize: 12, color: AppColors.danger),
                     ),
                   ),
@@ -290,7 +307,7 @@ class _AdminAccountSettingsScreenState
           ),
           AdminSectionTitle(
             icon: Icons.history,
-            title: adminText(context, ar: 'آخر محاولات الدخول', en: 'Recent sign-in attempts'),
+            title: adminText(context, ar: 'آخر محاولات الدخول على الجهاز ده', en: 'Recent sign-ins on this device'),
           ),
           AdminCard(
             child: _log.isEmpty
@@ -322,24 +339,28 @@ class _AdminAccountSettingsScreenState
                     ],
                   ),
           ),
+          AdminListRow(
+            icon: Icons.shield_outlined,
+            color: AppColors.danger,
+            title: adminText(context, ar: 'محاولات الدخول على السيرفر', en: 'Server sign-in attempts'),
+            subtitle: adminText(context,
+                ar: 'كل الحسابات: المحظور وفك الحظر والجلسات الشغالة', en: 'All accounts: locked keys, unlock and active sessions'),
+            onTap: () => pushAdminPage(context, const PuseBackupScreen()),
+          ),
           AdminSectionTitle(
             icon: Icons.credit_card_outlined,
-            title: adminText(context,
-                ar: 'ربط بوابات الدفع الإلكتروني', en: 'Payment gateway links'),
+            title: adminText(context, ar: 'الدفع الإلكتروني', en: 'Online payments'),
           ),
-          AdminCard(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
-            child: Column(
-              children: [
-                _gateway('mada', 'mada', Icons.credit_card),
-                const Divider(height: 1),
-                _gateway('visa', 'Visa / Mastercard', Icons.payment),
-                const Divider(height: 1),
-                _gateway('applepay', 'Apple Pay', Icons.apple),
-                const Divider(height: 1),
-                _gateway('stcpay', 'stc pay', Icons.phone_iphone),
-              ],
-            ),
+          _paymobCard(),
+          const SizedBox(height: 8),
+          AdminListRow(
+            icon: Icons.account_balance_wallet_outlined,
+            color: AppColors.successDark,
+            title: adminText(context, ar: 'طرق التحويل (شحن وسحب المحفظة)', en: 'Transfer methods (wallet top-up & withdrawal)'),
+            subtitle: adminText(context,
+                ar: 'فودافون كاش، إنستاباي، تحويل بنكي... الأرقام اللي بتظهر لليوزر',
+                en: 'Vodafone Cash, InstaPay, bank... the numbers users see'),
+            onTap: () => pushAdminPage(context, const AdminFinanceSettingsScreen()),
           ),
         ],
       ),
@@ -360,25 +381,35 @@ class _AdminAccountSettingsScreenState
     );
   }
 
-  Widget _gateway(String key, String title, IconData icon) {
-    final on = _gateways[key] ?? false;
-    return ListTile(
-      dense: true,
-      leading: MotionIcon(icon, color: AppColors.info),
-      title: Text(title,
-          style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
-      subtitle: Text(
-        on
-            ? adminText(context, ar: 'متصل', en: 'Connected')
-            : adminText(context, ar: 'غير متصل', en: 'Disconnected'),
-        style: TextStyle(
-            fontSize: 10.5, color: on ? AppColors.successDark : AppColors.textSecondary),
-      ),
-      trailing: Switch(
-        value: on,
-        activeThumbColor: AppColors.successDark,
-        onChanged: (v) => setState(() => _gateways[key] = v),
-      ),
+  /// Paymob (card payments): connected or not, from the server settings.
+  Widget _paymobCard() {
+    final p = _paymob;
+    final error = _paymentsError;
+    final configured = p?.flag('configured') ?? false;
+    final missing = p == null ? const <String>[] : [for (final m in (p['missing'] as List? ?? const [])) '$m'];
+    final status = error != null
+        ? adminText(context, ar: 'مقدرناش نجيب الحالة: $error', en: 'Could not load the status: $error')
+        : p == null
+            ? adminText(context, ar: 'جاري التحميل...', en: 'Loading...')
+            : configured
+                ? adminText(context, ar: 'متصل ومتظبط على السيرفر', en: 'Connected and configured on the server')
+                : adminText(context,
+                    ar: 'مش متظبط: ناقص ${missing.join('، ')} في إعدادات Paymob على السيرفر',
+                    en: 'Not configured: missing ${missing.join(', ')} in the server Paymob settings');
+    final color = error != null || (p != null && !configured) ? AppColors.danger : AppColors.successDark;
+    return AdminCard(
+      child: Row(children: [
+        MotionIcon(Icons.payment, color: AppColors.info),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(adminText(context, ar: 'Paymob — الدفع بالكارت (فيزا / ماستركارد / ميزة)', en: 'Paymob — card payments (Visa / Mastercard / Meeza)'),
+                style: const TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold)),
+            const SizedBox(height: 4),
+            Text(status, style: TextStyle(fontSize: 11, color: p == null && error == null ? AppColors.textSecondary : color)),
+          ]),
+        ),
+      ]),
     );
   }
 }
