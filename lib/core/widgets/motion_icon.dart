@@ -93,7 +93,12 @@ class MotionIcon extends StatefulWidget {
   /// motion while the user is dragging so the drag gets all the frame time.
   static DateTime _lastScroll = DateTime.fromMillisecondsSinceEpoch(0);
 
-  static bool get _scrolling =>
+  static bool get _scrolling => isScrolling;
+
+  /// Whether a list anywhere in the app scrolled in the last moment. Entrance
+  /// animations skip themselves then, so items built while scrolling appear
+  /// in place instead of sliding or counting again.
+  static bool get isScrolling =>
       DateTime.now().difference(_lastScroll) < const Duration(milliseconds: 450);
 
   /// Called at the top of the app for every ScrollNotification (does not stop

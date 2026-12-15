@@ -7026,7 +7026,7 @@ abstract class AppLocalizations {
   /// No description provided for @productSupervisorRoleBadge.
   ///
   /// In ar, this message translates to:
-  /// **'مشرف المنتجات الجديدة'**
+  /// **'مشرف المنتجات'**
   String get productSupervisorRoleBadge;
 
   /// No description provided for @productReviewTab.
@@ -8293,7 +8293,7 @@ abstract class AppLocalizations {
   /// No description provided for @productReviewSubtitle.
   ///
   /// In ar, this message translates to:
-  /// **'مشرف مراجعة المنتجات الجديدة'**
+  /// **'مشرف المنتجات'**
   String get productReviewSubtitle;
 
   /// No description provided for @productPendingAdsCount.
@@ -9787,7 +9787,7 @@ abstract class AppLocalizations {
   /// No description provided for @productReportTitle.
   ///
   /// In ar, this message translates to:
-  /// **'تقارير قسم المنتجات الجديدة'**
+  /// **'تقارير قسم المنتجات'**
   String get productReportTitle;
 
   /// No description provided for @productReportExport.
@@ -13237,7 +13237,7 @@ abstract class AppLocalizations {
   /// No description provided for @sectionUsedGoods.
   ///
   /// In ar, this message translates to:
-  /// **'المستعمل ووصلني'**
+  /// **'المستعمل'**
   String get sectionUsedGoods;
 
   /// No description provided for @sectionUsedGoodsHint.

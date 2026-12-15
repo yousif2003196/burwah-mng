@@ -4,10 +4,12 @@ import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
+import 'package:barwah_app/core/security/admin_action_guard.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/app_snack_bar.dart';
-import 'package:barwah_app/core/widgets/change_password_dialog.dart';
+import 'package:barwah_app/features/admin/data/admin_account_api.dart';
 import 'package:barwah_app/features/admin/data/admin_platform_api.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_account_dialogs.dart';
 import 'package:barwah_app/features/admin/presentation/screens/puse/puse_backup_screen.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_subpage.dart';
 import 'package:barwah_app/features/finance/presentation/screens/admin_finance_controls.dart' show AdminFinanceSettingsScreen;
@@ -20,7 +22,8 @@ import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.da
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
 /// Admin account settings: the signed-in account (from the server session),
-/// password (server), device PIN / 2FA / idle sign-out (this device), and the
+/// email + password + PIN + 2FA (all on the server), idle sign-out (this
+/// device), and the
 /// real payment setup (Paymob card status + finance transfer methods).
 class AdminAccountSettingsScreen extends StatefulWidget {
   const AdminAccountSettingsScreen({super.key});
@@ -34,7 +37,9 @@ class _AdminAccountSettingsScreenState
     extends State<AdminAccountSettingsScreen> {
   final _security = AdminSecurityStore();
   bool _twoFactor = true;
-  bool _defaults = false;
+  /// The server has no PIN for this account yet (null while loading / offline).
+  bool? _noServerPin;
+  String? _pinError;
   int _idleMinutes = 10;
   List<AdminLoginAttempt> _log = const [];
   final _platform = AdminPlatformApi(sl<OpsApi>());
@@ -50,19 +55,30 @@ class _AdminAccountSettingsScreenState
 
   Future<void> _load() async {
     try {
-      final twoFactor = await _security.twoFactorEnabled();
-      final defaults = await _security.usesDefaultPin();
       final idle = await _security.idleMinutes();
       final log = await _security.getLog();
       if (!mounted) return;
       setState(() {
-        _twoFactor = twoFactor;
-        _defaults = defaults;
         _idleMinutes = idle;
         _log = log;
       });
     } catch (_) {
       // Keep the defaults if reading fails.
+    }
+    try {
+      final status = await sl<AdminAccountApi>().pinStatus();
+      if (!mounted) return;
+      setState(() {
+        _twoFactor = status.twoFactorEnabled;
+        _noServerPin = !status.hasPin;
+        _pinError = null;
+      });
+    } on AdminAccountException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _noServerPin = null;
+        _pinError = error.message;
+      });
     }
     final payments = await _platform.paymentsStatus();
     if (!mounted) return;
@@ -90,103 +106,42 @@ class _AdminAccountSettingsScreenState
     }
   }
 
-  /// Asks for a new value with confirmation. Returns null when cancelled.
-  Future<String?> _askSecret({
-    required String titleAr,
-    required String titleEn,
-    required String? Function(String) validate,
-    required bool numeric,
-  }) {
-    final first = TextEditingController();
-    final second = TextEditingController();
-    return showDialog<String>(
-      context: context,
-      builder: (dialogContext) {
-        String? error;
-        return StatefulBuilder(
-          builder: (_, setLocal) => AlertDialog(
-            title: Text(adminText(dialogContext, ar: titleAr, en: titleEn)),
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: first,
-                  obscureText: true,
-                  keyboardType: numeric ? TextInputType.number : null,
-                  decoration: InputDecoration(
-                    labelText: adminText(dialogContext, ar: 'القيمة الجديدة', en: 'New value'),
-                  ),
-                ),
-                TextField(
-                  controller: second,
-                  obscureText: true,
-                  keyboardType: numeric ? TextInputType.number : null,
-                  decoration: InputDecoration(
-                    labelText: adminText(dialogContext, ar: 'تأكيد القيمة', en: 'Confirm'),
-                    errorText: error,
-                  ),
-                ),
-              ],
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.of(dialogContext).pop(),
-                child: Text(adminText(dialogContext, ar: 'إلغاء', en: 'Cancel')),
-              ),
-              TextButton(
-                onPressed: () {
-                  final problem = validate(first.text);
-                  if (problem != null) {
-                    setLocal(() => error = problem);
-                  } else if (first.text != second.text) {
-                    setLocal(() => error = adminText(dialogContext,
-                        ar: 'القيمتان غير متطابقتين', en: 'Values do not match'));
-                  } else {
-                    Navigator.of(dialogContext).pop(first.text);
-                  }
-                },
-                child: Text(adminText(dialogContext, ar: 'حفظ', en: 'Save')),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
+  /// The sign-in password, on the server. Signs out everywhere on success.
+  Future<void> _changePassword() => showAdminChangePasswordDialog(context);
 
-  /// The real account password, on the server (the one used to sign in).
-  Future<void> _changePassword() async {
-    final ok = await confirmAdminPin(context,
-        reasonAr: 'تغيير كلمة المرور يتطلب تأكيد الهوية.',
-        reasonEn: 'Changing the password needs identity confirmation.');
-    if (!ok || !mounted) return;
-    final arabic = Localizations.localeOf(context).languageCode == 'ar';
-    await showChangePasswordDialog(context, arabic: arabic);
-  }
+  /// The sign-in email, on the server. Signs out everywhere on success.
+  Future<void> _changeEmail() => showAdminChangeEmailDialog(context);
 
+  /// The second-factor PIN lives on the server: first time it is saved with
+  /// the account password, after that changed with the old PIN (or password).
   Future<void> _changePin() async {
-    final ok = await confirmAdminPin(context,
-        reasonAr: 'تغيير الرمز يتطلب تأكيد الهوية.',
-        reasonEn: 'Changing the PIN needs identity confirmation.');
-    if (!ok || !mounted) return;
-    final value = await _askSecret(
-      titleAr: 'رمز PIN جديد (6 أرقام)',
-      titleEn: 'New PIN (6 digits)',
-      validate: (v) => RegExp(r'^\d{6}$').hasMatch(v)
-          ? null
-          : adminText(context, ar: 'الرمز 6 أرقام', en: 'PIN must be 6 digits'),
-      numeric: true,
-    );
-    if (value == null) return;
-    await _guarded(() => _security.setPin(value));
+    final guarded = await confirmAdminAction(context, reason: 'أكّد هويتك عشان تغيّر رمز PIN');
+    if (!guarded || !mounted) return;
+    final saved = _noServerPin == true
+        ? await showSetServerPinDialog(context)
+        : await showChangeServerPinDialog(context);
+    if (!mounted) return;
+    if (saved) {
+      AppSnackBar.showSuccess(
+          context, adminText(context, ar: 'تم حفظ رمز PIN على السيرفر', en: 'PIN saved on the server'));
+    }
+    await _load();
   }
 
   Future<void> _toggleTwoFactor(bool enable) async {
-    final ok = await confirmAdminPin(context,
-        reasonAr: 'تغيير التحقق بخطوتين يتطلب تأكيد الهوية.',
-        reasonEn: 'Changing 2FA needs identity confirmation.');
-    if (!ok || !mounted) return;
-    await _guarded(() => _security.setTwoFactor(enable));
+    if (_noServerPin != false) {
+      AppSnackBar.showError(
+        context,
+        _pinError ??
+            adminText(context,
+                ar: 'احفظ رمز PIN على السيرفر الأول', en: 'Save your PIN on the server first'),
+      );
+      return;
+    }
+    final guarded = await confirmAdminAction(context, reason: 'أكّد هويتك عشان تغيّر التحقق بخطوتين');
+    if (!guarded || !mounted) return;
+    final changed = await showServerTwoFactorDialog(context, enable: enable);
+    if (changed) await _load();
   }
 
   String _stamp(DateTime d) {
@@ -231,6 +186,15 @@ class _AdminAccountSettingsScreenState
                 SizedBox(
                   width: double.infinity,
                   child: AdminPrimaryButton(
+                    label: adminText(context, ar: 'تغيير البريد الإلكتروني', en: 'Change email'),
+                    outlined: true,
+                    onPressed: _changeEmail,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: AdminPrimaryButton(
                     label: adminText(context, ar: 'تغيير كلمة المرور', en: 'Change password'),
                     outlined: true,
                     onPressed: _changePassword,
@@ -240,7 +204,9 @@ class _AdminAccountSettingsScreenState
                 SizedBox(
                   width: double.infinity,
                   child: AdminPrimaryButton(
-                    label: adminText(context, ar: 'تغيير رمز PIN (على الجهاز ده)', en: 'Change PIN (this device)'),
+                    label: adminText(context,
+                        ar: _noServerPin == true ? 'احفظ رمز PIN على السيرفر' : 'تغيير رمز PIN',
+                        en: _noServerPin == true ? 'Save PIN on the server' : 'Change PIN'),
                     outlined: true,
                     onPressed: _changePin,
                   ),
@@ -256,15 +222,16 @@ class _AdminAccountSettingsScreenState
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             child: Column(
               children: [
-                if (_defaults)
+                if (_noServerPin == true || _pinError != null)
                   ListTile(
                     dense: true,
                     leading: MotionIcon(Icons.warning_amber_rounded,
                         color: AppColors.danger),
                     title: Text(
-                      adminText(context,
-                          ar: 'رمز PIN الافتراضي لسه مستخدم على الجهاز ده. غيّره دلوقتي.',
-                          en: 'The default PIN is still in use on this device. Change it now.'),
+                      _pinError ??
+                          adminText(context,
+                              ar: 'لسه محفظتش رمز PIN على السيرفر. احفظه دلوقتي.',
+                              en: 'No PIN saved on the server yet. Save it now.'),
                       style: TextStyle(fontSize: 12, color: AppColors.danger),
                     ),
                   ),
@@ -297,8 +264,10 @@ class _AdminAccountSettingsScreenState
                           child: Text(adminText(context, ar: '$m دقيقة', en: '$m min')),
                         ),
                     ],
-                    onChanged: (m) {
-                      if (m != null) _guarded(() => _security.setIdleMinutes(m));
+                    onChanged: (m) async {
+                      if (m == null) return;
+                      if (!await confirmAdminAction(context)) return;
+                      await _guarded(() => _security.setIdleMinutes(m));
                     },
                   ),
                 ),

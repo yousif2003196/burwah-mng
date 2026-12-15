@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/security/admin_action_guard.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/app_snack_bar.dart';
 import 'package:barwah_app/features/admin/data/datasources/admin_subscription_store.dart';
@@ -104,6 +105,7 @@ class _AdminSubscriptionsScreenState extends State<AdminSubscriptionsScreen> {
   }
 
   Future<void> _run(Future<void> Function() action, String okAr, String okEn) async {
+    if (!await confirmAdminAction(context) || !mounted) return;
     try {
       await action();
       if (!mounted) return;

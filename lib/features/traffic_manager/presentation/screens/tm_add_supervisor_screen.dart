@@ -20,9 +20,14 @@ import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_comm
 /// an existing supervisor's cities and permissions, or distributes one that
 /// is not distributed yet. Cities or whole governorates outside his own go in
 /// «محافظات ومدن إضافية» ([ExtraAreasEditor]). Pops `true` on success.
+/// With [asAdmin] (the admin from the Team tab) the account is created right away, no request to anyone:
+/// he picks the traffic manager it goes under (or none = the executive manager's).
 class TmAddSupervisorScreen extends StatefulWidget {
-  const TmAddSupervisorScreen({super.key, this.supervisor, this.allowedTypes, this.isGeneral = false});
+  const TmAddSupervisorScreen({super.key, this.supervisor, this.allowedTypes, this.isGeneral = false, this.asAdmin = false});
   final Json? supervisor;
+
+  /// الأدمن بيضيف المشرف على طول (من غير موافقة المدير التنفيذي).
+  final bool asAdmin;
 
   /// New supervisor: the types this traffic manager may ask for (null = every type).
   final List<String>? allowedTypes;
@@ -40,7 +45,20 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
   final _note = TextEditingController();
-  late final List<String> _types = (widget.allowedTypes?.isNotEmpty ?? false) ? widget.allowedTypes! : tmTypes;
+  late final List<String> _baseTypes = (widget.allowedTypes?.isNotEmpty ?? false) ? widget.allowedTypes! : tmTypes;
+
+  /// الأدمن: مديرين الحركة، واللي اختاره (null = من غير مدير حركة، تبع المدير التنفيذي).
+  List<Json>? _managers;
+  String? _managersError;
+  Json? _manager;
+
+  /// الأنواع المسموحة: للأدمن حسب مدير الحركة اللي اختاره (من غير مدير = كل الأنواع).
+  List<String> get _types {
+    if (!_adminAdd || _manager == null) return _baseTypes;
+    final allowed = _manager!.strs('allowedTypes');
+    return allowed.isEmpty ? tmTypes : tmTypes.where(allowed.contains).toList();
+  }
+
   late String _type = widget.supervisor?.str('type', _types.first) ?? _types.first;
   late Set<String> _perms = _editing ? widget.supervisor!.strs('permissions').toSet() : tmPermissionsOf(_type).toSet();
   final _cities = <int>{};
@@ -56,13 +74,36 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
 
   bool get _editing => widget.supervisor != null;
 
+  /// الأدمن بيضيف مشرف جديد (على طول).
+  bool get _adminAdd => widget.asAdmin && !_editing;
+
   /// Adding for the general traffic manager: no area to pick.
-  bool get _noArea => !_editing && widget.isGeneral;
+  bool get _noArea =>
+      !_editing && (_adminAdd ? _manager?.str('kind') == 'general' : widget.isGeneral);
 
   @override
   void initState() {
     super.initState();
     _loadCities();
+    if (_adminAdd) _loadManagers();
+  }
+
+  Future<void> _loadManagers() async {
+    setState(() => _managersError = null);
+    final r = await tmApi.trafficManagersForAdmin();
+    if (!mounted) return;
+    setState(() => r.fold((f) => _managersError = f.message, (list) => _managers = list));
+  }
+
+  void _pickManager(Json? m) {
+    setState(() {
+      _manager = m;
+      final types = _types;
+      if (!types.contains(_type)) {
+        _type = types.first;
+        _perms = tmPermissionsOf(_type).toSet();
+      }
+    });
   }
 
   @override
@@ -155,7 +196,8 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
               permissions: perms,
               extraAreas: _noArea ? const [] : extra,
               allowShared: allowShared,
-              note: _note.text.trim().isEmpty ? null : _note.text.trim(),
+              note: _adminAdd || _note.text.trim().isEmpty ? null : _note.text.trim(),
+              managerId: _adminAdd ? _manager?.integer('id') : null,
             );
     // مدن عليها مشرف من نفس النوع: تحذير باسمه، ومدير الحركة يختار يحط فيها أكتر من مشرف أو يرجع يعدّل.
     final first = await run(false);
@@ -202,14 +244,60 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
     return OpsPage(
       title: _editing
           ? (s!.str('status') == 'undistributed' ? tr(context, 'توزيع ${s.str('name')}', 'Distribute ${s.str('name')}') : tr(context, 'المدن والصلاحيات', 'Cities & permissions'))
-          : tr(context, 'طلب إضافة مشرف', 'Request a supervisor'),
+          : _adminAdd
+              ? tr(context, 'إضافة مشرف', 'Add a supervisor')
+              : tr(context, 'طلب إضافة مشرف', 'Request a supervisor'),
       subtitle: _editing
           ? s!.str('name')
-          : tr(context, 'البيانات بتروح للمدير التنفيذي، والحساب بيتعمل بيها أول ما يوافق',
-              'The data goes to the executive manager; the account is created as soon as he approves'),
+          : _adminAdd
+              ? tr(context, 'الحساب بيتعمل على طول من غير موافقة حد', 'The account is created right away, no approval needed')
+              : tr(context, 'البيانات بتروح للمدير التنفيذي، والحساب بيتعمل بيها أول ما يوافق',
+                  'The data goes to the executive manager; the account is created as soon as he approves'),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 30),
         children: [
+          if (_adminAdd) ...[
+            OpsCard(
+              padding: const EdgeInsets.all(14),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                OpsLabel(tr(context, 'تحت مدير الحركة', 'Under traffic manager')),
+                if (_managersError != null)
+                  OpsErrorView(message: _managersError!, onRetry: _loadManagers)
+                else if (_managers == null)
+                  const Padding(padding: EdgeInsets.all(12), child: Center(child: CircularProgressIndicator()))
+                else
+                  DropdownButtonFormField<int>(
+                    initialValue: _manager?.integer('id') ?? 0,
+                    isExpanded: true,
+                    decoration: InputDecoration(
+                      filled: true,
+                      fillColor: AppColors.surface,
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                    ),
+                    items: [
+                      DropdownMenuItem(
+                        value: 0,
+                        child: Text(tr(context, 'من غير مدير حركة (تبع المدير التنفيذي)', 'No traffic manager (executive manager)'),
+                            overflow: TextOverflow.ellipsis),
+                      ),
+                      for (final m in _managers!)
+                        DropdownMenuItem(
+                          value: m.integer('id'),
+                          child: Text(
+                            [m.str('name'), m.str('kindAr')].where((x) => x.isNotEmpty).join(' · '),
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                    onChanged: _busy
+                        ? null
+                        : (id) => _pickManager(id == null || id == 0 ? null : _managers!.firstWhere((m) => m.integer('id') == id)),
+                  ),
+              ]),
+            ),
+            const SizedBox(height: 10),
+          ],
           OpsCard(
             padding: const EdgeInsets.all(14),
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -271,11 +359,12 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
                       tr(context, '9 حروف على الأقل فيها حرف كبير وحرف صغير ورمز (مثل @)', 'At least 9 characters with upper, lower and a symbol')),
                   onChanged: (_) => setState(() {}),
                 ),
-                OpsField(
-                  label: tr(context, 'ملاحظة للمدير التنفيذي (اختياري)', 'Note to the executive manager (optional)'),
-                  controller: _note,
-                  maxLines: 2,
-                ),
+                if (!_adminAdd)
+                  OpsField(
+                    label: tr(context, 'ملاحظة للمدير التنفيذي (اختياري)', 'Note to the executive manager (optional)'),
+                    controller: _note,
+                    maxLines: 2,
+                  ),
               ]),
             ),
           ],
@@ -395,7 +484,11 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
           ),
           const SizedBox(height: 14),
           OpsButton(
-            label: _editing ? tr(context, 'حفظ', 'Save') : tr(context, 'ابعت للمدير التنفيذي', 'Send to the executive manager'),
+            label: _editing
+                ? tr(context, 'حفظ', 'Save')
+                : _adminAdd
+                    ? tr(context, 'إضافة المشرف', 'Add supervisor')
+                    : tr(context, 'ابعت للمدير التنفيذي', 'Send to the executive manager'),
             busy: _busy,
             onPressed: _valid && !_busy ? _submit : null,
           ),

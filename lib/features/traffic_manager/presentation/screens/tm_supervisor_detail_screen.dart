@@ -30,6 +30,17 @@ class TmSupervisorDetailScreen extends StatefulWidget {
 class _TmSupervisorDetailScreenState extends State<TmSupervisorDetailScreen> {
   late final RemoteCubit<Json> _cubit = RemoteCubit<Json>(_load)..load();
 
+  /// الأدمن: الحذف بيتنفّذ على طول (مش طلب).
+  bool _admin = false;
+
+  @override
+  void initState() {
+    super.initState();
+    TmKindInfo.load().then((info) {
+      if (mounted && info.isAdmin) setState(() => _admin = true);
+    }, onError: (_) {});
+  }
+
   /// Detail + first page of the log in one read.
   TmResult<Json> _load() async {
     final detail = await tmApi.supervisor(widget.supervisorId);
@@ -64,7 +75,10 @@ class _TmSupervisorDetailScreenState extends State<TmSupervisorDetailScreen> {
     );
     if (r == null || !mounted) return;
     await _act(() => tmApi.message(_id,
-        title: directive ? tr(context, 'توجيه من مدير الحركة', 'Directive from traffic manager') : r.title, message: r.text));
+        title: directive
+            ? (_admin ? tr(context, 'توجيه من الإدارة', 'Directive from the admin') : tr(context, 'توجيه من مدير الحركة', 'Directive from traffic manager'))
+            : r.title,
+        message: r.text));
   }
 
   Future<void> _suspend(Json s) async {
@@ -84,15 +98,24 @@ class _TmSupervisorDetailScreenState extends State<TmSupervisorDetailScreen> {
   Future<void> _deleteRequest(Json s) async {
     final r = await _showTextSheet(
       context,
-      title: tr(context, 'طلب حذف ${s.str('name')}', 'Delete request for ${s.str('name')}'),
-      subtitle: tr(context, 'الحذف محتاج موافقة الإدارة', 'Deletion needs admin approval'),
+      title: _admin ? tr(context, 'حذف ${s.str('name')}', 'Delete ${s.str('name')}') : tr(context, 'طلب حذف ${s.str('name')}', 'Delete request for ${s.str('name')}'),
+      subtitle: _admin
+          ? tr(context, 'الحساب هيتقفل ويتحذف على طول', 'The account is closed and deleted right away')
+          : tr(context, 'الحذف محتاج موافقة الإدارة', 'Deletion needs admin approval'),
       icon: Icons.delete_outline,
       tone: OpsTone.danger,
       label: tr(context, 'السبب', 'Reason'),
-      submit: tr(context, 'إرسال الطلب', 'Send request'),
+      submit: _admin ? tr(context, 'حذف', 'Delete') : tr(context, 'إرسال الطلب', 'Send request'),
     );
     if (r == null || !mounted) return;
-    await _act(() => tmApi.deleteRequest(_id, r.text));
+    final deleted = await tmRun(context, () => tmApi.deleteRequest(_id, r.text));
+    if (!mounted || !deleted) return;
+    // الأدمن: الحساب اتحذف خلاص، فنرجع للقايمة.
+    if (_admin) {
+      Navigator.of(context).pop();
+    } else {
+      _cubit.load();
+    }
   }
 
   Future<void> _logoutAll(Json s) async {
@@ -221,7 +244,10 @@ class _TmSupervisorDetailScreenState extends State<TmSupervisorDetailScreen> {
         suspended
             ? OpsButton(label: tr(context, 'إعادة تفعيل', 'Reactivate'), kind: OpsButtonKind.primary, onPressed: () => _act(() => tmApi.reactivate(_id)))
             : OpsButton(label: tr(context, 'تعليق', 'Suspend'), kind: OpsButtonKind.warning, onPressed: () => _suspend(s)),
-        OpsButton(label: tr(context, 'طلب حذف', 'Delete request'), kind: OpsButtonKind.danger, onPressed: () => _deleteRequest(s)),
+        OpsButton(
+            label: _admin ? tr(context, 'حذف', 'Delete') : tr(context, 'طلب حذف', 'Delete request'),
+            kind: OpsButtonKind.danger,
+            onPressed: () => _deleteRequest(s)),
       ]),
       const SizedBox(height: 8),
       OpsButton(label: tr(context, 'تسجيل خروج من كل الأجهزة', 'Log out everywhere'), icon: Icons.logout, kind: OpsButtonKind.outline, onPressed: () => _logoutAll(s)),

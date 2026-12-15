@@ -82,11 +82,27 @@ class TrafficManagerApi {
       });
 
   /// tab: waiting | decided. kind: products | used | services | merchants.
-  TmResult<Json> requests({String tab = 'waiting', String? kind, String? status, int? cityId, String? search}) =>
-      _obj('requests', {'tab': tab, 'kind': kind, 'status': status, ...TmPlace.query(cityId), 'search': search});
+  /// [managerId]: الأدمن بس، يقصر القايمة على مشرفين مدير حركة واحد (من غيره = كل المشرفين).
+  TmResult<Json> requests({String tab = 'waiting', String? kind, String? status, int? cityId, String? search, int? managerId}) =>
+      _obj('requests', {
+        'tab': tab,
+        'kind': kind,
+        'status': status,
+        ...TmPlace.query(cityId),
+        'search': search,
+        'managerId': managerId,
+      });
 
-  TmResult<Json> decisions({String? status, String? kind, int? cityId, String? search}) =>
-      _obj('decisions', {'status': status, 'kind': kind, ...TmPlace.query(cityId), 'search': search});
+  /// الأدمن: قرارات كل مديرين الحركة (أو [managerId] بس)، وكل قرار فيه managerName.
+  TmResult<Json> decisions({String? status, String? kind, int? cityId, String? search, int? managerId}) =>
+      _obj('decisions', {'status': status, 'kind': kind, ...TmPlace.query(cityId), 'search': search, 'managerId': managerId});
+
+  /// الأدمن بس: نظرة عامة على كل مديرين الحركة مع بعض. {days, totals{...}, flow{pendingAtSupervisors,
+  /// pendingBySub[], supervisorsDecisions{approved,held,rejected,deleted}, waitingForManagers, waitingForExecutive,
+  /// managerDecisions{total,confirm,accept,reject,redirect}, adminDecisions, escalationsAtManagers,
+  /// escalationsAtExecutive, escalationsAtAdmin}, byType[], workflowTrend[], managers[{id (null = تبع المدير
+  /// التنفيذي), name, online, supervisors, pendingAtSupervisors, waitingForManager, managerDecisions, ...}]}.
+  TmResult<Json> managersOverview() => _obj('managers-overview');
 
   TmResult<List<Json>> redirectCandidates({required String kind, int? excludeId}) =>
       _list('redirect-candidates', {'kind': kind, 'excludeId': excludeId});
@@ -169,6 +185,7 @@ class TrafficManagerApi {
     List<int> extraAreas = const [],
     bool allowShared = false,
     String? note,
+    int? managerId,
   }) =>
       _post('supervisors/add-requests', {
         'fullName': fullName,
@@ -182,7 +199,13 @@ class TrafficManagerApi {
         'extraAreas': extraAreas,
         'allowShared': allowShared,
         'note': note,
+        // الأدمن بس: مدير الحركة اللي المشرف هيبقى تحته (null = تبع المدير التنفيذي). السيرفر بينشئ الحساب على طول.
+        'managerId': managerId,
       });
+
+  /// الأدمن بس: كل مديرين الحركة (عشان يختار المشرف الجديد تحت مين) {id,name,kind,kindAr,allowedTypes,...}.
+  TmResult<List<Json>> trafficManagersForAdmin() =>
+      OpsApi.guard(() async => asJsonList(await _api.get('api/BossOfSupervisor/traffic-managers')));
 
   /// Supervisor add requests to the executive manager (the traffic manager no
   /// longer creates accounts). [{id,type,typeAr,areaKeys,areasText,note,status,
@@ -261,5 +284,6 @@ class TrafficManagerApi {
       });
   TmResult<List<Json>> broadcastHistory() => _list('broadcast/history');
 
-  TmResult<Json> couriersSupervisors() => _obj('couriers-supervisors');
+  /// [managerId]: الأدمن بس (من غيره = كل مشرفين المناديب في التطبيق).
+  TmResult<Json> couriersSupervisors({int? managerId}) => _obj('couriers-supervisors', {'managerId': managerId});
 }

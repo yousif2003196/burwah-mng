@@ -112,6 +112,23 @@ class TmRequestCard extends StatelessWidget {
               : '${item.tmSupervisorName} (${_typeShort(context, supType)})',
           reason: reason,
         ),
+        // الأدمن بس بيوصله managerName / managerId: المشرف ده تبع مين.
+        if (item.containsKey('managerId'))
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Row(children: [
+              Icon(Icons.account_tree_outlined, size: 14, color: AppColors.textMuted),
+              const SizedBox(width: 4),
+              Expanded(
+                child: Text(
+                  item.strOrNull('managerName') == null
+                      ? tr(context, 'مشرف تبع المدير التنفيذي مباشرة', 'Reports to the executive director')
+                      : tr(context, 'مدير الحركة: ${item.str('managerName')}', 'Traffic manager: ${item.str('managerName')}'),
+                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                ),
+              ),
+            ]),
+          ),
         if (actions.isNotEmpty) ...[
           const SizedBox(height: 10),
           OpsButtonRow(children: actions),
@@ -182,12 +199,19 @@ class TmDecisionCard extends StatelessWidget {
             if (original != null) tr(context, 'قرار المشرف: $original', 'Supervisor: $original'),
             if (item.strOrNull('originalStatus') != null) tmStatusLabel(context, item.str('originalStatus')),
             if (target != null) tr(context, 'اتحوّل لـ $target', 'Sent to $target'),
+            // الأدمن: مين خد القرار.
+            if (item.strOrNull('managerName') != null)
+              tr(context, 'القرار: ${item.str('managerName')}', 'By: ${item.str('managerName')}'),
           ].join(' · '),
           style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary),
         ),
         if (note.isNotEmpty) ...[
           const SizedBox(height: 6),
-          TmReasonBox(who: tr(context, 'ملاحظتك', 'Your note'), reason: note),
+          TmReasonBox(
+              who: item.strOrNull('managerName') != null
+                  ? tr(context, 'ملاحظة ${item.str('managerName')}', 'Note by ${item.str('managerName')}')
+                  : tr(context, 'ملاحظتك', 'Your note'),
+              reason: note),
         ],
       ]),
     );

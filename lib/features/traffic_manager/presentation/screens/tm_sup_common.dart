@@ -35,6 +35,9 @@ class TmKindInfo {
   bool get isMerchants => kind == 'merchants';
   bool get isOperations => kind == 'operations';
   bool get isGeneral => kind == 'general';
+
+  /// الأدمن فاتح شاشات مدير الحركة من تبويب الفريق: بيضيف ويعدّل ويحذف على طول من غير طلبات.
+  bool get isAdmin => kind == 'admin';
   bool handles(String type) => allowedTypes.contains(type == 'used' ? 'products' : type);
 
   static Future<TmKindInfo>? _cached;

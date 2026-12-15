@@ -7,6 +7,7 @@ import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchants_api.dart';
 import 'package:barwah_app/features/merchants/presentation/widgets/escalations/merchant_escalation_sheet.dart';
 import 'package:barwah_app/features/support/data/datasources/support_inbox_api_data_source.dart';
+import 'package:barwah_app/features/support/presentation/widgets/ticket_attachments_strip.dart';
 import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 /// شكاوى التجار: تذاكر الدعم من السيرفر (api/Supporter/Inbox) اللي تصنيفها "التجار".
@@ -225,6 +226,7 @@ class _MerchantComplaintsScreenState extends State<MerchantComplaintsScreen> {
                   ),
                 ),
               if (t.serviceRequestNumber.isNotEmpty ||
+                  t.orderNumber.isNotEmpty ||
                   t.providerName.isNotEmpty)
                 Padding(
                   padding: const EdgeInsets.only(top: 4),
@@ -232,6 +234,7 @@ class _MerchantComplaintsScreenState extends State<MerchantComplaintsScreen> {
                     [
                       if (t.serviceRequestNumber.isNotEmpty)
                         'طلب ${t.serviceRequestNumber}',
+                      if (t.orderNumber.isNotEmpty) 'طلب ${t.orderNumber}',
                       if (t.providerName.isNotEmpty) t.providerName,
                     ].join(' · '),
                     style:
@@ -241,6 +244,10 @@ class _MerchantComplaintsScreenState extends State<MerchantComplaintsScreen> {
               const SizedBox(height: 12),
               SelectableText(t.description,
                   style: TextStyle(color: AppColors.textPrimary, height: 1.5)),
+              if (t.attachments.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                TicketAttachmentsStrip(urls: t.attachments),
+              ],
               const SizedBox(height: 16),
               if (!t.isClosed) ...[
                 SizedBox(

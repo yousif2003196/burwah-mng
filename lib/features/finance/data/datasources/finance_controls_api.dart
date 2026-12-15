@@ -73,6 +73,9 @@ class FinanceControlsApi {
   Future<OpsResult> closeDay({required String day, required double bankBalance, String? note}) =>
       _api.post('$_base/day-close', {'day': day, 'bankBalance': bankBalance, 'note': note});
 
+  /// المشرف المالي: يقدر يسجّل خروج؟ (لازم يقفل يوم النهارده الأول.)
+  Future<Map<String, dynamic>> logoutCheck() async => asJson(await _api.get('$_base/logout-check'));
+
   Future<Map<String, dynamic>> summary() async => asJson(await _api.get('$_base/summary'));
 
   Future<List<Map<String, dynamic>>> myFinanceRequests({int? status}) async =>

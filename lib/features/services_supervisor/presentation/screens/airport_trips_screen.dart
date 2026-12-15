@@ -234,6 +234,14 @@ class _TripCard extends StatelessWidget {
                 '${executor.isEmpty ? '' : ' · السواق: ${executor['name']}'}',
                 style: TextStyle(fontSize: 11, color: AppColors.textMuted),
               ),
+              if ('${row['ownerPhone'] ?? ''}'.isNotEmpty || '${row['ownerEmail'] ?? ''}'.isNotEmpty)
+                SelectableText(
+                  [
+                    if ('${row['ownerPhone'] ?? ''}'.isNotEmpty) 'موبايل: ${row['ownerPhone']}',
+                    if ('${row['ownerEmail'] ?? ''}'.isNotEmpty) 'إيميل: ${row['ownerEmail']}',
+                  ].join(' · '),
+                  style: TextStyle(fontSize: 11, color: AppColors.textMuted),
+                ),
               if (row['counterPrice'] != null)
                 Text(
                   'العميل عارض ${_money(row['counterPrice'])}: ${row['counterReason'] ?? ''}',

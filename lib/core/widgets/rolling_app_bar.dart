@@ -65,7 +65,7 @@ class _RollingAppBarState extends State<RollingAppBar>
       value: widget.docked ? 1 : 0,
       duration: _openTime,
       reverseDuration: _closeTime,
-    );
+    )..addStatusListener(_onRollStatus);
     _portal.show();
   }
 
@@ -81,6 +81,16 @@ class _RollingAppBarState extends State<RollingAppBar>
     if (widget.docked == oldWidget.docked) return;
     _open = false;
     _run(widget.docked);
+  }
+
+  void _onRollStatus(AnimationStatus status) {
+    // Moving in either direction switches between the in-place bar and the
+    // rolling layer.
+    if (!mounted) return;
+    if (status == AnimationStatus.completed ||
+        status == AnimationStatus.dismissed) {
+      setState(() {});
+    }
   }
 
   void _run(bool forward) {
@@ -112,6 +122,25 @@ class _RollingAppBarState extends State<RollingAppBar>
   @override
   Widget build(BuildContext context) {
     final top = MediaQuery.paddingOf(context).top;
+    // Docked and not moving: the bar is drawn in place, in the Scaffold's own
+    // bar slot. Drawing it in an overlay layer tied to the page meant that
+    // when the page under it failed (an error from the server or the app),
+    // the layer could lose its place and the bar vanished until the app was
+    // restarted.
+    if (widget.docked && !_open && !_roll.isAnimating) {
+      return SizedBox(
+        width: double.infinity,
+        height: widget.toolbarHeight + top,
+        child: ClipRect(
+          child: OverflowBox(
+            alignment: Alignment.topCenter,
+            minHeight: 0,
+            maxHeight: double.infinity,
+            child: widget.bar,
+          ),
+        ),
+      );
+    }
     return CompositedTransformTarget(
       link: _link,
       child: OverlayPortal(

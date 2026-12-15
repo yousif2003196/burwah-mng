@@ -26,7 +26,7 @@ class TmDecisionsScreen extends StatefulWidget {
 
 class _TmDecisionsScreenState extends State<TmDecisionsScreen> {
   /// held | rejected | mine
-  late String _tab = widget.initialStatus == 'rejected' ? 'rejected' : 'held';
+  late String _tab = switch (widget.initialStatus) { 'rejected' => 'rejected', 'mine' => 'mine', _ => 'held' };
   String? _kind;
   Json _counts = const {};
   late final RemoteCubit<Json> _cubit = RemoteCubit<Json>(_loader)..load();

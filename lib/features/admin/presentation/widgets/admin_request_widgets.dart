@@ -7,7 +7,7 @@ import 'package:barwah_app/features/admin/domain/entities/admin_request.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_request_details_sheet.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_request_dialogs.dart';
-import 'package:barwah_app/features/admin/presentation/widgets/admin_pin_dialog.dart';
+import 'package:barwah_app/core/security/admin_action_guard.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/features/messaging/presentation/screens/account_conversations_screen.dart';
@@ -86,20 +86,16 @@ class AdminRequestCard extends StatelessWidget {
     BuildContext context,
     AdminRequestStatus status,
   ) async {
-    if (status == AdminRequestStatus.approved) {
-      final confirmed = await confirmAdminPin(
-        context,
-        reasonAr: 'اعتماد هذا الطلب إجراء حساس ويتطلب تأكيد الهوية.',
-        reasonEn: 'Approving this request is sensitive and needs identity confirmation.',
-      );
-      if (!confirmed || !context.mounted) return;
-    }
     String note = '';
     if (status != AdminRequestStatus.approved) {
       final reason = await askAdminDecisionNote(context, request, status);
       if (reason == null || !context.mounted) return;
       note = reason;
     }
+    // Every decision (approve / freeze / reject): fingerprint / Face ID /
+    // device lock first.
+    final confirmed = await confirmAdminAction(context);
+    if (!confirmed || !context.mounted) return;
     try {
       await AdminRequestStore().decide(request.id, status, note);
       if (!context.mounted) return;
@@ -128,6 +124,7 @@ class AdminRequestCard extends StatelessWidget {
   Future<void> _unfreeze(BuildContext context) async {
     final confirmed = await confirmAdminUnfreeze(context);
     if (confirmed != true || !context.mounted) return;
+    if (!await confirmAdminAction(context) || !context.mounted) return;
     try {
       await AdminRequestStore().unfreeze(request.id);
       if (!context.mounted) return;

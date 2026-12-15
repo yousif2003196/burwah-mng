@@ -11,6 +11,7 @@ import 'package:barwah_app/features/finance/presentation/screens/finance_reports
 import 'package:barwah_app/features/finance/presentation/screens/payouts_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/finance_my_profile_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/finance_overview_screen.dart';
+import 'package:barwah_app/features/finance/presentation/widgets/finance_logout_gate.dart';
 import 'package:barwah_app/features/finance/presentation/widgets/finance_navigation.dart';
 import 'package:barwah_app/features/messaging/data/datasources/local_event_store.dart';
 import 'package:barwah_app/features/messaging/presentation/screens/account_conversations_screen.dart';
@@ -42,8 +43,11 @@ class _FinanceTabsShellState extends State<FinanceTabsShell>
     const FinanceAccountsScreen(embedded: true),
     const FinanceIncomingTab(),
     const PayoutsScreen(embedded: true),
-    FinanceOverviewScreen(onLogout: widget.onLogout),
+    FinanceOverviewScreen(onLogout: _guardedLogout),
   ];
+
+  /// الخروج من قسم المالية بيعدّي على فحص قفل اليوم (المشرف المالي لازم يقفل يومه الأول).
+  void _guardedLogout() => financeGuardedLogout(context, widget.onLogout);
 
   @override
   void dispose() {
@@ -92,7 +96,7 @@ class _FinanceTabsShellState extends State<FinanceTabsShell>
                 showProfileButton: _currentIndex == 4,
                 onProfilePressed: () => Navigator.of(context).push(
                   MaterialPageRoute(
-                    builder: (_) => FinanceMyProfileScreen(onLogout: widget.onLogout),
+                    builder: (_) => FinanceMyProfileScreen(onLogout: _guardedLogout),
                   ),
                 ),
                 additionalActions: [

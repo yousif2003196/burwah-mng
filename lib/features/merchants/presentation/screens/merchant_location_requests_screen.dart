@@ -197,7 +197,7 @@ class _MerchantLocationRequestsScreenState extends State<MerchantLocationRequest
           child: SegmentedButton<bool>(
             segments: const [
               ButtonSegment(value: true, label: Text('مستنية قرار')),
-              ButtonSegment(value: false, label: Text('اتاخد فيها قرار')),
+              ButtonSegment(value: false, label: Text('اتقفلت')),
             ],
             selected: {_pending},
             onSelectionChanged: (s) => _switch(s.first),
@@ -230,7 +230,7 @@ class _MerchantLocationRequestsScreenState extends State<MerchantLocationRequest
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 48),
                     child: Text(
-                      _pending ? 'مفيش طلبات تغيير عنوان مستنية قرار.' : 'مفيش طلبات اتاخد فيها قرار لسه.',
+                      _pending ? 'مفيش طلبات تغيير عنوان مستنية قرار دلوقتي.\nلما أي تاجر يطلب يغيّر عنوان محله هيظهر هنا.' : 'مفيش طلبات اتقفلت لسه.',
                       textAlign: TextAlign.center,
                       style: TextStyle(color: AppColors.textSecondary),
                     ),
@@ -407,6 +407,7 @@ class _RequestCard extends StatelessWidget {
     final (statusText, statusColor, statusBg) = switch (r.status) {
       'approved' => ('اتوافق عليه', AppColors.successDark, AppColors.successLight),
       'rejected' => ('مرفوض', AppColors.dangerDark, AppColors.dangerLight),
+      'cancelled' => ('التاجر لغاه', AppColors.textSecondary, AppColors.surfaceMuted),
       _ => ('مستني قرار', AppColors.warningDark, AppColors.warningLight),
     };
     return Container(

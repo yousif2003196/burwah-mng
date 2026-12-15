@@ -11,13 +11,15 @@ import 'package:barwah_app/core/localization/app_locale_controller.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/features/messaging/presentation/screens/ad_owner_chat_screen.dart';
 import 'package:barwah_app/features/messaging/presentation/screens/server_notifications_screen.dart';
+import 'package:barwah_app/features/products_unified/data/products_models.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/products_notifications_screen.dart';
 
 /// إشعارات Firebase (FCM): بتوصل للمشرف حتى لو التطبيق مقفول.
 ///
 /// - بعد الدخول: بنسجّل توكن الجهاز في `api/Notification/RegisterDevice`.
 /// - عند الخروج: بنشيله من `api/Notification/UnregisterDevice`.
-/// - لما المشرف يدوس على الإشعار: الشات بيفتح المحادثة، والباقي بيفتح شاشة الإشعارات.
+/// - لما المشرف يدوس على الإشعار: الشات بيفتح المحادثة، والباقي بيفتح شاشة الإشعارات
+///   وفوقها نفس الشاشة اللي بتفتح لو داس على الإشعار من جوه التطبيق.
 ///
 /// لو `android/app/google-services.json` مش موجود، Firebase مش بيشتغل والتطبيق بيكمل عادي.
 class PushService {
@@ -112,6 +114,7 @@ class PushService {
     final type = '${data['type'] ?? ''}';
     final refId = int.tryParse('${data['refId'] ?? ''}') ?? 0;
     final title = message.notification?.title ?? '${data['title'] ?? ''}';
+    final body = message.notification?.body ?? '${data['body'] ?? ''}';
     final arabic = AppLocaleController.instance.isArabic;
 
     if (type == 'chat' && refId > 0) {
@@ -124,10 +127,18 @@ class PushService {
       ));
       return;
     }
+    if (isProductsSupervisor) {
+      navigator.push(MaterialPageRoute<void>(builder: (_) => const ProductsNotificationsScreen()));
+      final notice = ProductsNotice(title: title, message: body, type: type, refId: refId > 0 ? refId : null);
+      final target = productsNoticeTarget(navigator.context, notice);
+      if (target != null) navigator.push(MaterialPageRoute<void>(builder: (_) => target));
+      return;
+    }
     navigator.push(MaterialPageRoute<void>(
-      builder: (_) => isProductsSupervisor
-          ? const ProductsNotificationsScreen()
-          : ServerNotificationsScreen(title: arabic ? 'الإشعارات' : 'Notifications'),
+      builder: (_) => ServerNotificationsScreen(
+        title: arabic ? 'الإشعارات' : 'Notifications',
+        openNotice: (title: title, message: body, type: type, refId: refId > 0 ? refId : null),
+      ),
     ));
   }
 

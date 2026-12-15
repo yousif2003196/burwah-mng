@@ -11,6 +11,8 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/admin/data/admin_users_api.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/platform/admin_user_details_screen.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_user_account_actions.dart';
+import 'package:barwah_app/features/messaging/presentation/widgets/direct_chat.dart';
 import 'package:barwah_app/features/products_unified/presentation/widgets/products_ui.dart';
 
 /// كل مستخدمين التطبيق للأدمن (`api/Admin/users`): العدد، البحث بالاسم أو الإيميل أو
@@ -69,6 +71,29 @@ class _AdminUsersDirectoryScreenState extends State<AdminUsersDirectoryScreen> {
     if (mounted) unawaited(_refresh());
   }
 
+  /// إجراءات سريعة من الكارت نفسه (⋮): المحادثة، التجميد / فكه، والحذف.
+  Future<void> _act(AdminUserRow user, _UserAction action) async {
+    switch (action) {
+      case _UserAction.open:
+        await _open(user);
+      case _UserAction.chat:
+        await openDirectChat(
+          context,
+          userId: user.id,
+          title: user.displayName,
+          subtitle: tr(context, 'محادثة من الإدارة', 'Chat from the admin'),
+        );
+      case _UserAction.freeze:
+        if (await adminToggleUserFreeze(context, userId: user.id, frozen: user.frozen) && mounted) {
+          unawaited(_refresh());
+        }
+      case _UserAction.delete:
+        if (await adminDeleteUser(context, userId: user.id, name: user.displayName) && mounted) {
+          unawaited(_refresh());
+        }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return OpsPage(
@@ -102,7 +127,8 @@ class _AdminUsersDirectoryScreenState extends State<AdminUsersDirectoryScreen> {
                     ? tr(context, 'مفيش مستخدمين هنا', 'No users here')
                     : tr(context, 'مفيش نتايج للبحث', 'No results'),
               ),
-            for (final user in page.items) _UserCard(user: user, onTap: () => _open(user)),
+            for (final user in page.items)
+              _UserCard(user: user, onTap: () => _open(user), onAction: (a) => _act(user, a)),
             LoadMoreButton(loaded: page.loaded, total: page.total, onLoad: _cubit.loadMore),
           ],
         ),
@@ -179,11 +205,66 @@ class _AdminUsersDirectoryScreenState extends State<AdminUsersDirectoryScreen> {
       OpsChipData(label, selected: _status == key, onTap: () => _apply(() => _status = key));
 }
 
+enum _UserAction { open, chat, freeze, delete }
+
 class _UserCard extends StatelessWidget {
-  const _UserCard({required this.user, required this.onTap});
+  const _UserCard({required this.user, required this.onTap, required this.onAction});
 
   final AdminUserRow user;
   final VoidCallback onTap;
+  final ValueChanged<_UserAction> onAction;
+
+  /// حسابات الإدارة بتتجمّد وتتحذف من تاب «الفريق»، والمحذوف مفيش عليه إجراءات.
+  bool get _appAccount => !user.deleted && user.type != 'staff' && user.type != 'admin';
+
+  Widget _menu(BuildContext context) => PopupMenuButton<_UserAction>(
+        tooltip: tr(context, 'إجراءات', 'Actions'),
+        icon: Icon(Icons.more_vert, color: AppColors.ink),
+        padding: EdgeInsets.zero,
+        onSelected: onAction,
+        itemBuilder: (context) => [
+          PopupMenuItem(
+            value: _UserAction.open,
+            child: ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.person_search_outlined),
+              title: Text(tr(context, 'التفاصيل الكاملة', 'Full details')),
+            ),
+          ),
+          if (!user.deleted)
+            PopupMenuItem(
+              value: _UserAction.chat,
+              child: ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.forum_outlined),
+                title: Text(tr(context, 'فتح محادثة', 'Open chat')),
+              ),
+            ),
+          if (_appAccount)
+            PopupMenuItem(
+              value: _UserAction.freeze,
+              child: ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(user.frozen ? Icons.lock_open_outlined : Icons.ac_unit_outlined,
+                    color: user.frozen ? AppColors.success : AppColors.warning),
+                title: Text(user.frozen ? tr(context, 'فك التجميد', 'Unfreeze') : tr(context, 'تجميد الحساب', 'Freeze')),
+              ),
+            ),
+          if (_appAccount)
+            PopupMenuItem(
+              value: _UserAction.delete,
+              child: ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(Icons.delete_forever_outlined, color: AppColors.danger),
+                title: Text(tr(context, 'حذف الحساب', 'Delete account'), style: TextStyle(color: AppColors.danger)),
+              ),
+            ),
+        ],
+      );
 
   @override
   Widget build(BuildContext context) {
@@ -218,6 +299,7 @@ class _UserCard extends StatelessWidget {
                       ),
                     ),
                     Text('#${user.id}', style: cardMetaStyle),
+                    SizedBox(width: 32, height: 28, child: _menu(context)),
                   ],
                 ),
                 if (user.businessName.isNotEmpty && user.businessName != user.name)

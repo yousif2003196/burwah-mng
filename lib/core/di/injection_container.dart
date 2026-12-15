@@ -1,5 +1,7 @@
 import 'package:get_it/get_it.dart';
 
+import 'package:barwah_app/core/security/admin_action_guard.dart';
+import 'package:barwah_app/features/admin/data/admin_account_api.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/boss_supervisor_remote_data_source.dart';
 import 'package:barwah_app/features/head_supervisor/data/repositories/boss_supervisor_repository_impl.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/head_escalations_remote_data_source.dart';
@@ -153,6 +155,8 @@ Future<void> initDependencies() async {
         accessTokenProvider: AuthSession.tokenProvider,
         deviceIdProvider: deviceIds.read,
       );
+      // أي قرار للأدمن (POST/PUT/PATCH/DELETE) محتاج بصمة / Face ID / قفل الجهاز الأول.
+      consumer.dio.interceptors.add(AdminActionInterceptor());
       consumer.dio.interceptors.add(
         AuthRefreshInterceptor(
           baseUrl: berwahApiUrl,
@@ -465,6 +469,8 @@ void _registerBossOfSupervisor() {
 
   // Couriers supervisor + supervisor wallet (shared with the traffic manager).
   sl.registerLazySingleton<OpsApi>(() => OpsApi(sl<ApiConsumer>(instanceName: 'berwah')));
+  // حساب الأدمن العام نفسه: الإيميل وكلمة المرور ورمز PIN (على السيرفر).
+  sl.registerLazySingleton<AdminAccountApi>(() => AdminAccountApi(sl<ApiConsumer>(instanceName: 'berwah')));
   sl.registerLazySingleton<CouriersSupervisorRepository>(
     () => CouriersSupervisorRepositoryImpl(CouriersSupervisorApiDataSource(sl<OpsApi>())),
   );

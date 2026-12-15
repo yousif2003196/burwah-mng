@@ -8,6 +8,7 @@ import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/case_escalation.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/doc_viewer.dart';
+import 'package:barwah_app/features/finance/presentation/screens/custody_deposits_screen.dart';
 import 'package:barwah_app/features/messaging/presentation/widgets/direct_chat.dart';
 
 /// مراجعة طلبات المناديب (نظام مرسول): بعد ما المندوب يسلّم الطلب بصورة،
@@ -172,6 +173,13 @@ class _CourierOrderReviewScreenState extends State<CourierOrderReviewScreen> {
                     icon: Icons.delivery_dining_outlined, tone: OpsTone.info),
               OpsBadge(d.str('paymentMethod') == 'Cash' ? tr(context, 'كاش', 'Cash') : tr(context, 'إلكتروني', 'Online'),
                   icon: Icons.payments_outlined),
+              // المالية: فلوس الطلب وصلت حساب التطبيق في السجل ولا لسه.
+              if (widget.canFinance && d.objOrNull('moneyIn') != null)
+                d.obj('moneyIn').flag('received')
+                    ? OpsBadge(tr(context, 'الفلوس وصلت حساب التطبيق', 'Money in app account'),
+                        icon: Icons.verified_outlined, tone: OpsTone.success)
+                    : OpsBadge(tr(context, 'الفلوس لسه ما وصلتش', 'Money not in yet'),
+                        icon: Icons.hourglass_bottom_rounded, tone: OpsTone.warning),
               OpsBadge(tr(context, 'اتسلّم ${ago(context, d.date('deliveredAt'))}', 'Delivered ${ago(context, d.date('deliveredAt'))}'),
                   icon: Icons.schedule),
               if (d.flag('customerDisputed'))
@@ -373,6 +381,7 @@ class _CourierOrderReviewDetailsScreenState extends State<CourierOrderReviewDeta
             tr(context, 'المشكلة (${d.str('issueBy', '—')}): ${d.str('issueNote')}', 'Issue (${d.str('issueBy', '—')}): ${d.str('issueNote')}'),
             tone: OpsTone.warning),
       EscalationNote(row: d),
+      if (widget.canFinance && d.objOrNull('moneyIn') != null) ..._moneyIn(context, d.obj('moneyIn')),
       OpsSectionTitle(tr(context, 'صورة التسليم للعميل', 'Delivery photo')),
       _Photo(url: d.str('deliveryPhotoUrl'), title: tr(context, 'صورة التسليم', 'Delivery photo')),
       const SizedBox(height: 12),
@@ -436,6 +445,88 @@ class _CourierOrderReviewDetailsScreenState extends State<CourierOrderReviewDeta
     ];
   }
 
+  /// المالية: فلوس الطلب وصلت حساب التطبيق؟ (إلكتروني: اتدفع. كاش: إيداعات المندوب المتأكدة بتغطيه.)
+  List<Widget> _moneyIn(BuildContext context, _Json m) {
+    final received = m.flag('received');
+    final isCash = m.str('kind') == 'cash';
+    final deposits = m.objs('deposits');
+    String statusAr(String s) => switch (s) { 'confirmed' => 'اتأكد', 'rejected' => 'اترفض', _ => 'بيتراجع' };
+    return [
+      OpsSectionTitle(tr(context, 'وصول الفلوس لحساب التطبيق', 'Money in the app account')),
+      OpsCard(
+        borderColor: received ? null : AppColors.warning,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          Row(children: [
+            Icon(received ? Icons.verified_rounded : Icons.hourglass_bottom_rounded,
+                color: received ? AppColors.success : AppColors.warningDark),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(m.str('label'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13.5, color: AppColors.ink)),
+            ),
+          ]),
+          const SizedBox(height: 10),
+          if (isCash) ...[
+            Row(children: [
+              Expanded(child: OpsInfo(tr(context, 'كاش الطلب', 'Order cash'), money(m.dbl('expected')))),
+              Expanded(child: OpsInfo(tr(context, 'وصل حساب التطبيق', 'In app account'), money(m.dbl('inApp')))),
+            ]),
+            if (m.dbl('pendingDeposit') > 0 || m.dbl('withSupervisor') > 0 || m.dbl('withCourier') > 0) ...[
+              const SizedBox(height: 8),
+              Row(children: [
+                if (m.dbl('pendingDeposit') > 0)
+                  Expanded(child: OpsInfo(tr(context, 'إيداع بيتراجع', 'Deposit pending'), money(m.dbl('pendingDeposit')))),
+                if (m.dbl('withSupervisor') > 0)
+                  Expanded(child: OpsInfo(tr(context, 'مع مشرف المناديب', 'With supervisor'), money(m.dbl('withSupervisor')))),
+                if (m.dbl('withCourier') > 0)
+                  Expanded(child: OpsInfo(tr(context, 'لسه مع المندوب', 'Still with courier'), money(m.dbl('withCourier')))),
+              ]),
+            ],
+          ] else
+            Row(children: [
+              Expanded(child: OpsInfo(tr(context, 'المبلغ', 'Amount'), money(m.dbl('expected')))),
+              if (m.str('reference').isNotEmpty) Expanded(child: OpsInfo(tr(context, 'رقم العملية', 'Reference'), m.str('reference'))),
+              if (m.date('paidAt') != null) Expanded(child: OpsInfo(tr(context, 'اتدفع', 'Paid'), ago(context, m.date('paidAt')))),
+            ]),
+          if (deposits.isNotEmpty) ...[
+            const Divider(height: 20),
+            Text(tr(context, 'إيداعات المندوب في حساب التطبيق', "Courier's deposits"),
+                style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+            const SizedBox(height: 4),
+            for (final dep in deposits)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(children: [
+                  Expanded(
+                    child: Text(
+                      '${money(dep.dbl('amount'))}${dep.str('reference').isNotEmpty ? ' · ${dep.str('reference')}' : ''} · ${ago(context, dep.date('createdAt'))}',
+                      style: TextStyle(fontSize: 12.5, color: AppColors.ink),
+                    ),
+                  ),
+                  OpsBadge(
+                    isArabic(context) ? statusAr(dep.str('status')) : dep.str('status'),
+                    tone: switch (dep.str('status')) { 'confirmed' => OpsTone.success, 'rejected' => OpsTone.danger, _ => OpsTone.warning },
+                  ),
+                ]),
+              ),
+          ],
+          if (isCash && m.dbl('pendingDeposit') > 0) ...[
+            const SizedBox(height: 10),
+            OpsButton(
+              label: tr(context, 'راجع إيداعات العهدة', 'Review custody deposits'),
+              icon: Icons.receipt_long_outlined,
+              kind: OpsButtonKind.outline,
+              onPressed: () async {
+                await pushPage<void>(context, const CustodyDepositsScreen());
+                if (mounted) _load();
+              },
+            ),
+          ],
+        ]),
+      ),
+      const SizedBox(height: 12),
+    ];
+  }
+
   List<Widget> _actions(BuildContext context, String stage) {
     final escalate = [
       if (_d.flag('canEscalate')) ...[
@@ -486,15 +577,23 @@ class _CourierOrderReviewDetailsScreenState extends State<CourierOrderReviewDeta
       ];
     }
     if (stage == 'finance' && widget.canFinance) {
+      final received = _d.obj('moneyIn').flag('received');
+      // الأدمن (canSupervise كمان) مفيش عليه قيود؛ المشرف المالي بيأكد بس لما السجل يبيّن إن الفلوس وصلت.
+      final allowed = received || widget.canSupervise;
       return [
-        OpsNote(tr(context,
-            'أكّد بس لما تتأكد إن فلوس الطلب دخلت محفظة التطبيق (لو كاش: المندوب سلّم العهدة). بعد التأكيد نصيب المندوب بينزل محفظته ونصيب التطبيق بيتسجل.',
-            "Confirm only once the order's money is in the app wallet (cash: the courier handed in the custody). The courier is then paid and the app share recorded.")),
+        OpsNote(
+          received
+              ? tr(context, 'السجل بيبيّن إن فلوس الطلب وصلت حساب التطبيق. راجعها وأكّد عشان نصيب المندوب ينزل محفظته ونصيب التطبيق يتسجل.',
+                  "The ledger shows the order's money reached the app account. Review and confirm to pay the courier and record the app share.")
+              : tr(context, 'فلوس الطلب لسه ما وصلتش حساب التطبيق في السجل. أكّد إيداع المندوب الأول من «إيداعات العهدة»، وبعدها الطلب يبقى جاهز للتأكيد.',
+                  "The order's money isn't in the app account yet. Confirm the courier's deposit first, then this order can be confirmed."),
+          tone: received ? OpsTone.success : OpsTone.warning,
+        ),
         OpsButton(
-          label: tr(context, 'الفلوس دخلت المحفظة، وزّع المبلغ', 'Money received, split it'),
+          label: tr(context, 'الإيداع تم، أكّد ووزّع المبلغ', 'Deposit received, confirm and split'),
           icon: Icons.account_balance_wallet_outlined,
           busy: _busy,
-          onPressed: () => _act('FinanceConfirm'),
+          onPressed: allowed ? () => _act('FinanceConfirm') : null,
         ),
       ];
     }

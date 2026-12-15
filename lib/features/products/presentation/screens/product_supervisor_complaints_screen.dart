@@ -13,6 +13,7 @@ import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/realtime/realtime_hub.dart';
 import 'package:barwah_app/features/support/data/datasources/support_inbox_api_data_source.dart';
+import 'package:barwah_app/features/support/presentation/widgets/ticket_attachments_strip.dart';
 import 'package:barwah_app/features/messaging/data/datasources/local_event_store.dart';
 import 'package:barwah_app/features/messaging/domain/entities/local_event.dart';
 import 'package:barwah_app/features/products/data/datasources/product_escalation_store.dart';
@@ -894,6 +895,14 @@ class _ProductSupervisorComplaintsScreenState
                                   if (complaint.latestMessage?.isNotEmpty == true) ...[
                                     const SizedBox(height: 6),
                                     CountText('${_remote && complaint.status != _ComplaintStatus.waitingCustomer ? _copy(isArabic, 'الشكوى:', 'Complaint:') : _copy(isArabic, 'آخر رسالة:', 'Latest message:')} ${complaint.latestMessage}', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                                  ],
+                                  if (_tickets[complaint.id] case final ticket? when ticket.orderNumber.isNotEmpty) ...[
+                                    const SizedBox(height: 4),
+                                    Text('${_copy(isArabic, 'على الطلب', 'Order')} ${ticket.orderNumber}', style: TextStyle(color: AppColors.textSecondary, fontSize: 11, fontWeight: FontWeight.w700)),
+                                  ],
+                                  if (_tickets[complaint.id] case final ticket? when ticket.attachments.isNotEmpty) ...[
+                                    const SizedBox(height: 6),
+                                    TicketAttachmentsStrip(urls: ticket.attachments, size: 56),
                                   ],
                                   const SizedBox(height: 7),
                                   Wrap(

@@ -1,13 +1,17 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
 import 'package:barwah_app/core/auth/supervisor_scope.dart';
 
 /// Hide-on-scroll behavior shared by every role's tab shell: the bottom bar
-/// hides while scrolling down and returns on scroll up, and the top bar rolls
-/// away and only docks again at the top of the page.
+/// hides while scrolling down and returns on scroll up (or on a tap). The top
+/// bar always stays in place.
 mixin TabShellBars<T extends StatefulWidget> on State<T> {
   bool barsVisible = true;
+
+  // Where the current finger went down, to tell a tap from a drag.
+  Offset? _downAt;
 
   /// Every role shell loads the supervisor's scope (manager, cities,
   /// permissions) once, then rebuilds so hidden buttons and the escalation
@@ -18,11 +22,39 @@ mixin TabShellBars<T extends StatefulWidget> on State<T> {
     SupervisorScope.ensureLoaded().then((_) {
       if (mounted) setState(() {});
     });
+    GestureBinding.instance.pointerRouter.addGlobalRoute(_onBarsPointer);
   }
 
+  @override
+  void dispose() {
+    GestureBinding.instance.pointerRouter.removeGlobalRoute(_onBarsPointer);
+    super.dispose();
+  }
 
-  // The top bar has its own state: it doesn't come back on scroll up, only at
-  // the top of the page.
+  /// A tap anywhere brings the hidden bottom bar back. Without this, a page
+  /// that turned into an error message (no list to scroll) left the bar
+  /// hidden until the app was restarted.
+  void _onBarsPointer(PointerEvent event) {
+    if (event is PointerDownEvent) {
+      _downAt = event.position;
+    } else if (event is PointerUpEvent) {
+      final down = _downAt;
+      _downAt = null;
+      if (barsVisible || down == null || !mounted) return;
+      if ((event.position - down).distance > kTouchSlop) return;
+      setState(() => barsVisible = true);
+    } else if (event is PointerCancelEvent) {
+      _downAt = null;
+    }
+  }
+
+  // The top bar always stays docked. Rolling it away while scrolling changed
+  // the page height in the middle of the drag: the content jumped by the bar's
+  // height, which read as a new scroll, so the bar rolled and docked again and
+  // again (the shaking on every screen). And when a page turned into an error
+  // message while the bar was rolled, nothing could scroll to bring it back,
+  // so the bar was gone until the app was restarted. Kept as a field so the
+  // shells that set it still compile.
   bool topDocked = true;
 
   /// Pass as the `onNotification` of the shell's `NotificationListener`.
@@ -51,30 +83,17 @@ mixin TabShellBars<T extends StatefulWidget> on State<T> {
           ? notification.direction
           : null;
       final atTop = notification.metrics.pixels <= 4;
-      // Rolling up the top bar adds its height to the content. If the
-      // content is shorter than that, rolling cancels the scroll, the bar
-      // comes back and the cycle repeats (header jitter and the bar
-      // flickering during pull-to-refresh). So only hide when there is
-      // room.
-      final roomy = notification.metrics.maxScrollExtent >
-          (topDocked
-              ? MediaQuery.paddingOf(context).top + kToolbarHeight + 32
-              : 4);
+      // Only hide when there is real room to scroll, so a short page doesn't
+      // flicker its bar.
+      final roomy = notification.metrics.maxScrollExtent > 48;
       var bars = barsVisible;
-      var top = topDocked;
       if (direction == ScrollDirection.reverse && roomy) {
         bars = false;
-      } else if (direction == ScrollDirection.forward) {
+      } else if (direction == ScrollDirection.forward ||
+          (atTop && notification is ScrollEndNotification)) {
         bars = true;
       }
-      if (atTop && notification is ScrollEndNotification) {
-        top = true;
-      } else if (roomy &&
-          notification is ScrollUpdateNotification &&
-          (notification.scrollDelta ?? 0) > 0 &&
-          notification.metrics.pixels > 24) {
-        top = false;
-      }
+      const top = true;
       if (bars != barsVisible || top != topDocked) {
         setState(() {
           barsVisible = bars;

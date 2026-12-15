@@ -144,9 +144,11 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
                     : (t.status.toLowerCase() == 'open'
                         ? _ComplaintStatus.waiting
                         : _ComplaintStatus.investigating),
-                priority: t.serviceRequestNumber.isEmpty
-                    ? t.ticketNumber
-                    : '${t.ticketNumber} • ${t.serviceRequestNumber}',
+                priority: [
+                  t.ticketNumber,
+                  if (t.serviceRequestNumber.isNotEmpty) t.serviceRequestNumber,
+                  if (t.orderNumber.isNotEmpty) t.orderNumber,
+                ].join(' • '),
                 age: _ageOf(t.createdAt),
                 client: t.name,
                 provider: t.providerName.isEmpty ? '—' : t.providerName,
@@ -157,7 +159,7 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
                 price: t.price == null ? '—' : '${t.price!.round()}',
                 clientPhone: t.phoneNumber,
                 providerPhone: '',
-                photoUrls: const [],
+                photoUrls: t.attachments,
                 action: l10n.servicesComplaintContactParties,
               )..createdAt = t.createdAt));
         _isLoadingActions = false;

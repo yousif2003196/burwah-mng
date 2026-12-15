@@ -95,9 +95,13 @@ class _ServerNotice {
 /// The supervisor's real server notifications. Tapping one opens the matching
 /// screen.
 class ServerNotificationsScreen extends StatefulWidget {
-  const ServerNotificationsScreen({super.key, required this.title});
+  const ServerNotificationsScreen({super.key, required this.title, this.openNotice});
 
   final String title;
+
+  /// إشعار الموبايل اللي المشرف داس عليه والتطبيق مقفول: بيتفتح على طول
+  /// بنفس الشاشة اللي بتفتح لو داس عليه من القائمة.
+  final ({String title, String message, String type, int? refId})? openNotice;
 
   @override
   State<ServerNotificationsScreen> createState() =>
@@ -124,6 +128,19 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     super.initState();
     _scroll.addListener(_onScroll);
     _init();
+    final push = widget.openNotice;
+    if (push != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _open(_ServerNotice(
+          title: push.title,
+          message: push.message,
+          type: push.type.isEmpty ? 'other' : push.type,
+          refId: push.refId,
+          createdAt: DateTime.now(),
+        ));
+      });
+    }
     _live = RealtimeHub.instance.notifications.listen((_) {
       RealtimeHub.instance.markAllSeen();
       _load();

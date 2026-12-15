@@ -51,6 +51,7 @@ dependencies:
   # إشعارات الموبايل (FCM) والتطبيق مقفول
   firebase_core: ^4.2.0
   firebase_messaging: ^16.0.3
+  local_auth: ^3.0.3
 
 dev_dependencies:
   flutter_test:

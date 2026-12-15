@@ -39,7 +39,7 @@ import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_comp
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_couriers_supervisors_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_decisions_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_flow_screen.dart';
-import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_home_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/admin_tm_overview_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_merchants_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_pending_work_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_supervisors_screen.dart';
@@ -395,8 +395,8 @@ AdminPlatformHub adminTrafficHub() => AdminPlatformHub(
               icon: Icons.dashboard_outlined,
               color: AppColors.info,
               title: (ar: 'نظرة عامة', en: 'Overview'),
-              hint: (ar: 'المستني والشكاوى وشغل النهارده', en: 'Waiting, complaints and today'),
-              body: () => const TmHomeScreen(),
+              hint: (ar: 'فلوتشارت كل مديرين الحركة وسير الشغل', en: 'All managers in one workflow chart'),
+              body: () => const AdminTmOverviewScreen(),
             ),
             AdminHubEntry(
               icon: Icons.groups_2_outlined,
@@ -470,7 +470,7 @@ AdminPlatformHub adminTrafficHub() => AdminPlatformHub(
               icon: Icons.delivery_dining_outlined,
               color: AppColors.info,
               title: (ar: 'مشرفين المناديب', en: 'Couriers supervisors'),
-              hint: (ar: 'مشرفين المناديب تحت مديرين الحركة', en: 'Under the traffic managers'),
+              hint: (ar: 'كل مشرفين المناديب وعملياتهم', en: 'Every couriers supervisor and their work'),
               page: () => const TmCouriersSupervisorsScreen(),
             ),
             AdminHubEntry(

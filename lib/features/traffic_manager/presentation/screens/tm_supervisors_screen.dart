@@ -32,11 +32,19 @@ class _TmSupervisorsScreenState extends State<TmSupervisorsScreen> {
   /// أنواع المشرفين اللي من اختصاصه (حسب نوع مدير الحركة).
   List<String> _types = tmTypes;
 
+  /// الأدمن: بيضيف المشرف على طول (من غير طلب للمدير التنفيذي).
+  bool _admin = false;
+
   @override
   void initState() {
     super.initState();
-    TmKindInfo.load().then((info) {
-      if (mounted) setState(() => _types = tmTypes.where(info.handles).toList());
+    TmKindInfo.load(refresh: true).then((info) {
+      if (mounted) {
+        setState(() {
+          _types = tmTypes.where(info.handles).toList();
+          _admin = info.isAdmin;
+        });
+      }
     }, onError: (_) {});
   }
   late final RemoteCubit<Json> _cubit = RemoteCubit<Json>(_loader)..load();
@@ -57,8 +65,11 @@ class _TmSupervisorsScreenState extends State<TmSupervisorsScreen> {
   void _reload() => _cubit.reloadWith(_loader);
 
   Future<void> _add() async {
-    // مدير الحركة مبقاش بينشئ حسابات: بيبعت طلب للمدير التنفيذي.
-    final ok = await pushPage<bool>(context, const TmAddRequestScreen());
+    // الأدمن بيضيف على طول. مدير الحركة مبقاش بينشئ حسابات: بيبعت طلب للمدير التنفيذي.
+    final ok = await pushPage<bool>(
+      context,
+      _admin ? const TmAddSupervisorScreen(asAdmin: true) : const TmAddRequestScreen(),
+    );
     if (ok == true) _reload();
   }
 
@@ -99,7 +110,12 @@ class _TmSupervisorsScreenState extends State<TmSupervisorsScreen> {
             ),
             SizedBox(
               width: 120,
-              child: OpsButton(label: tr(context, 'طلب مشرف', 'Request'), icon: Icons.person_add_alt, height: 42, onPressed: _add),
+              child: OpsButton(
+                label: _admin ? tr(context, 'إضافة مشرف', 'Add') : tr(context, 'طلب مشرف', 'Request'),
+                icon: Icons.person_add_alt,
+                height: 42,
+                onPressed: _add,
+              ),
             ),
           ]),
         ),

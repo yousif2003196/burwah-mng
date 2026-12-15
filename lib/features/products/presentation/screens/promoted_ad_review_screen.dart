@@ -63,8 +63,9 @@ class _Body extends StatelessWidget {
         if (state is ProductReviewError) {
           return _Message(l10n.productReviewLoadError);
         }
-        return const Scaffold(
-          body: Center(child: CircularProgressIndicator()),
+        return Scaffold(
+          appBar: AppBar(),
+          body: const Center(child: CircularProgressIndicator()),
         );
       },
     );

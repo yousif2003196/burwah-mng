@@ -484,43 +484,68 @@ class WasalnyRideCard extends StatelessWidget {
 }
 
 /// سبب الإلغاء (إجباري، بيوصل للعميل). بيرجع null لو اتقفل.
+///
+/// الـ controller بيعيش جوه State الدايلوج نفسه ويتقفل في dispose بتاعه، بعد ما الدايلوج
+/// يختفي خالص. قبل كده كان بيتقفل في whenComplete والدايلوج لسه بيقفل (أنيميشن الخروج)
+/// فالـ TextField كان بيستخدم controller مقفول ويطلع خطأ «used after being disposed».
 Future<String?> askWasalnyCancelReason(BuildContext context, WasalnyRide ride) {
-  final controller = TextEditingController();
   return showDialog<String>(
     context: context,
-    builder: (context) => StatefulBuilder(
-      builder: (context, setState) => AlertDialog(
-        title: Text('إلغاء ${ride.code}'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'السبب هيوصل للعميل في إشعار. الطلب هيتقفل وبياناته هتفضل في الأرشيف.',
-              style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: controller,
-              autofocus: true,
-              maxLines: 3,
-              maxLength: 500,
-              onChanged: (_) => setState(() {}),
-              decoration: const InputDecoration(hintText: 'سبب الإلغاء', border: OutlineInputBorder()),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context), child: const Text('رجوع')),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.dangerDark),
-            onPressed: controller.text.trim().isEmpty ? null : () => Navigator.pop(context, controller.text.trim()),
-            child: const Text('إلغاء الطلب'),
+    builder: (_) => _CancelReasonDialog(code: ride.code),
+  );
+}
+
+class _CancelReasonDialog extends StatefulWidget {
+  const _CancelReasonDialog({required this.code});
+  final String code;
+
+  @override
+  State<_CancelReasonDialog> createState() => _CancelReasonDialogState();
+}
+
+class _CancelReasonDialogState extends State<_CancelReasonDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final text = _controller.text.trim();
+    return AlertDialog(
+      title: Text('إلغاء ${widget.code}'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'السبب هيوصل للعميل في إشعار. الطلب هيتقفل وبياناته هتفضل في الأرشيف.',
+            style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+          ),
+          const SizedBox(height: 10),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            maxLines: 3,
+            maxLength: 500,
+            onChanged: (_) => setState(() {}),
+            decoration: const InputDecoration(hintText: 'سبب الإلغاء', border: OutlineInputBorder()),
           ),
         ],
       ),
-    ),
-  ).whenComplete(controller.dispose);
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('رجوع')),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: AppColors.dangerDark),
+          onPressed: text.isEmpty ? null : () => Navigator.pop(context, text),
+          child: const Text('إلغاء الطلب'),
+        ),
+      ],
+    );
+  }
 }
 
 /// تفاصيل الطلب كاملة: العميل، المسار، العربية، السعر، بيانات المطار، والحالة.
@@ -668,7 +693,12 @@ class _WasalnyRideDetailsScreenState extends State<WasalnyRideDetailsScreen> {
       ),
       _Section(
         title: 'العميل',
-        rows: [('الاسم', ride.customerName), ('الموبايل', ride.customerPhone), ('المنطقة', ride.place.isEmpty ? null : ride.place)],
+        rows: [
+          ('الاسم', ride.customerName),
+          ('الموبايل', ride.customerPhone),
+          ('الإيميل', ride.customerEmail),
+          ('المنطقة', ride.place.isEmpty ? null : ride.place),
+        ],
         actions: [
           if (ride.customerPhone != null)
             OutlinedButton.icon(

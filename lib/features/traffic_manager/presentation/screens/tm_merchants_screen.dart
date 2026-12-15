@@ -41,6 +41,8 @@ class _TmMerchantsScreenState extends State<TmMerchantsScreen> {
   String? _error;
   int _unassigned = 0;
   int _waiting = 0;
+  int _total = 0;
+  bool _admin = false;
   List<Map<String, dynamic>> _merchants = [];
   List<Map<String, dynamic>> _supervisors = [];
   final Set<int> _busy = {};
@@ -77,6 +79,8 @@ class _TmMerchantsScreenState extends State<TmMerchantsScreen> {
       setState(() {
         _unassigned = (data['unassignedCount'] as num?)?.toInt() ?? 0;
         _waiting = (data['waitingCount'] as num?)?.toInt() ?? 0;
+        _total = (data['totalCount'] as num?)?.toInt() ?? 0;
+        _admin = data['isAdmin'] == true;
         _merchants = [
           for (final m in (data['merchants'] as List? ?? const []))
             if (m is Map) Map<String, dynamic>.from(m),
@@ -254,7 +258,7 @@ class _TmMerchantsScreenState extends State<TmMerchantsScreen> {
                     _load();
                   }),
                   const SizedBox(width: 3),
-                  _seg('كل التجار', 0, _all, () {
+                  _seg('كل التجار', _total, _all, () {
                     if (_all) return;
                     setState(() => _all = true);
                     _load();
@@ -273,7 +277,7 @@ class _TmMerchantsScreenState extends State<TmMerchantsScreen> {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        '$_waiting تاجر جديد من غير مشرف ومستني موافقتك. مش هيقدر يشتغل غير لما توافق عليه أو توزّعه على مشرف.',
+                        '$_waiting تاجر جديد من غير مشرف ومستني ${_admin ? 'الموافقة' : 'موافقتك'}. مش هيقدر يشتغل غير لما توافق عليه أو توزّعه على مشرف.',
                         style: TextStyle(color: AppColors.warningDark, fontSize: 12, fontWeight: FontWeight.w600, height: 1.4),
                       ),
                     ),

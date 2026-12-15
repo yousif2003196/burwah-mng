@@ -9,6 +9,7 @@ import 'package:barwah_app/core/state/remote_cubit.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/admin/data/admin_users_api.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_user_account_actions.dart';
 import 'package:barwah_app/features/messaging/presentation/widgets/direct_chat.dart';
 import 'package:barwah_app/features/products_unified/presentation/widgets/products_ui.dart';
 
@@ -52,6 +53,16 @@ class _AdminUserDetailsScreenState extends State<AdminUserDetailsScreen> {
       successFallback: tr(context, 'اتفك القفل', 'Unlocked'),
     );
     if (ok && mounted) await _cubit.load();
+  }
+
+  Future<void> _toggleFreeze(bool frozen) async {
+    final done = await adminToggleUserFreeze(context, userId: widget.userId, frozen: frozen);
+    if (done && mounted) await _cubit.load();
+  }
+
+  Future<void> _delete(String name) async {
+    final done = await adminDeleteUser(context, userId: widget.userId, name: name.isEmpty ? '#${widget.userId}' : name);
+    if (done && mounted) await _cubit.load();
   }
 
   Future<void> _email(String email) async {
@@ -172,6 +183,28 @@ class _AdminUserDetailsScreenState extends State<AdminUserDetailsScreen> {
           ],
         ),
       ),
+
+      // ── إدارة الحساب (تجميد / حذف) ── لحسابات التطبيق بس، حسابات الإدارة من تاب «الفريق».
+      if (!deleted && !d.flag('isStaff')) ...[
+        OpsSectionTitle(tr(context, 'إدارة الحساب', 'Account control')),
+        Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: OpsButtonRow(children: [
+            ProductAction(
+              label: d.flag('frozen') ? tr(context, 'فك التجميد', 'Unfreeze') : tr(context, 'تجميد الحساب', 'Freeze'),
+              icon: d.flag('frozen') ? Icons.lock_open_outlined : Icons.ac_unit_outlined,
+              tone: d.flag('frozen') ? OpsTone.success : OpsTone.warning,
+              onPressed: () => _toggleFreeze(d.flag('frozen')),
+            ),
+            ProductAction(
+              label: tr(context, 'حذف الحساب', 'Delete account'),
+              icon: Icons.delete_forever_outlined,
+              tone: OpsTone.danger,
+              onPressed: () => _delete(name),
+            ),
+          ]),
+        ),
+      ],
 
       // ── البيانات ──
       OpsSectionTitle(tr(context, 'البيانات', 'Details')),

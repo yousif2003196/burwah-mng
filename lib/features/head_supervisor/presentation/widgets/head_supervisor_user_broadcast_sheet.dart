@@ -6,6 +6,7 @@ import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/notification_area_picker.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 
 /// Recipient category in the user app.
@@ -40,6 +41,7 @@ class _HeadSupervisorUserBroadcastSheetState
   ApiConsumer get _api => sl<ApiConsumer>(instanceName: 'berwah');
 
   var _audience = UserBroadcastAudience.all;
+  var _area = NotificationArea.everywhere;
   int? _count;
   bool _counting = false;
   bool _sending = false;
@@ -69,7 +71,7 @@ class _HeadSupervisorUserBroadcastSheetState
     try {
       final response = await _api.get<Object>(
         ApiEndpoints.bossBroadcastUsersCount,
-        queryParameters: {'audience': _audience.key},
+        queryParameters: {'audience': _audience.key, ..._area.query},
       );
       final body = response.data;
       final data = body is Map ? body['data'] : null;
@@ -107,7 +109,7 @@ class _HeadSupervisorUserBroadcastSheetState
             arabic: 'تأكيد الإرسال', english: 'Confirm sending')),
         content: Text(headSupervisorText(dialogContext,
             arabic:
-                'الإشعار هيوصل لـ ${_count ?? '—'} من ${_audience.ar}. مش هينفع يتسحب بعد الإرسال.',
+                'الإشعار هيوصل لـ ${_count ?? '—'} من ${_audience.ar}${_area.isEverywhere ? '' : ' في ${_area.label}'}. مش هينفع يتسحب بعد الإرسال.',
             english:
                 'This reaches ${_count ?? '—'} ${_audience.en.toLowerCase()} and cannot be recalled.')),
         actions: [
@@ -130,7 +132,7 @@ class _HeadSupervisorUserBroadcastSheetState
     try {
       final response = await _api.post<Object>(
         ApiEndpoints.bossBroadcastUsers,
-        data: {'audience': _audience.key, 'title': title, 'message': message},
+        data: {'audience': _audience.key, ..._area.body, 'title': title, 'message': message},
       );
       final body = response.data;
       final text = body is Map ? '${body['message'] ?? ''}'.trim() : '';
@@ -190,7 +192,7 @@ class _HeadSupervisorUserBroadcastSheetState
             const SizedBox(height: 4),
             Text(
                 headSupervisorText(context,
-                    arabic: 'بيوصل كإشعار في تطبيق اليوزر للحسابات الشغالة بس.',
+                    arabic: 'بيوصل كإشعار في تطبيق اليوزر للحسابات الشغالة بس. لو اخترت نطاق، بيوصل لأصحاب الحسابات المسجلين في المحافظة/المدن دي بس.',
                     english: 'Delivered in the user app to active accounts only.'),
                 textAlign: TextAlign.right,
                 style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
@@ -209,6 +211,15 @@ class _HeadSupervisorUserBroadcastSheetState
                         arabic: audience.ar, english: audience.en)),
                   ),
               ],
+            ),
+            const SizedBox(height: 10),
+            NotificationAreaPicker(
+              value: _area,
+              enabled: !_sending,
+              onChanged: (area) {
+                setState(() => _area = area);
+                _loadCount();
+              },
             ),
             const SizedBox(height: 10),
             Container(
@@ -234,7 +245,7 @@ class _HeadSupervisorUserBroadcastSheetState
                             ? headSupervisorText(context,
                                 arabic: 'تعذر حساب العدد', english: 'Could not count recipients')
                             : headSupervisorText(context,
-                                arabic: 'هيوصل لـ $_count من ${_audience.ar}',
+                                arabic: 'هيوصل لـ $_count من ${_audience.ar}${_area.isEverywhere ? '' : ' في النطاق'}',
                                 english: 'Reaches $_count ${_audience.en.toLowerCase()}'),
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: AppColors.infoDark)),
               ]),

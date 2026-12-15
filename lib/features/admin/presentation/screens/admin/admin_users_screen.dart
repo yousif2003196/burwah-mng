@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/security/admin_action_guard.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/app_snack_bar.dart';
 import 'package:barwah_app/features/admin/data/datasources/admin_managed_account_store.dart';
@@ -101,6 +102,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   }
 
   Future<void> _save(Future<String?> Function() action, String okAr, String okEn) async {
+    if (!await confirmAdminAction(context) || !mounted) return;
     try {
       final error = await action();
       if (!mounted) return;
@@ -469,6 +471,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
       if (text == null || !mounted) return;
       reason = text;
     }
+    if (!await confirmAdminAction(context) || !mounted) return;
     try {
       final nowSuspended = !item.suspended;
       final managedStore = AdminManagedAccountStore();

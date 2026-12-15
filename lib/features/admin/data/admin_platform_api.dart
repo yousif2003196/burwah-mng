@@ -84,6 +84,18 @@ class AdminPlatformApi {
   Future<AdminActionResult> saveCustodyAccount({required String bankName, required String accountName, required String iban}) =>
       _act(() => api.put('$_p/custody-account', {'bankName': bankName.trim(), 'accountName': accountName.trim(), 'iban': iban}));
 
+  /// لينكات التواصل اللي بتظهر في «تابعنا» في تطبيق اليوزر:
+  /// {facebookUrl, tiktokUrl, whatsappNumber, whatsappUrl}. الفاضي = لسه متحطش.
+  Future<Either<Failure, PlatformJson>> socialLinks() => _obj('$_p/social-links');
+
+  /// الفاضي بيشيل اللينك. الواتساب: رقم (01xxxxxxxxx أو بالكود الدولي) أو لينك wa.me.
+  Future<AdminActionResult> saveSocialLinks({required String facebookUrl, required String tiktokUrl, required String whatsappNumber}) =>
+      _act(() => api.put('$_p/social-links', {
+            'facebookUrl': facebookUrl.trim(),
+            'tiktokUrl': tiktokUrl.trim(),
+            'whatsappNumber': whatsappNumber.trim(),
+          }));
+
   /// Frozen accounts (no staff) with the last recorded freeze: who, when and why.
   /// [type]: all | customers | merchants | couriers.
   Future<Either<Failure, PlatformPage>> frozenAccounts({String type = 'all', String q = '', int page = 1}) =>
@@ -123,6 +135,22 @@ class AdminPlatformApi {
       _act(() => api.put('api/Home/service-options/$id', {'name': name, 'sortOrder': sortOrder, 'isActive': isActive}));
 
   Future<AdminActionResult> deleteServiceOption(int id) => _act(() => api.delete('api/Home/service-options/$id'));
+
+  // ───────────────────────── تصنيفات السوق العام ─────────────────────────
+
+  static const _gm = 'api/GeneralMarketCategories';
+
+  /// [{id, name, sortOrder, isOther, merchants, products, canDelete}]. «أخرى» آخر واحد (id 0) وثابت.
+  Future<Either<Failure, List<PlatformJson>>> marketCategories() => _list('$_gm/admin');
+
+  Future<AdminActionResult> createMarketCategory(String name) => _act(() => api.post(_gm, {'name': name.trim()}));
+
+  /// تعديل الاسم مسموح حتى لو فيه تجار (السيرفر بينقلهم للاسم الجديد).
+  Future<AdminActionResult> updateMarketCategory(int id, {String? name, int? sortOrder}) =>
+      _act(() => api.put('$_gm/$id', {'name': name?.trim(), 'sortOrder': sortOrder}));
+
+  /// السيرفر بيرفض لو التصنيف فيه تجار.
+  Future<AdminActionResult> deleteMarketCategory(int id) => _act(() => api.delete('$_gm/$id'));
 
   /// Dio بيبعت الـ Map كـ JSON، والـ endpoints دي `[FromForm]`، فبنبعت FormData.
   static Object _form(Map<String, String> fields) => FormData.fromMap(fields);

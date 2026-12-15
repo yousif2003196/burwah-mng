@@ -7,6 +7,7 @@ import 'package:barwah_app/core/state/remote_cubit.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/admin/data/admin_users_api.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_cash_blocked_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/admin/admin_promoted_notification_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/platform/admin_platform_hubs.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/platform/admin_products_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/platform/admin_users_directory_screen.dart';
@@ -135,9 +136,19 @@ class _AdminPlatformScreenState extends State<AdminPlatformScreen> {
             color: AppColors.danger,
             title: adminText(context, ar: 'إشعار لمستخدمين التطبيق', en: 'Notify app users'),
             subtitle: adminText(context,
-                ar: 'لكل المستخدمين أو العملاء أو التجار أو الكباتن (للأدمن بس)',
+                ar: 'لكل المستخدمين أو العملاء أو التجار أو الكباتن، ولكل المحافظات أو لنطاق (محافظة ومدن) (للأدمن بس)',
                 en: 'Everyone, customers, merchants or captains (admin only)'),
             onTap: () => _showUserBroadcast(context),
+          ),
+          const SizedBox(height: 8),
+          AdminListRow(
+            icon: Icons.local_fire_department_outlined,
+            color: AppColors.warning,
+            title: adminText(context, ar: 'الإشعار المروج', en: 'Promoted notification'),
+            subtitle: adminText(context,
+                ar: 'روّج لصنف من منيو تاجر أو لإعلان مستخدم بإشعار لكل المستخدمين أو لنطاق معيّن',
+                en: 'Promote a merchant product or a user ad to everyone or to one area'),
+            onTap: () => pushAdminPage(context, const AdminPromotedNotificationScreen()),
           ),
           const SizedBox(height: 8),
           AdminListRow(

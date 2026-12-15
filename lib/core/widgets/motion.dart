@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 
+import 'package:barwah_app/core/widgets/motion_icon.dart' show MotionIcon;
+
 /// Light, performance-safe animations:
 /// • They run once, starting when the tab is actually visible (PageView builds
 /// neighbouring tabs before they are seen).
@@ -132,7 +134,10 @@ class _StaggerInState extends State<StaggerIn>
     super.didChangeDependencies();
     if (_skip) return;
     if (_controller == null) {
+      // Items built while a list is scrolling (scrolled back into view)
+      // appear in place: replaying the slide made the list jump.
       if (widget.index >= widget.maxIndex ||
+          MotionIcon.isScrolling ||
           MediaQuery.disableAnimationsOf(context)) {
         _skip = true;
         return;
@@ -377,7 +382,9 @@ class _CountTextBodyState extends State<_CountTextBody>
   }
 
   void _begin() {
-    if (_running >= _maxRunning) {
+    // A number that comes back into view while scrolling shows its value
+    // directly instead of counting from zero again.
+    if (_running >= _maxRunning || MotionIcon.isScrolling) {
       _finished = true;
       return;
     }

@@ -17,6 +17,8 @@ class SupportInboxTicket {
     this.serviceRequestNumber = '',
     this.providerName = '',
     this.price,
+    this.orderNumber = '',
+    this.attachments = const [],
   });
 
   final int id;
@@ -32,6 +34,12 @@ class SupportInboxTicket {
   final String serviceRequestNumber;
   final String providerName;
   final double? price;
+
+  /// الطلب اللي التذكرة عليه ("#ORD-12")، لو فيه.
+  final String orderNumber;
+
+  /// صور المرفقات اللي العميل رفعها مع التذكرة.
+  final List<String> attachments;
 
   bool get isClosed => status.toLowerCase() == 'closed';
 
@@ -57,6 +65,12 @@ class SupportInboxTicket {
       serviceRequestNumber: s('serviceRequestNumber'),
       providerName: s('providerName'),
       price: (json['price'] as num?)?.toDouble(),
+      orderNumber: s('orderNumber'),
+      attachments: [
+        if (json['attachments'] is List)
+          for (final url in json['attachments'] as List)
+            if ('$url'.trim().isNotEmpty) '$url'.trim(),
+      ],
     );
   }
 }

@@ -8,6 +8,7 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/admin/data/admin_platform_api.dart';
 import 'package:barwah_app/features/admin/data/admin_users_api.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/platform/admin_products_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/puse/puse_market_categories_screen.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_remote.dart';
@@ -146,6 +147,20 @@ class _PuseCatalogScreenState extends State<PuseCatalogScreen> {
           title: adminText(context, ar: 'المنتجات والإعلانات (جديد ومستعمل)', en: 'Products & ads (new and used)'),
           subtitle: adminText(context, ar: 'مراجعة، تعديل، تعليق، وحذف نهائي', en: 'Review, edit, suspend and delete'),
           onTap: () => pushAdminPage(context, const AdminProductsScreen()),
+        ),
+        const SizedBox(height: 8),
+        AdminListRow(
+          icon: Icons.storefront_outlined,
+          color: AppColors.success,
+          title: adminText(context, ar: 'تصنيفات السوق العام', en: 'General market categories'),
+          subtitle: adminText(context,
+              ar: 'إضافة وتعديل وحذف (اللي فيه تجار يتعدّل اسمه بس)',
+              en: 'Add, rename, delete (with merchants: rename only)'),
+          onTap: () => pushAdminSubPage(
+            context,
+            (ar: 'تصنيفات السوق العام', en: 'General market categories'),
+            const PuseMarketCategoriesScreen(),
+          ),
         ),
         const SizedBox(height: 10),
         SizedBox(

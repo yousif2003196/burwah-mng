@@ -36,8 +36,13 @@ class ScrollFx extends SingleChildRenderObjectWidget {
     return s;
   }
 
+  /// Off for the whole app: moving and shrinking cards at the screen edges
+  /// while the list scrolls looked like the screens were shaking. Set to true
+  /// to bring the effect back.
+  static bool globallyEnabled = false;
+
   bool _on(BuildContext context) =>
-      enabled && !MediaQuery.disableAnimationsOf(context);
+      globallyEnabled && enabled && !MediaQuery.disableAnimationsOf(context);
 
   @override
   RenderObject createRenderObject(BuildContext context) => _RenderScrollFx(

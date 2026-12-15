@@ -7,6 +7,7 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_broadcast_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/team/admin_executives_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/admin/team/admin_online_staff_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/team/admin_staff_list_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/team/admin_traffic_managers_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/platform/admin_platform_hubs.dart';
@@ -25,7 +26,8 @@ import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_pend
 import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart' show tmApi;
 
 /// تاب «الفريق» (نقط 6 و7 و9): الحسابات الداخلية وشغلها، كله من السيرفر ومن غير نطاق.
-/// 0 = المشرفين والمتابعة والتواصل، 1 = مديرين الحركة وتقاريرهم، 2 = الحسابات (تنفيذيين / مديرين حركة / ماليات / دعم).
+/// 0 = المشرفين والمتابعة والتواصل، 1 = مديرين الحركة وتقاريرهم، 2 = الحسابات (تنفيذيين / مديرين حركة / ماليات / دعم)،
+/// 3 = المتصلين (مين متصل ومين لأ).
 class AdminTeamScreen extends StatefulWidget {
   /// يفتح قسم مشرف "بصلاحية المشرف" (زي قسم مدير الحركة).
   const AdminTeamScreen({super.key});
@@ -50,11 +52,13 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
                 adminText(context, ar: 'المشرفين', en: 'Supervisors'),
                 adminText(context, ar: 'مديرين الحركة', en: 'Traffic managers'),
                 adminText(context, ar: 'الحسابات', en: 'Accounts'),
+                adminText(context, ar: 'المتصلين', en: 'Online'),
               ],
               icons: const [
                 Icons.support_agent_outlined,
                 Icons.alt_route_outlined,
                 Icons.manage_accounts_outlined,
+                Icons.wifi_tethering,
               ],
               selected: _tab,
               onChanged: (i) => setState(() => _tab = i),
@@ -73,6 +77,8 @@ class _AdminTeamScreenState extends State<AdminTeamScreen> {
                     const AdminExecutivesScreen(),
                   ),
                 ),
+                // بيتبني أول ما التاب يتفتح بس (علشان التحديث كل 30 ثانية ميشتغلش من غير لازمة).
+                if (_tab == 3) const AdminOnlineStaffScreen() else const SizedBox.shrink(),
               ],
             ),
           ),

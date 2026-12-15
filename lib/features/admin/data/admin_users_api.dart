@@ -203,6 +203,16 @@ class AdminUsersApi {
   Future<AdminActionResult> message(int id, {required String title, required String message}) =>
       _act(() => api.post('$_base/$id/message', {'title': title, 'message': message}));
 
+  /// حذف حساب عميل / تاجر / مندوب (`POST api/Admin/users/{id}/delete`): بيتقفل ومبيدخلش تاني،
+  /// وإيميله ورقمه بيتحرروا. السيرفر بيرفض لو عليه طلبات شغالة أو كاش مع مندوب.
+  Future<AdminActionResult> delete(int id, String reason) =>
+      _act(() => api.post('$_base/$id/delete', {'reason': reason.trim()}));
+
+  /// مين متصل من الإدارة (`GET api/Admin/users/presence`):
+  /// {total, online, groups: {executives|managers|supervisors|finance|support: {total, online}}, checkedAt, rows: [...]}.
+  Future<Either<Failure, Map<String, dynamic>>> presence() =>
+      OpsApi.guard(() async => asJson(await api.get('$_base/presence')));
+
   Future<AdminActionResult> unblockCash(int id) => _act(() => api.post(ApiEndpoints.adminCashUnblock(id)));
 
   Future<AdminActionResult> _act(Future<OpsResult> Function() call) async {

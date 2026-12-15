@@ -6,6 +6,7 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_account_settings_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_audit_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_service_commission_screen.dart';
+import 'package:barwah_app/features/admin/presentation/screens/admin/admin_social_links_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_subscriptions_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/puse/puse_backup_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/puse/puse_cms_screen.dart';
@@ -122,6 +123,16 @@ class AdminMoreScreen extends StatelessWidget {
               ar: 'تعديل شروط الاستخدام والخصوصية فورياً',
               en: 'Edit terms of use and privacy instantly'),
           onTap: () => _push(context, const PuseCmsScreen()),
+        ),
+        const SizedBox(height: 8),
+        AdminListRow(
+          icon: Icons.share_outlined,
+          color: AppColors.success,
+          title: adminText(context, ar: 'لينكات التواصل', en: 'Social links'),
+          subtitle: adminText(context,
+              ar: 'واتساب وفيسبوك وتيك توك اللي بتظهر في تطبيق اليوزر',
+              en: 'WhatsApp, Facebook and TikTok shown in the user app'),
+          onTap: () => _push(context, const AdminSocialLinksScreen()),
         ),
         AdminSectionTitle(
           icon: Icons.percent_rounded,

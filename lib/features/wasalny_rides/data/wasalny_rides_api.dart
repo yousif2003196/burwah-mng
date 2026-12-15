@@ -28,6 +28,7 @@ class WasalnyRide {
   final int customerId;
   final String? customerName;
   final String? customerPhone;
+  final String? customerEmail;
   final String? customerImage;
   final String? governorate;
   final String? city;
@@ -72,6 +73,7 @@ class WasalnyRide {
     required this.customerId,
     this.customerName,
     this.customerPhone,
+    this.customerEmail,
     this.customerImage,
     this.governorate,
     this.city,
@@ -115,6 +117,7 @@ class WasalnyRide {
         customerId: _i(json['customerId']),
         customerName: _s(json['customerName']),
         customerPhone: _s(json['customerPhone']),
+        customerEmail: _s(json['customerEmail']),
         customerImage: _s(json['customerImage']),
         governorate: _s(json['governorate']),
         city: _s(json['city']),

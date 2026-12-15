@@ -11,9 +11,10 @@ import 'package:barwah_app/features/couriers_supervisor/domain/entities/couriers
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cod_approvals_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/cs_common.dart';
 
-/// Assignment (Assign.png): open orders (unassigned / late / area), the
-/// selected order, a "waiting for the courier" card with a 7-minute
-/// countdown, and couriers sorted nearest first with state, cash and zone.
+/// Assignment (Assign.png): open orders (unassigned / late / area) and a
+/// "waiting for the courier" card with a 7-minute countdown. Tapping an order
+/// (or its «إسناد» button) opens a sheet with the couriers nearest that order
+/// first, so picking one never needs scrolling to the bottom of the list.
 class AssignScreen extends StatefulWidget {
   const AssignScreen({super.key});
 
@@ -24,9 +25,7 @@ class AssignScreen extends StatefulWidget {
 class _AssignScreenState extends State<AssignScreen> {
   String _filter = 'unassigned';
   int? _cityId;
-  int? _selectedId;
   late final _orders = RemoteCubit<List<AssignOrder>>(() => csRepo.assignOrders(filter: _filter, cityId: _cityId))..load();
-  RemoteCubit<List<AssignCandidate>>? _candidates;
   Timer? _ticker;
   final _expiredSeen = <int>{};
 
@@ -51,25 +50,17 @@ class _AssignScreenState extends State<AssignScreen> {
   void dispose() {
     _ticker?.cancel();
     _orders.close();
-    _candidates?.close();
     super.dispose();
   }
 
   void _reload() => _orders.reloadWith(() => csRepo.assignOrders(filter: _filter, cityId: _cityId));
 
-  void _select(AssignOrder o) {
-    _candidates?.close();
-    setState(() {
-      _selectedId = o.id;
-      _candidates = RemoteCubit<List<AssignCandidate>>(() => csRepo.candidates(o.id))..load();
-    });
-  }
-
-  Future<void> _assign(AssignOrder o, AssignCandidate c) async {
-    if (await perform(context, csRepo.assign(o.id, c.id))) {
-      _orders.load();
-      _candidates?.load();
-    }
+  /// شيت الإسناد: المناديب من الأقرب للأبعد للطلب ده، وزرار إسناد جنب كل واحد.
+  Future<void> _openAssign(AssignOrder o) async {
+    if (o.assignment != null) return; // مستني رد مندوب: الإلغاء من الكارت نفسه.
+    final canAssign = context.can(Permission.assignOrders);
+    final assigned = await showOpsSheet<bool>(context, (_) => _AssignSheet(order: o, canAssign: canAssign));
+    if (assigned == true && mounted) _orders.load();
   }
 
   @override
@@ -100,29 +91,8 @@ class _AssignScreenState extends State<AssignScreen> {
         if (orders.isEmpty) {
           return [OpsEmpty(icon: Icons.inventory_2_outlined, text: tr(context, 'مفيش طلبات مستنية مندوب', 'No orders waiting for a courier'))];
         }
-        final selected = orders.where((o) => o.id == _selectedId).firstOrNull;
         return [
-          for (final o in orders) _OrderCard(order: o, selected: o.id == _selectedId, onTap: () => _select(o), onCancelled: _orders.load),
-          if (selected != null && selected.assignment == null && _candidates != null) ...[
-            const SizedBox(height: 6),
-            OpsSectionTitle(tr(context, 'المناديب من الأقرب للأبعد · طلب #${selected.id}', 'Couriers, nearest first · order #${selected.id}')),
-            StreamBuilder<RemoteState<List<AssignCandidate>>>(
-              stream: _candidates!.stream,
-              initialData: _candidates!.state,
-              builder: (context, snap) => switch (snap.data) {
-                RemoteLoaded<List<AssignCandidate>>(:final data) => Column(children: [
-                    if (data.isEmpty) OpsEmpty(icon: Icons.two_wheeler, text: tr(context, 'مفيش مناديب متاحين', 'No couriers available')),
-                    for (final c in data)
-                      _CandidateRow(
-                        candidate: c,
-                        onAssign: context.can(Permission.assignOrders) ? () => _assign(selected, c) : null,
-                      ),
-                  ]),
-                RemoteFailed<List<AssignCandidate>>(:final message) => OpsErrorView(message: message, onRetry: _candidates!.load),
-                _ => const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
-              },
-            ),
-          ],
+          for (final o in orders) _OrderCard(order: o, onAssign: () => _openAssign(o), onCancelled: _orders.load),
         ];
       },
     );
@@ -130,10 +100,9 @@ class _AssignScreenState extends State<AssignScreen> {
 }
 
 class _OrderCard extends StatelessWidget {
-  const _OrderCard({required this.order, required this.selected, required this.onTap, required this.onCancelled});
+  const _OrderCard({required this.order, required this.onAssign, required this.onCancelled});
   final AssignOrder order;
-  final bool selected;
-  final VoidCallback onTap;
+  final VoidCallback onAssign;
   final VoidCallback onCancelled;
 
   @override
@@ -141,8 +110,7 @@ class _OrderCard extends StatelessWidget {
     final o = order;
     final a = o.assignment;
     return OpsCard(
-      onTap: onTap,
-      borderColor: selected ? AppColors.primaryDark : null,
+      onTap: a == null ? onAssign : null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Text('#${o.id}', style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
@@ -164,6 +132,14 @@ class _OrderCard extends StatelessWidget {
         if (a != null) ...[
           const SizedBox(height: 10),
           _WaitingCard(assignment: a, onCancelled: onCancelled),
+        ] else ...[
+          const SizedBox(height: 10),
+          OpsButton(
+            label: tr(context, 'إسناد لأقرب مندوب', 'Assign to nearest courier'),
+            icon: Icons.assignment_ind_outlined,
+            height: 40,
+            onPressed: onAssign,
+          ),
         ],
       ]),
     );
@@ -225,6 +201,62 @@ class _WaitingCard extends StatelessWidget {
           ),
         ),
       ]),
+    );
+  }
+}
+
+/// شيت المناديب لطلب واحد، من الأقرب للأبعد. بيقفل بـ true بعد إسناد ناجح.
+class _AssignSheet extends StatefulWidget {
+  const _AssignSheet({required this.order, required this.canAssign});
+  final AssignOrder order;
+  final bool canAssign;
+
+  @override
+  State<_AssignSheet> createState() => _AssignSheetState();
+}
+
+class _AssignSheetState extends State<_AssignSheet> {
+  late final _candidates = RemoteCubit<List<AssignCandidate>>(() => csRepo.candidates(widget.order.id))..load();
+
+  @override
+  void dispose() {
+    _candidates.close();
+    super.dispose();
+  }
+
+  Future<void> _assign(AssignCandidate c) async {
+    if (await perform(context, csRepo.assign(widget.order.id, c.id)) && mounted) {
+      Navigator.of(context).pop(true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final o = widget.order;
+    return OpsSheetBody(
+      icon: Icons.assignment_ind_outlined,
+      iconTone: OpsTone.info,
+      title: tr(context, 'إسناد طلب #${o.id}', 'Assign order #${o.id}'),
+      subtitle: tr(
+        context,
+        'المناديب من الأقرب للأبعد عن مكان الاستلام${o.pickupName.isEmpty ? '' : ' (${o.pickupName})'}',
+        'Couriers nearest to the pickup first${o.pickupName.isEmpty ? '' : ' (${o.pickupName})'}',
+      ),
+      children: [
+        StreamBuilder<RemoteState<List<AssignCandidate>>>(
+          stream: _candidates.stream,
+          initialData: _candidates.state,
+          builder: (context, snap) => switch (snap.data) {
+            RemoteLoaded<List<AssignCandidate>>(:final data) => Column(children: [
+                if (data.isEmpty) OpsEmpty(icon: Icons.two_wheeler, text: tr(context, 'مفيش مناديب متاحين', 'No couriers available')),
+                for (final c in data)
+                  _CandidateRow(candidate: c, onAssign: widget.canAssign ? () => _assign(c) : null),
+              ]),
+            RemoteFailed<List<AssignCandidate>>(:final message) => OpsErrorView(message: message, onRetry: _candidates.load),
+            _ => const Padding(padding: EdgeInsets.all(20), child: Center(child: CircularProgressIndicator())),
+          },
+        ),
+      ],
     );
   }
 }
