@@ -182,9 +182,9 @@ class _HeadSupervisorNameChangeScreenState extends State<HeadSupervisorNameChang
       'lastName': parts[3].text.trim(),
       'nameEn': english.text.trim(),
     };
-    for (final c in parts) {
-      c.dispose();
-    }
+    // The controllers are left to the garbage collector: disposing them right after
+    // the dialog closes (its exit animation still shows the fields) throws
+    // "_dependents.isEmpty is not true".
     if (ok != true || !mounted) return;
     await _decide(
       r,

@@ -129,6 +129,9 @@ class AdminKpiCard extends StatelessWidget {
   final Color? _valueColor;
   Color get valueColor => _valueColor ?? AppColors.ink;
 
+  /// Opens the card's place (its list or tab).
+  final VoidCallback? onTap;
+
   const AdminKpiCard({
     super.key,
     required this.icon,
@@ -139,12 +142,14 @@ class AdminKpiCard extends StatelessWidget {
     required this.note,
     Color? noteColor,
     Color? valueColor,
+    this.onTap,
   }) : _noteColor = noteColor, _valueColor = valueColor;
 
   @override
   Widget build(BuildContext context) {
     return AdminCard(
       padding: const EdgeInsets.all(12),
+      onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [

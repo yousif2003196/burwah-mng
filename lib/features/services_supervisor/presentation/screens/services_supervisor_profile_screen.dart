@@ -356,10 +356,6 @@ class _ServicesSupervisorProfileScreenState
               ),
             ),
           const SizedBox(height: 14),
-          if (!AuthSession.isSignedIn) ...[
-            ScrollFx(child: servicesProfileDemoDataNotice(l10n)),
-            const SizedBox(height: 10),
-          ],
           ScrollFx(child: ServicesProfileMetrics(l10n: l10n, metric: _metric, myAverage: _myAverage, report: _report, hostContext: context)),
           const SizedBox(height: 14),
           ScrollFx(child: ServicesProfileWalletCard(l10n: l10n, balance: _balance, dues: _dues, hostContext: context)),

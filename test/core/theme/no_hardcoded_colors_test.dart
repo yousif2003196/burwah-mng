@@ -12,7 +12,6 @@ void main() {
     'lib/core/theme/app_component_themes.dart',
     'lib/core/theme/app_theme.dart',
     'lib/core/widgets/app_launch_splash.dart',
-    'lib/core/widgets/app_brand_mark.dart',
   };
 
   final literal = RegExp(r'Color\(0x[0-9A-Fa-f]{8}\)');

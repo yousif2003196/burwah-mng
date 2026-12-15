@@ -157,7 +157,8 @@ class _HeadAddRequestsScreenState extends State<HeadAddRequestsScreen> {
         ],
       ),
     );
-    controller.dispose();
+    // Disposed after the dialog's closing animation, which still uses it.
+    Future<void>.delayed(const Duration(milliseconds: 600), controller.dispose);
     if (note == null || !mounted) return;
     setState(() => _busy.add(id));
     try {

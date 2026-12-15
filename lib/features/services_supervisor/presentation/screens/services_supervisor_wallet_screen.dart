@@ -9,8 +9,6 @@ import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/finance/domain/entities/withdrawal_request_entity.dart';
-import 'package:barwah_app/features/finance/domain/repositories/finance_repository.dart';
-import 'package:barwah_app/features/finance/presentation/utils/financial_request_notifications.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart' show OpsCard, OpsMenuTile, OpsNote, OpsTone, pushPage, tr;
@@ -66,12 +64,6 @@ class _ServicesSupervisorWalletScreenState
   final _instapayController = TextEditingController();
   final _walletPhoneController = TextEditingController();
   final _bankAccountController = TextEditingController();
-  bool get _serverWallet =>
-      AuthSession.isSignedIn &&
-      (widget.owner == SupervisorWalletOwner.product ||
-          widget.owner == SupervisorWalletOwner.merchant ||
-          widget.owner == SupervisorWalletOwner.wasalny ||
-          widget.owner == SupervisorWalletOwner.services);
 
   ServicesWalletWalletPayoutMethod _selectedMethod = ServicesWalletWalletPayoutMethod.instapay;
   FinancialOperationType _operationType = FinancialOperationType.withdrawal;
@@ -98,68 +90,27 @@ class _ServicesSupervisorWalletScreenState
         _requestsLoadFailed = false;
       });
     }
-    if (_serverWallet) {
-      try {
-        final response = await sl<ApiConsumer>(instanceName: 'berwah')
-            .get<Object>(ApiEndpoints.walletMyWithdrawals);
-        final body = response.data;
-        final data = body is Map ? body['data'] : null;
-        if (!mounted) return;
-        setState(() {
-          _requests = [
-            if (data is List)
-              for (final row in data)
-                if (row is Map) _fromServer(Map<String, dynamic>.from(row)),
-          ];
-          _isLoadingRequests = false;
-        });
-      } on Object catch (error) {
-        debugPrint('Wallet withdrawals failed: $error');
-        if (!mounted) return;
-        setState(() {
-          _isLoadingRequests = false;
-          _requestsLoadFailed = true;
-        });
-      }
+    // Every supervisor wallet is the account's server wallet (sign-in is required).
+    if (!AuthSession.isSignedIn) {
+      if (mounted) setState(() => _isLoadingRequests = false);
       return;
     }
     try {
-      final result = await sl<FinanceRepository>().getSupervisorWithdrawals();
+      final response = await sl<ApiConsumer>(instanceName: 'berwah')
+          .get<Object>(ApiEndpoints.walletMyWithdrawals);
+      final body = response.data;
+      final data = body is Map ? body['data'] : null;
       if (!mounted) return;
-      result.fold(
-        (failure) {
-          FlutterError.reportError(
-            FlutterErrorDetails(
-              exception: StateError(failure.message),
-              library: 'supervisor wallet',
-              context: ErrorDescription('while loading financial requests'),
-            ),
-          );
-          setState(() {
-            _isLoadingRequests = false;
-            _requestsLoadFailed = true;
-          });
-        },
-        (requests) => setState(() {
-          _requests = requests
-              .where((request) =>
-                  request.sourceAccount == _sourceAccount ||
-                  (widget.owner == SupervisorWalletOwner.product &&
-                      request.sourceAccount == 'product'))
-              .toList(growable: false);
-          _isLoadingRequests = false;
-          _requestsLoadFailed = false;
-        }),
-      );
-    } on Object catch (error, stackTrace) {
-      FlutterError.reportError(
-        FlutterErrorDetails(
-          exception: error,
-          stack: stackTrace,
-          library: 'supervisor wallet',
-          context: ErrorDescription('while loading financial requests'),
-        ),
-      );
+      setState(() {
+        _requests = [
+          if (data is List)
+            for (final row in data)
+              if (row is Map) _fromServer(Map<String, dynamic>.from(row)),
+        ];
+        _isLoadingRequests = false;
+      });
+    } on Object catch (error) {
+      debugPrint('Wallet withdrawals failed: $error');
       if (!mounted) return;
       setState(() {
         _isLoadingRequests = false;
@@ -294,22 +245,6 @@ class _ServicesSupervisorWalletScreenState
                           ),
                 ),
               ),
-              if (!_serverWallet) ...[
-              const SizedBox(width: 8),
-              Expanded(
-                child: ChoiceChip(
-                  key: const ValueKey('wallet_deposit_operation'),
-                  label: Text(l10n.financeWalletDeposit),
-                  selected: _operationType == FinancialOperationType.deposit,
-                  onSelected: _isSubmitting
-                      ? null
-                      : (_) => setState(
-                            () =>
-                                _operationType = FinancialOperationType.deposit,
-                          ),
-                ),
-              ),
-              ],
             ],
           ),
           const SizedBox(height: 10),
@@ -621,108 +556,39 @@ class _ServicesSupervisorWalletScreenState
     if (confirmed != true || !mounted) return;
 
     setState(() => _isSubmitting = true);
-    if (_serverWallet) {
-      if (!isWithdrawal) {
-        setState(() => _isSubmitting = false);
-        _showMessage('الإيداع مش متاح من محفظة المشرف.');
-        return;
-      }
-      try {
-        final response = await sl<ApiConsumer>(instanceName: 'berwah').post<Object>(
-          ApiEndpoints.walletWithdraw,
-          data: {
-            'amount': amount,
-            'method': switch (_selectedMethod) {
-              ServicesWalletWalletPayoutMethod.instapay => 'instapay',
-              ServicesWalletWalletPayoutMethod.mobileWallet => 'cash',
-              ServicesWalletWalletPayoutMethod.bank => 'bank',
-            },
-            'destination': destination.replaceAll(' ', ''),
-            'holderName': AuthSession.name,
-          },
-        );
-        final body = response.data;
-        final message = body is Map ? '${body['message'] ?? ''}'.trim() : '';
-        if (!mounted) return;
-        setState(() => _isSubmitting = false);
-        _showMessage(message.isEmpty ? l10n.financeWalletWithdrawalRequestSent : message);
-        await _loadBalance();
-        await _loadRequests();
-      } on DioException catch (error) {
-        final body = error.response?.data;
-        final message = body is Map ? '${body['message'] ?? ''}'.trim() : '';
-        if (!mounted) return;
-        setState(() => _isSubmitting = false);
-        _showMessage(message.isEmpty ? l10n.financeWalletRequestFailed : message);
-      }
+    if (!isWithdrawal) {
+      setState(() => _isSubmitting = false);
+      _showMessage('الإيداع مش متاح من محفظة المشرف.');
       return;
     }
-    final method = switch (_selectedMethod) {
-      ServicesWalletWalletPayoutMethod.instapay => l10n.servicesWalletInstapay,
-      ServicesWalletWalletPayoutMethod.mobileWallet => l10n.servicesWalletMobileWallet,
-      ServicesWalletWalletPayoutMethod.bank => l10n.servicesWalletBank,
-    };
-    final requester = switch (widget.owner) {
-      SupervisorWalletOwner.merchant => (
-          l10n.merchantProfileName,
-          l10n.merchantSupervisorRoleBadge,
-        ),
-      SupervisorWalletOwner.product => (
-          l10n.productProfileName,
-          l10n.productSupervisorRoleBadge,
-        ),
-      SupervisorWalletOwner.services => (
-          l10n.servicesProfileName,
-          l10n.servicesSupervisorRoleBadge,
-        ),
-      SupervisorWalletOwner.wasalny => (
-          l10n.productProfileName,
-          l10n.wasalnySupervisorRoleBadge,
-        ),
-    };
-    final result =
-        await sl<FinanceRepository>().submitSupervisorFinancialRequest(
-      beneficiaryName: requester.$1,
-      beneficiaryRole: requester.$2,
-      sourceAccount: _sourceAccount,
-      amount: amount,
-      operationType: _operationType,
-      bankName: method,
-      iban: destination,
-      transferMethod: method,
-      dateText:
-          MaterialLocalizations.of(context).formatShortDate(DateTime.now()),
-    );
-    if (!mounted) return;
-    final request = result.fold(
-      (failure) {
-        FlutterError.reportError(
-          FlutterErrorDetails(
-            exception: StateError(failure.message),
-            library: 'supervisor wallet',
-            context: ErrorDescription(
-              'while submitting a financial request to finance review',
-            ),
-          ),
-        );
-        setState(() => _isSubmitting = false);
-        _showMessage(l10n.financeWalletRequestFailed);
-        return null;
-      },
-      (request) => request,
-    );
-    if (request == null) return;
-    await notifyFinanceOfSupervisorRequest(request);
-    if (!mounted) return;
-    setState(() {
-      _requests = [request, ..._requests];
-      _isSubmitting = false;
-    });
-    _showMessage(
-      isWithdrawal
-          ? l10n.financeWalletWithdrawalRequestSent
-          : l10n.financeWalletDepositRequestSent,
-    );
+    try {
+      final response = await sl<ApiConsumer>(instanceName: 'berwah').post<Object>(
+        ApiEndpoints.walletWithdraw,
+        data: {
+          'amount': amount,
+          'method': switch (_selectedMethod) {
+            ServicesWalletWalletPayoutMethod.instapay => 'instapay',
+            ServicesWalletWalletPayoutMethod.mobileWallet => 'cash',
+            ServicesWalletWalletPayoutMethod.bank => 'bank',
+          },
+          'destination': destination.replaceAll(' ', ''),
+          'holderName': AuthSession.name,
+        },
+      );
+      final body = response.data;
+      final message = body is Map ? '${body['message'] ?? ''}'.trim() : '';
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      _showMessage(message.isEmpty ? l10n.financeWalletWithdrawalRequestSent : message);
+      await _loadBalance();
+      await _loadRequests();
+    } on DioException catch (error) {
+      final body = error.response?.data;
+      final message = body is Map ? '${body['message'] ?? ''}'.trim() : '';
+      if (!mounted) return;
+      setState(() => _isSubmitting = false);
+      _showMessage(message.isEmpty ? l10n.financeWalletRequestFailed : message);
+    }
   }
 
   WithdrawalRequestEntity _fromServer(Map<String, dynamic> row) {

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/core/localization/app_locale_controller.dart';
 import 'package:barwah_app/core/theme/app_theme_switcher.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
@@ -76,7 +77,7 @@ class AdminMoreScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      'admin@barwah.com',
+                      AuthSession.email,
                       textDirection: TextDirection.ltr,
                       style: TextStyle(
                           fontSize: 11.5, color: AppColors.textSecondary),
@@ -84,8 +85,6 @@ class AdminMoreScreen extends StatelessWidget {
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        const AdminChip(label: '#ADM-01', tone: AdminTone.neutral),
-                        const SizedBox(width: 6),
                         AdminChip(
                             label: adminText(context,
                                 ar: 'صلاحيات Root', en: 'Root access'),

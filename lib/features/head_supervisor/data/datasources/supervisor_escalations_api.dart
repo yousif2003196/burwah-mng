@@ -24,7 +24,13 @@ class SupervisorEscalationRecord {
     required this.decidedAt,
     this.governorate = '',
     this.managerName = '',
+    this.decidedByName = '',
+    this.adminDecidedByName = '',
   });
+
+  /// مين أخد القرار على التصعيد (مدير تنفيذي أو الأدمن)، ومين من الأدمن حسمه.
+  final String decidedByName;
+  final String adminDecidedByName;
 
   /// محافظة المشرف اللي صعّد، ومدير الحركة اللي رفعه للمدير التنفيذي (لو جه عن طريقه).
   final String governorate;
@@ -117,6 +123,8 @@ class SupervisorEscalationRecord {
       decidedAt: date(j['decidedAt']),
       governorate: text(j['governorate']),
       managerName: text(j['managerName']),
+      decidedByName: text(j['decidedByName']),
+      adminDecidedByName: text(j['adminDecidedByName']),
     );
   }
 }
@@ -168,6 +176,7 @@ class SupervisorEscalationsApi {
   Future<List<SupervisorEscalationRecord>> mine() =>
       _list(ApiEndpoints.mySupervisorEscalations);
 
+  /// Executive manager: pending items only by default.
   /// Executive manager: pending items only by default.
   Future<List<SupervisorEscalationRecord>> pending() =>
       _list(ApiEndpoints.supervisorEscalations);

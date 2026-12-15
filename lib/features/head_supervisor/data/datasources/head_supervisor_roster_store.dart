@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:barwah_app/core/di/injection_container.dart';
-import 'package:barwah_app/core/theme/app_palette.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/head_supervisor_api_data_source.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_record.dart';
 
@@ -30,20 +29,9 @@ class HeadSupervisorRosterStore {
   static const _storageKey = 'head_supervisor_roster_v1';
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
-  static const defaultRoster = <HeadSupervisorRecord>[
-    HeadSupervisorRecord(
-      id: '#SUP-409', name: 'سعد العتيبي', department: 'قسم التجار والمتاجر المعتمدة', status: 'نشط ميدانياً', metric: '85 فحص مواصفات', score: '4.9 تقييم الرقابة الميدانية', avatar: 'سع', color: AppPalette.green537A61, accountId: 'merchant',
-    ),
-    HeadSupervisorRecord(
-      id: '#SUP-302', name: 'مازن الشهري', department: 'قسم المنتجات', status: 'نشط ميدانياً', metric: '85 فحص مواصفات', score: '4.9 تقييم الرقابة الميدانية', avatar: 'مش', color: AppPalette.orange806747, accountId: 'products',
-    ),
-    HeadSupervisorRecord(
-      id: '#SUP-215', name: 'خالد الدوسري', department: 'قسم المستعمل وخدمة وصلي', status: 'معلق مؤقتاً', metric: 'إجازة رسمية مجدولة', score: '', avatar: 'خد', color: AppPalette.amber8A8370, suspended: true, accountId: 'wasalny',
-    ),
-    HeadSupervisorRecord(
-      id: '#SUP-108', name: 'م. فهد الزهراني', department: 'قسم طلبات الخدمات الميدانية والصيانة', status: 'نشط ميدانياً', metric: '48 إسناد فني', score: 'استجابة: 11 دقيقة', avatar: 'فز', color: AppPalette.blue425B76, accountId: 'services',
-    ),
-  ];
+  /// No demo supervisors: the list starts empty.
+  static const defaultRoster = <HeadSupervisorRecord>[];
+  static const _oldDemoIds = {'#SUP-409', '#SUP-302', '#SUP-215', '#SUP-108'};
 
   Future<List<HeadSupervisorRecord>> getAll() async {
     final remote = _remote;
@@ -52,7 +40,7 @@ class HeadSupervisorRosterStore {
     final encoded = preferences.getString(_storageKey);
     if (encoded == null) {
       await saveAll(defaultRoster);
-      return defaultRoster;
+      return <HeadSupervisorRecord>[];
     }
     final decoded = jsonDecode(encoded);
     if (decoded is! List<dynamic>) {
@@ -63,10 +51,13 @@ class HeadSupervisorRosterStore {
         throw const FormatException('Invalid supervisor roster entry.');
       }
       return HeadSupervisorRecord.fromJson(value);
-    }).toList();
+    })
+        // Demo supervisors that older versions saved on the device.
+        .where((record) => !_oldDemoIds.contains(record.id))
+        .toList();
     if (records.isEmpty) {
       await saveAll(defaultRoster);
-      return defaultRoster;
+      return <HeadSupervisorRecord>[];
     }
     return records;
   }

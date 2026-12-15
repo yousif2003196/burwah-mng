@@ -35,7 +35,6 @@ import 'package:barwah_app/features/head_supervisor/presentation/controllers/bos
 import 'package:barwah_app/features/head_supervisor/presentation/controllers/complaint_details_cubit.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/controllers/merchant_complaints_cubit.dart';
 
-import 'package:barwah_app/core/network/api_configuration.dart';
 import 'package:barwah_app/core/auth/auth_refresh_interceptor.dart';
 import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/core/auth/auth_token_store.dart';
@@ -56,33 +55,7 @@ import 'package:barwah_app/features/auth/domain/usecases/login_usecase.dart';
 import 'package:barwah_app/features/auth/domain/usecases/logout_usecase.dart';
 import 'package:barwah_app/features/auth/domain/usecases/restore_session_usecase.dart';
 import 'package:barwah_app/features/auth/presentation/controllers/auth_cubit.dart';
-import 'package:barwah_app/features/finance/data/datasources/finance_mock_data_source.dart';
-import 'package:barwah_app/features/finance/data/datasources/finance_remote_data_source.dart';
 import 'package:barwah_app/features/finance/data/datasources/finance_server_withdrawals_api.dart';
-import 'package:barwah_app/features/finance/data/repositories/finance_repository_impl.dart';
-import 'package:barwah_app/features/finance/domain/repositories/finance_repository.dart';
-import 'package:barwah_app/features/finance/domain/usecases/approve_bank_link_request_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/edit_expense_request_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/freeze_bank_link_request_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/get_bank_account_edit_requests_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/get_bank_accounts_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/get_bank_link_requests_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/get_department_wallet_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/get_expense_requests_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/get_finance_summary_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/get_frozen_withdrawals_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/get_merchant_withdrawals_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/get_subscriptions_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/get_supervisor_withdrawals_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/reject_and_forfeit_withdrawal_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/reject_bank_link_request_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/reject_frozen_bank_link_request_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/request_iban_certificate_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/restore_frozen_bank_link_request_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/restore_frozen_withdrawal_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/submit_bank_account_edit_request_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/submit_expense_request_usecase.dart';
-import 'package:barwah_app/features/finance/domain/usecases/update_expense_request_status_usecase.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/head_supervisor_api_data_source.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/market_branches_api_data_source.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/supervisor_escalations_api.dart';
@@ -98,7 +71,6 @@ import 'package:barwah_app/features/merchants/domain/usecases/get_supervisor_sta
 import 'package:barwah_app/features/merchants/presentation/controllers/merchants_cubit.dart';
 import 'package:barwah_app/features/products/data/datasources/product_review_data_source.dart';
 import 'package:barwah_app/features/products/data/datasources/product_review_api_data_source.dart';
-import 'package:barwah_app/features/products/data/datasources/product_review_mock_data_source.dart';
 import 'package:barwah_app/features/products/data/datasources/product_supervisor_audit_api_data_source.dart';
 import 'package:barwah_app/features/products/data/datasources/product_supervisor_audit_data_source.dart';
 import 'package:barwah_app/features/products/data/datasources/product_supervisor_audit_shared_preferences_data_source.dart';
@@ -232,50 +204,13 @@ Future<void> initDependencies() async {
     ),
   );
 
-  final apiConfiguration = ApiConfiguration.fromEnvironment();
-  apiConfiguration.validate();
-
-  // Finance API wiring will follow the backend financial-request contract.
-  sl.registerLazySingleton<FinanceRemoteDataSource>(
-    () => FinanceMockDataSource(),
-  );
-
   // Repositories
   sl.registerLazySingleton<FinanceServerWithdrawalsApi>(
     () => FinanceServerWithdrawalsApi(
       apiConsumer: sl<ApiConsumer>(instanceName: 'berwah'),
     ),
   );
-  sl.registerLazySingleton<FinanceRepository>(
-    () => FinanceRepositoryImpl(
-      remoteDataSource: sl(),
-      serverWithdrawals: sl<FinanceServerWithdrawalsApi>(),
-    ),
-  );
 
-  // Use Cases
-  sl.registerLazySingleton(() => GetFinanceSummaryUseCase(sl()));
-  sl.registerLazySingleton(() => GetBankAccountsUseCase(sl()));
-  sl.registerLazySingleton(() => GetBankAccountEditRequestsUseCase(sl()));
-  sl.registerLazySingleton(() => SubmitBankAccountEditRequestUseCase(sl()));
-  sl.registerLazySingleton(() => GetExpenseRequestsUseCase(sl()));
-  sl.registerLazySingleton(() => SubmitExpenseRequestUseCase(sl()));
-  sl.registerLazySingleton(() => UpdateExpenseRequestStatusUseCase(sl()));
-  sl.registerLazySingleton(() => EditExpenseRequestUseCase(sl()));
-  sl.registerLazySingleton(() => GetDepartmentWalletUseCase(sl()));
-  sl.registerLazySingleton(() => GetMerchantWithdrawalsUseCase(sl()));
-  sl.registerLazySingleton(() => GetSupervisorWithdrawalsUseCase(sl()));
-  sl.registerLazySingleton(() => GetSubscriptionsUseCase(sl()));
-  sl.registerLazySingleton(() => GetFrozenWithdrawalsUseCase(sl()));
-  sl.registerLazySingleton(() => RestoreFrozenWithdrawalUseCase(sl()));
-  sl.registerLazySingleton(() => RejectAndForfeitWithdrawalUseCase(sl()));
-  sl.registerLazySingleton(() => GetBankLinkRequestsUseCase(sl()));
-  sl.registerLazySingleton(() => ApproveBankLinkRequestUseCase(sl()));
-  sl.registerLazySingleton(() => RequestIbanCertificateUseCase(sl()));
-  sl.registerLazySingleton(() => FreezeBankLinkRequestUseCase(sl()));
-  sl.registerLazySingleton(() => RejectBankLinkRequestUseCase(sl()));
-  sl.registerLazySingleton(() => RestoreFrozenBankLinkRequestUseCase(sl()));
-  sl.registerLazySingleton(() => RejectFrozenBankLinkRequestUseCase(sl()));
 
   // Merchants
   sl.registerLazySingleton<MerchantsDataSource>(
@@ -307,16 +242,12 @@ Future<void> initDependencies() async {
   sl.registerLazySingleton<ProductSupervisorAuditRepository>(
     () => ProductSupervisorAuditRepositoryImpl(dataSource: sl()),
   );
-  // Ads review uses the Berwah API (SupervisorForAd). To use the mock data
-  // instead: --dart-define=USE_MOCK_PRODUCTS=true
-  const useMockProducts = bool.fromEnvironment('USE_MOCK_PRODUCTS');
+  // Ads review uses the Berwah API (SupervisorForAd) only.
   sl.registerLazySingleton<ProductReviewDataSource>(
-    () => useMockProducts
-        ? ProductReviewMockDataSource()
-        : ProductReviewApiDataSource(
-            apiConsumer: sl<ApiConsumer>(instanceName: 'berwah'),
-            categories: sl<ProductCategoryApiDataSource>(),
-          ),
+    () => ProductReviewApiDataSource(
+      apiConsumer: sl<ApiConsumer>(instanceName: 'berwah'),
+      categories: sl<ProductCategoryApiDataSource>(),
+    ),
   );
   sl.registerLazySingleton<ProductReviewRepository>(
     () => ProductReviewRepositoryImpl(dataSource: sl()),
@@ -336,8 +267,7 @@ Future<void> initDependencies() async {
       updateProductReview: sl(),
       getProductReview: sl(),
       auditRepository: sl(),
-      categoryLoader:
-          useMockProducts ? null : sl<ProductCategoryApiDataSource>().load,
+      categoryLoader: sl<ProductCategoryApiDataSource>().load,
     ),
   );
   sl.registerFactory(
@@ -353,11 +283,6 @@ Future<void> initDependencies() async {
   sl.registerFactory(() => ProductReportCubit(getProductReport: sl()));
 
   // Wasalny complaints
-  if (!apiConfiguration.useMockData) {
-    sl.registerLazySingleton<ApiConsumer>(
-      () => ApiConsumer(baseUrl: apiConfiguration.baseUrl),
-    );
-  }
   sl.registerLazySingleton<WasalnyComplaintsDataSource>(
     () => WasalnyComplaintsApiDataSource(
       apiConsumer: sl<ApiConsumer>(instanceName: 'berwah'),

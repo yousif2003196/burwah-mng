@@ -3,10 +3,11 @@
 > Auto-generated for **Grok Chat** (xGrok). Keep this file updated so the agent stays efficient.
 
 ## Project
-- **Name / stack:** Kotlin JVM app · Gradle
-- **Primary language:** Kotlin
-- **Run:** `./gradlew run`
-- **Test:** `./gradlew test`
+- **Name / stack:** Flutter app (barwah_app) · Dart
+- **Primary language:** Dart
+- **Run:** `flutter run`
+- **Test:** `flutter test`
+- **Analyze:** `flutter analyze` (on Windows errors start with `error -`)
 
 ## How Grok should work here
 1. Prefer **read_file / write_file** over shell for source changes.
@@ -17,8 +18,10 @@
 6. Do not open editor tabs for the user — files are saved on disk by tools.
 
 ## Layout
-- `src/main/kotlin` — sources
-- `build.gradle.kts` / `settings.gradle.kts`
+- `lib/` — sources (clean architecture: `lib/features/<feature>/{data,domain,presentation}`, shared code in `lib/core`)
+- `test/` — tests (shared fakes in `test/support/`)
+- `pubspec.yaml` — dependencies and assets
+- `android/`, `ios/` — platform projects
 
 ## Quality bar
 - Clear names, small functions, typed public APIs when the language supports it.

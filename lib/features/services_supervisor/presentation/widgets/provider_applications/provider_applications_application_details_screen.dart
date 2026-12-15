@@ -327,7 +327,8 @@ Future<String?> askProviderDecision(BuildContext context, ProviderApplicationIte
       ),
     ),
   );
-  controller.dispose();
+  // Disposed after the dialog's closing animation, which still uses it.
+  Future<void>.delayed(const Duration(milliseconds: 600), controller.dispose);
   return reason;
 }
 

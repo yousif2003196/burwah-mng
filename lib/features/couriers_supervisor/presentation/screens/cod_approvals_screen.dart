@@ -390,7 +390,8 @@ class _CodOrderDetailsScreenState extends State<CodOrderDetailsScreen> {
       ),
     );
     final reason = controller.text.trim();
-    controller.dispose();
+    // Disposed after the dialog's closing animation, which still uses it.
+    Future<void>.delayed(const Duration(milliseconds: 600), controller.dispose);
     if (ok == true && mounted) await _act(() => _api.post('$_base/$_id/reject', {'reason': reason}));
   }
 

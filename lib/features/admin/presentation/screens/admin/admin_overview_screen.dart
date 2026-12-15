@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/di/injection_container.dart';
+import 'package:barwah_app/core/network/json_read.dart';
+import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
-import 'package:barwah_app/features/admin/data/datasources/admin_managed_account_store.dart';
+import 'package:barwah_app/features/admin/data/admin_platform_api.dart';
 import 'package:barwah_app/features/admin/data/datasources/admin_preferences_store.dart';
 import 'package:barwah_app/features/admin/data/datasources/admin_request_store.dart';
-import 'package:barwah_app/features/admin/data/datasources/head_account_store.dart';
 import 'package:barwah_app/features/admin/domain/entities/admin_request.dart';
-import 'package:barwah_app/features/admin/domain/entities/head_account.dart';
+import 'package:barwah_app/features/admin/presentation/screens/admin/team/admin_executives_screen.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_extra_widgets.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_subpage.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_widgets.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_controls.dart';
-import 'package:barwah_app/features/head_supervisor/data/datasources/head_supervisor_roster_store.dart';
-import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_record.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart' show tmApi;
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_overview/admin_overview_cards.dart';
 
@@ -28,9 +30,16 @@ class AdminOverviewScreen extends StatefulWidget {
   State<AdminOverviewScreen> createState() => _AdminOverviewScreenState();
 }
 
+/// Counts of the two people cards, read from the server.
+typedef _TeamCounts = ({int active, int suspended});
+
 class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
-  List<HeadAccountRecord> _heads = const [];
-  List<HeadSupervisorRecord> _supervisors = const [];
+  /// Executive directors (`api/Admin/executives` summary). Null until loaded.
+  _TeamCounts? _executives;
+
+  /// Real section supervisors on the server (`api/TrafficManager/pending-work`,
+  /// which lists every supervisor for the admin). Null until loaded.
+  _TeamCounts? _field;
   List<AdminRequest> _requests = const [];
   bool _urgentAlerts = true;
 
@@ -46,38 +55,26 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
   @override
   void initState() {
     super.initState();
-    HeadAccountStore.revision.addListener(_load);
-    HeadSupervisorRosterStore.revision.addListener(_load);
     AdminRequestStore.revision.addListener(_load);
-    AdminManagedAccountStore.revision.addListener(_load);
     AdminPreferencesStore.revision.addListener(_load);
     _load();
+    _loadTeam();
   }
 
   @override
   void dispose() {
-    HeadAccountStore.revision.removeListener(_load);
-    HeadSupervisorRosterStore.revision.removeListener(_load);
     AdminRequestStore.revision.removeListener(_load);
-    AdminManagedAccountStore.revision.removeListener(_load);
     AdminPreferencesStore.revision.removeListener(_load);
     super.dispose();
   }
 
   Future<void> _load() async {
     try {
-      final heads = await HeadAccountStore().getAll();
-      final supervisors = [
-        ...await HeadSupervisorRosterStore().getAll(),
-        ...await AdminManagedAccountStore().getAll(),
-      ];
       final requests = await AdminRequestStore().getAll();
       final urgentAlerts = await AdminPreferencesStore().urgentAlerts();
       if (!mounted) return;
       setState(() {
         _urgentAlerts = urgentAlerts;
-        _heads = heads;
-        _supervisors = supervisors;
         _requests = requests;
       });
     } catch (error, stackTrace) {
@@ -87,6 +84,36 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
         library: 'admin overview',
       ));
     }
+  }
+
+  /// Reads both people cards from the server. A failed read keeps the last
+  /// numbers (the card shows "—" until the first success).
+  Future<void> _loadTeam() async {
+    final results = await Future.wait([
+      AdminPlatformApi(sl<OpsApi>()).executives().then((r) => r.fold(
+            (_) => null,
+            (d) => (active: d.summary.integer('active'), suspended: d.summary.integer('suspended')),
+          )),
+      tmApi.pendingWork().then((r) => r.fold((_) => null, (d) {
+            final sups = asJsonList(d['supervisors']);
+            final suspended = sups.where((s) => s.flag('suspended')).length;
+            return (active: sups.length - suspended, suspended: suspended);
+          })),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _executives = results[0] ?? _executives;
+      _field = results[1] ?? _field;
+    });
+  }
+
+  Future<void> _openExecutives() async {
+    await pushAdminSubPage(
+      context,
+      (ar: 'الإدارة التنفيذية', en: 'Executive management'),
+      const AdminExecutivesScreen(),
+    );
+    _loadTeam();
   }
 
   String _ago(BuildContext context, DateTime time) {
@@ -115,12 +142,8 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
         pending.where((item) => !_financialKinds.contains(item.kind)).toList();
     final financialTotal = pendingFinancial.fold<double>(
         0, (sum, item) => sum + (item.amount ?? 0));
-    final activeHeads = _heads.where((item) => !item.suspended).length;
-    final suspendedHeads = _heads.length - activeHeads;
-    final activeSupervisors =
-        _supervisors.where((item) => !item.suspended).length;
-    final deletionPending =
-        _supervisors.where((item) => item.deletionPending).length;
+    final executives = _executives;
+    final field = _field;
     return AdminPage(
       children: [
         AdminWelcomeCard(pending: pending.length),
@@ -164,17 +187,20 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
               Expanded(
                 child: AdminKpiCard(
                   icon: Icons.badge_outlined,
-                  tag: adminText(context, ar: 'رؤساء الإشراف', en: 'Heads'),
+                  tag: adminText(context, ar: 'الإدارة التنفيذية', en: 'Executives'),
                   tagTone: AdminTone.info,
-                  value: '$activeHeads',
-                  caption: adminText(context, ar: 'نشطين', en: 'active'),
-                  note: suspendedHeads == 0
-                      ? adminText(context, ar: 'كل الحسابات فعّالة', en: 'All accounts active')
-                      : adminText(context,
-                          ar: '$suspendedHeads موقوف', en: '$suspendedHeads suspended'),
-                  noteColor: suspendedHeads == 0
+                  value: executives == null ? '—' : '${executives.active}',
+                  caption: adminText(context, ar: 'مدير تنفيذي', en: 'executives'),
+                  note: executives == null
+                      ? adminText(context, ar: 'جاري التحميل', en: 'Loading')
+                      : executives.suspended == 0
+                          ? adminText(context, ar: 'كلهم شغالين', en: 'All active')
+                          : adminText(context,
+                              ar: '${executives.suspended} موقوف', en: '${executives.suspended} suspended'),
+                  noteColor: (executives?.suspended ?? 0) == 0
                       ? AppColors.successDark
                       : AppColors.warningDark,
+                  onTap: _openExecutives,
                 ),
               ),
               const SizedBox(width: 10),
@@ -183,19 +209,19 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                   icon: Icons.groups_2_outlined,
                   tag: adminText(context, ar: 'الميدان', en: 'Field'),
                   tagTone: AdminTone.success,
-                  value: '$activeSupervisors',
+                  value: field == null ? '—' : '${field.active}',
                   caption:
                       adminText(context, ar: 'مشرفاً نشطاً', en: 'active supervisors'),
-                  note: deletionPending == 0
-                      ? adminText(context,
-                          ar: 'من أصل ${_supervisors.length} مشرف',
-                          en: 'of ${_supervisors.length} supervisors')
-                      : adminText(context,
-                          ar: '$deletionPending طلب حذف معلّق',
-                          en: '$deletionPending deletion request(s)'),
-                  noteColor: deletionPending == 0
+                  note: field == null
+                      ? adminText(context, ar: 'جاري التحميل', en: 'Loading')
+                      : field.suspended == 0
+                          ? adminText(context, ar: 'كل المشرفين شغالين', en: 'All supervisors active')
+                          : adminText(context,
+                              ar: '${field.suspended} موقوف', en: '${field.suspended} suspended'),
+                  noteColor: (field?.suspended ?? 0) == 0
                       ? AppColors.successDark
                       : AppColors.warningDark,
+                  onTap: () => onOpenTab(1),
                 ),
               ),
             ],
@@ -217,6 +243,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                       ar: '${financialTotal.toStringAsFixed(0)} ج.م بانتظار الاعتماد',
                       en: 'EGP ${financialTotal.toStringAsFixed(0)} awaiting approval'),
                   noteColor: AppColors.dangerDark,
+                  onTap: () => onOpenTab(3),
                 ),
               ),
               const SizedBox(width: 10),
@@ -235,6 +262,7 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                       : adminText(context,
                           ar: 'تحتاج قراراً حاسماً الآن',
                           en: 'Need a decisive call now'),
+                  onTap: () => onOpenTab(2),
                 ),
               ),
             ],
@@ -255,10 +283,10 @@ class _AdminOverviewScreenState extends State<AdminOverviewScreen> {
                   icon: Icons.person_add_alt_1_outlined,
                   color: AppColors.success,
                   title: adminText(context,
-                      ar: 'إضافة مدير تنفيذي', en: 'Add head supervisor'),
+                      ar: 'إضافة مدير تنفيذي', en: 'Add executive'),
                   subtitle: adminText(context,
                       ar: 'تخصيص صلاحيات', en: 'Assign permissions'),
-                  onTap: () => onOpenTab(1),
+                  onTap: _openExecutives,
                 ),
               ),
               const SizedBox(width: 10),

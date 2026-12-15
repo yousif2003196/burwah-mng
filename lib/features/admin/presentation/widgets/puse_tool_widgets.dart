@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
-import 'package:barwah_app/core/widgets/app_snack_bar.dart';
 import 'package:barwah_app/features/admin/presentation/utils/admin_text.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 
@@ -29,6 +28,3 @@ Widget puseBigButton(BuildContext context, IconData icon, Bi label, VoidCallback
     ),
   );
 }
-
-void puseDemoToast(BuildContext context, String ar, String en) =>
-    AppSnackBar.showSuccess(context, adminText(context, ar: ar, en: en));

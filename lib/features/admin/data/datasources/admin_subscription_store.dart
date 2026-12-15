@@ -10,40 +10,11 @@ class AdminSubscriptionStore {
   static const _storageKey = 'admin_subscriptions_v1';
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
-  static final defaults = <AdminSubscription>[
-    AdminSubscription(
-      id: 'sub-apple',
-      title: 'Apple App Store (Developer)',
-      type: 'حساب متجر',
-      cost: '99 دولار / سنة',
-      renewalDate: DateTime(2026, 11, 3),
-    ),
-    AdminSubscription(
-      id: 'sub-maps',
-      title: 'خرائط وتتبع الموقع المباشر',
-      type: 'مفتاح API',
-      renewalDate: DateTime(2026, 11, 15),
-    ),
-    AdminSubscription(
-      id: 'sub-hosting',
-      title: 'السيرفرات والاستضافة السحابية',
-      type: 'استضافة',
-      renewalDate: DateTime(2026, 11, 21),
-      periodMonths: 1,
-    ),
-    AdminSubscription(
-      id: 'sub-play',
-      title: 'Google Play Console',
-      type: 'حساب متجر',
-      renewalDate: DateTime(2027, 3, 1),
-    ),
-    AdminSubscription(
-      id: 'sub-gateways',
-      title: 'مفاتيح بوابات الدفع',
-      type: 'مفتاح API',
-      renewalDate: DateTime(2027, 3, 15),
-    ),
-  ];
+  /// No demo subscriptions: the admin adds their own.
+  static final defaults = <AdminSubscription>[];
+  static const _oldDemoIds = {
+    'sub-apple', 'sub-maps', 'sub-hosting', 'sub-play', 'sub-gateways',
+  };
 
   Future<List<AdminSubscription>> getAll() async {
     final preferences = await SharedPreferences.getInstance();
@@ -59,6 +30,8 @@ class AdminSubscriptionStore {
     return decoded
         .whereType<Map<String, dynamic>>()
         .map(AdminSubscription.fromJson)
+        // Demo subscriptions that older versions saved on the device.
+        .where((item) => !_oldDemoIds.contains(item.id))
         .toList()
       ..sort((a, b) => a.renewalDate.compareTo(b.renewalDate));
   }

@@ -11,43 +11,8 @@ class HeadAccountStore {
   static const _storageKey = 'admin_head_accounts_v1';
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
-  static final defaultAccounts = <HeadAccountRecord>[
-    HeadAccountRecord(
-      id: '#HSUP-101',
-      name: 'م. عادل بن ناصر الشمري',
-      email: 'head.adel@barwah.com',
-      phone: '+966 50 123 4567',
-      sector: 'خدمات وصيانة',
-      permissions: const {
-        HeadPermission.settleDisputes,
-        HeadPermission.approveRefunds,
-        HeadPermission.manageSupervisors,
-      },
-      createdAt: DateTime(2026, 1, 1),
-    ),
-    HeadAccountRecord(
-      id: '#HSUP-104',
-      name: 'أ. فهد سليمان المنصور',
-      email: 'head.fahad@barwah.com',
-      sector: 'تجار ومتاجر',
-      permissions: const {
-        HeadPermission.reviewAds,
-        HeadPermission.settleDisputes,
-      },
-      createdAt: DateTime(2026, 1, 2),
-    ),
-    HeadAccountRecord(
-      id: '#HSUP-109',
-      name: 'أ. سلطان بن حمد الخالدي',
-      email: 'head.sultan@barwah.com',
-      sector: 'وصلني',
-      permissions: const {HeadPermission.manageSupervisors},
-      suspended: true,
-      suspensionReason:
-          'تم تعليق الصلاحية بقرار إداري #SUS-889 لوجود تباين في تدقيق حسابات الضمان.',
-      createdAt: DateTime(2026, 1, 3),
-    ),
-  ];
+  /// No demo accounts: the list starts empty.
+  static final defaultAccounts = <HeadAccountRecord>[];
 
   Future<List<HeadAccountRecord>> getAll() async {
     final preferences = await SharedPreferences.getInstance();
@@ -60,13 +25,19 @@ class HeadAccountStore {
     if (decoded is! List<dynamic>) {
       throw const FormatException('Invalid head accounts.');
     }
-    return decoded.map((value) {
-      if (value is! Map<String, dynamic>) {
-        throw const FormatException('Invalid head account.');
-      }
-      return HeadAccountRecord.fromJson(value);
-    }).toList();
+    return decoded
+        .map((value) {
+          if (value is! Map<String, dynamic>) {
+            throw const FormatException('Invalid head account.');
+          }
+          return HeadAccountRecord.fromJson(value);
+        })
+        // Demo accounts that older versions saved on the device.
+        .where((account) => !_oldDemoIds.contains(account.id))
+        .toList();
   }
+
+  static const _oldDemoIds = {'#HSUP-101', '#HSUP-104', '#HSUP-109'};
 
   Future<HeadAccountRecord?> findByEmail(String email) async {
     final normalized = email.trim().toLowerCase();

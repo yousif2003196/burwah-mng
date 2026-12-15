@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:barwah_app/core/theme/app_palette.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_record.dart';
 
 /// Executive accounts managed by the admin alone (not visible to the head of
@@ -13,22 +12,8 @@ class AdminManagedAccountStore {
   static const _storageKey = 'admin_managed_accounts_v1';
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
-  static const _defaults = <HeadSupervisorRecord>[
-    HeadSupervisorRecord(
-      id: '#FIN-01',
-      name: 'المشرف المالي',
-      department: 'قسم المالية والمحافظ',
-      status: 'نشط',
-      metric: '',
-      score: '',
-      avatar: 'مل',
-      color: AppPalette.green537A61,
-      accountId: 'finance',
-      area: 'الإدارة المركزية',
-      city: 'الإدارة المركزية',
-      marketScope: 'الطلبات والمحافظ المالية',
-    ),
-  ];
+  // The finance supervisor is a real server account now; no fixed local copy.
+  static const _defaults = <HeadSupervisorRecord>[];
 
   bool manages(String id) => _defaults.any((item) => item.id == id);
 

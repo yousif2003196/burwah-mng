@@ -1,4 +1,5 @@
-import 'package:dartz/dartz.dart';
+// dartz has its own `State` (a monad): hidden so the dialog's State is Flutter's.
+import 'package:dartz/dartz.dart' hide State;
 import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/errors/failures.dart';
@@ -53,11 +54,57 @@ Future<List<String>?> askPuseFields(
   required String confirm,
   String? note,
 }) {
-  final controllers = [for (final f in fields) TextEditingController(text: f.initial)];
+  // The controllers live in the dialog's own State, so they are disposed only
+  // after the dialog has fully closed. Disposing them as soon as the Future
+  // completed (while the closing animation still showed the text fields) threw
+  // "_dependents.isEmpty is not true".
   return showDialog<List<String>>(
     context: context,
-    builder: (dialogContext) => AlertDialog(
-      title: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+    builder: (_) => _PuseFieldsDialog(
+      title: title,
+      fields: fields,
+      confirm: confirm,
+      note: note,
+    ),
+  );
+}
+
+class _PuseFieldsDialog extends StatefulWidget {
+  const _PuseFieldsDialog({
+    required this.title,
+    required this.fields,
+    required this.confirm,
+    this.note,
+  });
+
+  final String title;
+  final List<PuseField> fields;
+  final String confirm;
+  final String? note;
+
+  @override
+  State<_PuseFieldsDialog> createState() => _PuseFieldsDialogState();
+}
+
+class _PuseFieldsDialogState extends State<_PuseFieldsDialog> {
+  late final List<TextEditingController> _controllers = [
+    for (final f in widget.fields) TextEditingController(text: f.initial),
+  ];
+
+  @override
+  void dispose() {
+    for (final c in _controllers) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final fields = widget.fields;
+    final note = widget.note;
+    return AlertDialog(
+      title: Text(widget.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
       content: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
           if (note != null) ...[
@@ -66,7 +113,7 @@ Future<List<String>?> askPuseFields(
           ],
           for (var i = 0; i < fields.length; i++) ...[
             TextField(
-              controller: controllers[i],
+              controller: _controllers[i],
               obscureText: fields[i].obscure,
               minLines: fields[i].maxLines > 1 ? 2 : 1,
               maxLines: fields[i].obscure ? 1 : fields[i].maxLines,
@@ -79,20 +126,16 @@ Future<List<String>?> askPuseFields(
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(dialogContext),
-          child: Text(adminText(dialogContext, ar: 'إلغاء', en: 'Cancel')),
+          onPressed: () => Navigator.pop(context),
+          child: Text(adminText(context, ar: 'إلغاء', en: 'Cancel')),
         ),
         FilledButton(
-          onPressed: () => Navigator.pop(dialogContext, [for (final c in controllers) c.text.trim()]),
-          child: Text(confirm),
+          onPressed: () => Navigator.pop(context, [for (final c in _controllers) c.text.trim()]),
+          child: Text(widget.confirm),
         ),
       ],
-    ),
-  ).whenComplete(() {
-    for (final c in controllers) {
-      c.dispose();
-    }
-  });
+    );
+  }
 }
 
 /// تأكيد قبل إجراء.

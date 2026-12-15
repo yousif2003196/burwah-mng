@@ -16,26 +16,10 @@ returns `data` as an array; mutation routes return `data` as the updated
 complaint object. Complaint fields use the camelCase names consumed by
 `WasalnyComplaintModel`; status values are `under_review`,
 `escalated_to_chief`, `action_taken_blocked`, and `resolved`. Malformed
-responses and non-success HTTP statuses are surfaced as errors; remote mode
-does not fall back to mock data.
+responses and non-success HTTP statuses are surfaced as errors; there is no
+mock data.
 
-Run a debug build against a server with:
-
-```text
-flutter run --dart-define=API_BASE_URL=https://api.example.com
-```
-
-Remote mode must be selected explicitly:
-
-```text
-flutter run --dart-define=API_BASE_URL=https://api.example.com --dart-define=USE_MOCK_DATA=false
-```
-
-Set `--dart-define=USE_MOCK_DATA=true` to keep mock complaints while an API URL
-is configured. Debug builds default to mocks; release builds default to remote
-mode. A release build without a valid API URL fails during dependency
-initialization rather than starting with mock complaints.
-
-The current login flow is local and does not provide an API access token.
-Remote authorization still needs to be connected to the server-backed
-authentication/session implementation before deploying the API mode.
+The complaints use the same Berwah API client as the rest of the app
+(`ApiConsumer` registered as `berwah` in `injection_container.dart`), with the
+signed-in account's token. There is no `API_BASE_URL` or `USE_MOCK_DATA`
+setting any more.

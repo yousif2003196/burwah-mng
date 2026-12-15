@@ -230,7 +230,7 @@ class AdminPlatformApi {
 
   // ───────────────────────── المديرين التنفيذيين ─────────────────────────
 
-  /// `summary` {total, active, suspended} بييجي جنب `data`.
+  /// `summary` {total, active, suspended, pendingTotal, pendingOver24h, oldestPendingSince} بييجي جنب `data`.
   Future<Either<Failure, ({PlatformJson summary, List<PlatformJson> items})>> executives({String status = 'all', String q = ''}) =>
       OpsApi.guard(() async {
         final response = await api.apiConsumer.get<Object?>(_ex,
@@ -243,6 +243,13 @@ class AdminPlatformApi {
         final response = await api.apiConsumer.get<Object?>('$_ex/$id');
         final body = asJson(response.data);
         return (row: asJson(body['data']), activity: asJsonList(body['activity']));
+      });
+
+  /// متابعة شغل مدير تنفيذي (`GET api/Admin/executives/{id}/work`): إجراءاته، قراراته،
+  /// اللي رفعه لك ولسه مستني، والمعلّق عند الإدارة التنفيذية كلها.
+  Future<Either<Failure, PlatformJson>> executiveWork(int id) => OpsApi.guard(() async {
+        final response = await api.apiConsumer.get<Object?>('$_ex/$id/work');
+        return asJson(asJson(response.data)['data']);
       });
 
   Future<AdminActionResult> createExecutive({

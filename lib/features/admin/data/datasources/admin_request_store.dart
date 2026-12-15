@@ -71,6 +71,8 @@ class AdminRequestStore {
     try {
       final requests =
           await sl<MarketBranchesApiDataSource>().getDeletionRequests();
+      final stale = _dropStaleServerItems(items, serverBranchDeletionPrefix,
+          {for (final request in requests) '$serverBranchDeletionPrefix${request.id}'});
       final known = items.map((item) => item.id).toSet();
       final added = <AdminRequest>[];
       for (final request in requests) {
@@ -93,7 +95,7 @@ class AdminRequestStore {
           createdAt: request.requestedAt,
         ));
       }
-      if (added.isEmpty) return;
+      if (added.isEmpty && !stale) return;
       items.addAll(added);
       final preferences = await SharedPreferences.getInstance();
       await preferences.setString(
@@ -107,6 +109,18 @@ class AdminRequestStore {
         library: 'admin server branch deletion requests',
       ));
     }
+  }
+
+  /// Server requests copied here stay pending forever unless removed: drops
+  /// pending copies the server no longer lists (decided elsewhere, account
+  /// gone, or database reset), so approving them can't fail with "no pending
+  /// request". Returns whether anything was dropped.
+  static bool _dropStaleServerItems(
+      List<AdminRequest> items, String prefix, Set<String> onServer) {
+    final before = items.length;
+    items.removeWhere((item) =>
+        item.isPending && item.id.startsWith(prefix) && !onServer.contains(item.id));
+    return items.length != before;
   }
 
   static String _deletionRoleAr(String role) => switch (role) {
@@ -128,6 +142,8 @@ class AdminRequestStore {
     try {
       final requests =
           await sl<HeadSupervisorApiDataSource>().getDeletionRequests();
+      final stale = _dropStaleServerItems(items, serverDeletionPrefix,
+          {for (final request in requests) '$serverDeletionPrefix${request.supervisorId}'});
       final known = items.map((item) => item.id).toSet();
       final added = <AdminRequest>[];
       for (final request in requests) {
@@ -160,7 +176,7 @@ class AdminRequestStore {
           createdAt: request.requestedAt,
         ));
       }
-      if (added.isEmpty) return;
+      if (added.isEmpty && !stale) return;
       items.addAll(added);
       // Without bumping the revision, so the reload doesn't repeat.
       final preferences = await SharedPreferences.getInstance();

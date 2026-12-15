@@ -32,9 +32,7 @@ dependencies:
   flutter_secure_storage: ^11.2.0 # توكنات الجلسة مشفّرة (Keychain / Keystore)
 
   # Icons
-  cupertino_icons: ^1.0.8
   url_launcher: ^6.3.2
-  excel: 4.0.6
   pdf: 3.12.0
   printing: 5.14.3
   share_plus: 13.3.1
@@ -67,5 +65,4 @@ flutter:
   #   - assets/images/
   #   - assets/icons/
   assets:
-    - assets/animations/
     - assets/branding/

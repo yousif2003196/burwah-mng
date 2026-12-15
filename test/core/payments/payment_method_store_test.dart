@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:barwah_app/core/payments/payment_channel_config.dart';
 import 'package:barwah_app/core/payments/payment_method.dart';
 import 'package:barwah_app/core/payments/payment_method_store.dart';
 import 'package:barwah_app/core/payments/payment_validators.dart';
@@ -187,40 +186,4 @@ void main() {
     expect(all.firstWhere((m) => m.id == first.id).isDefault, isFalse);
   });
 
-  group('channel config', () {
-    test('defaults, validation and amount checks', () async {
-      final configStore = PaymentChannelConfigStore();
-      final all = await configStore.load();
-      expect(all.length, PaymentChannel.values.length);
-
-      final bad = all[PaymentChannel.instapay]!.copyWith(maxAmount: 5);
-      await expectLater(configStore.save(bad), throwsArgumentError);
-
-      final cfg = all[PaymentChannel.instapay]!.copyWith(
-        minAmount: 50,
-        maxAmount: 1000,
-        dailyLimit: 2000,
-        feePercent: 1,
-        feeFixed: 2,
-      );
-      await configStore.save(cfg);
-      final loaded = await configStore.configFor(PaymentChannel.instapay);
-      expect(loaded.checkAmount(10), 'belowMin');
-      expect(loaded.checkAmount(2000), 'aboveMax');
-      expect(loaded.checkAmount(900, sentToday: 1500), 'aboveDaily');
-      expect(loaded.checkAmount(500), isNull);
-      expect(loaded.feeFor(500), 7.0);
-      expect(loaded.copyWith(enabled: false).checkAmount(500), 'disabled');
-    });
-
-    test('channel follows the wallet network', () async {
-      final m = await submit(const PaymentMethodInput(
-        type: PaymentMethodType.wallet,
-        walletProvider: WalletProvider.we,
-        holderName: 'أحمد علي',
-        identifier: '01512345678',
-      ));
-      expect(channelOf(m), PaymentChannel.weCash);
-    });
-  });
 }

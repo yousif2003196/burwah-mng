@@ -186,6 +186,14 @@ class _EscalationCard extends StatelessWidget {
               en: 'By: ${row.str('supervisorName', '—')} • ${adminAgo(context, row.date('createdAt'))}'),
           style: TextStyle(fontSize: 10.5, color: AppColors.textMuted),
         ),
+        Text(
+          [
+            adminText(context, ar: 'واقف عند: ${row.str('stageText', '—')}', en: 'Waiting at: ${row.str('stageText', '—')}'),
+            if (row.str('decidedByName').isNotEmpty)
+              adminText(context, ar: 'أخد إجراء: ${row.str('decidedByName')}', en: 'Acted: ${row.str('decidedByName')}'),
+          ].join(' • '),
+          style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w600, color: AppColors.primaryDark),
+        ),
       ]),
     );
   }
@@ -306,6 +314,7 @@ class _AdminEscalationDetailsScreenState extends State<AdminEscalationDetailsScr
       line('المرجع', 'Reference', row.str('refKey')),
       line('صعّده', 'Escalated by', row.str('supervisorName')),
       line('مدير الحركة', 'Traffic manager', row.str('managerName')),
+      line('أخد عليه إجراء', 'Acted on by', row.str('decidedByName')),
       line('رفعه للأدمن', 'Raised to admin by', row.str('headEscalatedByName')),
       line('مسند لـ', 'Assigned to', row.str('assignedSupervisorName')),
     ].where((x) => x.isNotEmpty).toList();

@@ -230,36 +230,6 @@ String servicesProfileStamp(DateTime t) =>
     '${t.year}-${t.month.toString().padLeft(2, '0')}-${t.day.toString().padLeft(2, '0')} '
     '${t.hour.toString().padLeft(2, '0')}:${t.minute.toString().padLeft(2, '0')}';
 
-Widget servicesProfileDemoDataNotice(AppLocalizations l10n) => Container(
-      padding: const EdgeInsets.all(11),
-      decoration: BoxDecoration(
-        color: AppColors.warningBorder,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.warning),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          MotionIcon(
-            Icons.info_outline,
-            color: AppColors.warningDark,
-            size: 18,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              l10n.servicesProfileDemoMetricsNotice,
-              style: TextStyle(
-                color: AppColors.warningDark,
-                fontSize: 11,
-                height: 1.45,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-
 class ServicesProfileProfileMetric {
   final IconData icon;
   final String label;

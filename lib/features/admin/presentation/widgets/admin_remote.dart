@@ -88,44 +88,86 @@ Future<String?> askAdminText(
   int minLength = 0,
   bool danger = false,
 }) {
-  final controller = TextEditingController();
+  // The controller lives in the dialog's own State and is disposed only after
+  // the dialog has fully closed (disposing it when the Future completed threw
+  // "_dependents.isEmpty is not true" during the closing animation).
   return showDialog<String>(
     context: context,
-    builder: (dialogContext) => StatefulBuilder(
-      builder: (dialogContext, setState) {
-        final ok = controller.text.trim().length >= minLength;
-        return AlertDialog(
-          title: Text(title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            if (body != null) ...[
-              Text(body, style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
-              const SizedBox(height: 10),
-            ],
-            TextField(
-              controller: controller,
-              autofocus: true,
-              minLines: 2,
-              maxLines: 5,
-              maxLength: 450,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(hintText: hint, border: const OutlineInputBorder()),
-            ),
-          ]),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext),
-              child: Text(adminText(dialogContext, ar: 'إلغاء', en: 'Cancel')),
-            ),
-            FilledButton(
-              style: danger ? FilledButton.styleFrom(backgroundColor: AppColors.danger) : null,
-              onPressed: ok ? () => Navigator.pop(dialogContext, controller.text.trim()) : null,
-              child: Text(confirm),
-            ),
-          ],
-        );
-      },
+    builder: (_) => _AdminTextDialog(
+      title: title,
+      hint: hint,
+      confirm: confirm,
+      body: body,
+      minLength: minLength,
+      danger: danger,
     ),
-  ).whenComplete(controller.dispose);
+  );
+}
+
+class _AdminTextDialog extends StatefulWidget {
+  const _AdminTextDialog({
+    required this.title,
+    required this.hint,
+    required this.confirm,
+    required this.body,
+    required this.minLength,
+    required this.danger,
+  });
+
+  final String title;
+  final String hint;
+  final String confirm;
+  final String? body;
+  final int minLength;
+  final bool danger;
+
+  @override
+  State<_AdminTextDialog> createState() => _AdminTextDialogState();
+}
+
+class _AdminTextDialogState extends State<_AdminTextDialog> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ok = _controller.text.trim().length >= widget.minLength;
+    final body = widget.body;
+    return AlertDialog(
+      title: Text(widget.title, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+      content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+        if (body != null) ...[
+          Text(body, style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+          const SizedBox(height: 10),
+        ],
+        TextField(
+          controller: _controller,
+          autofocus: true,
+          minLines: 2,
+          maxLines: 5,
+          maxLength: 450,
+          onChanged: (_) => setState(() {}),
+          decoration: InputDecoration(hintText: widget.hint, border: const OutlineInputBorder()),
+        ),
+      ]),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: Text(adminText(context, ar: 'إلغاء', en: 'Cancel')),
+        ),
+        FilledButton(
+          style: widget.danger ? FilledButton.styleFrom(backgroundColor: AppColors.danger) : null,
+          onPressed: ok ? () => Navigator.pop(context, _controller.text.trim()) : null,
+          child: Text(widget.confirm),
+        ),
+      ],
+    );
+  }
 }
 
 /// رسالة نتيجة الإجراء (رسالة السيرفر نفسها).
