@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/state/remote_cubit.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/traffic_manager/data/traffic_manager_api.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_override_screen.dart';
@@ -15,10 +16,14 @@ import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_requ
 /// Accepted items go live at once and never need the manager, so the server
 /// lists only held and rejected ones; "approved" from Home opens the held tab.
 class TmDecisionsScreen extends StatefulWidget {
-  const TmDecisionsScreen({super.key, this.initialStatus});
+  const TmDecisionsScreen({super.key, this.initialStatus, this.focusItemId});
 
   /// approved | held | rejected (from the Home cards).
   final String? initialStatus;
+
+  /// From a notification about one of my decisions: the item it was on comes
+  /// first in "my decisions", outlined.
+  final int? focusItemId;
 
   @override
   State<TmDecisionsScreen> createState() => _TmDecisionsScreenState();
@@ -101,7 +106,13 @@ class _TmDecisionsScreenState extends State<TmDecisionsScreen> {
           if (items.isEmpty) {
             return [OpsEmpty(icon: Icons.task_alt, text: tr(context, 'مفيش عناصر هنا', 'Nothing here'))];
           }
-          if (_tab == 'mine') return [for (final i in items) TmDecisionCard(item: i)];
+          if (_tab == 'mine') {
+            final focus = widget.focusItemId;
+            return [
+              for (final i in focusFirst(items, focus, (j) => j.tmItemId))
+                TmDecisionCard(item: i, focused: focus != null && i.tmItemId == focus),
+            ];
+          }
           return [
             for (final i in items)
               TmRequestCard(item: i, bySupervisor: false, actions: [

@@ -80,6 +80,8 @@ class _UnassignedReviewActionScreenState extends State<UnassignedReviewActionScr
 
   String _cityNames(UrJson c) {
     final ar = isArabic(context);
+    // النطاق كله (كل محافظات المشرف) زي ما السيرفر بيبعته.
+    if (c.str('areasText').isNotEmpty) return c.str('areasText');
     final names = c
         .objs('cities')
         .map((x) => ar || x.str('nameEn').isEmpty ? x.str('name') : x.str('nameEn'))

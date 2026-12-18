@@ -5,6 +5,7 @@ import 'package:barwah_app/core/auth/supervisor_scope.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/state/remote_cubit.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/products/data/datasources/product_promotion_api_data_source.dart';
 import 'package:barwah_app/features/products/domain/entities/product_promotion_request.dart';
@@ -20,10 +21,16 @@ import 'package:barwah_app/features/products_unified/presentation/widgets/promot
 
 /// تاب الترويج: الطلبات (جديد ومستعمل) وطلبات حذف إعلانات VIP.
 class PromotionsTab extends StatefulWidget {
-  const PromotionsTab({super.key, this.initialDeletions = false});
+  const PromotionsTab({super.key, this.initialDeletions = false, this.focusOfferId, this.focusAdId});
 
   /// يفتح على طلبات حذف VIP (من الإشعار).
   final bool initialDeletions;
+
+  /// إشعار عرض سعر/مدة: طلب الترويج اللي عليه العرض ده بيتفتح على طول.
+  final int? focusOfferId;
+
+  /// إشعار طلب حذف VIP: طلب الإعلان ده بيطلع أول القايمة ومتعلّم.
+  final int? focusAdId;
 
   @override
   State<PromotionsTab> createState() => _PromotionsTabState();
@@ -32,6 +39,7 @@ class PromotionsTab extends StatefulWidget {
 class _PromotionsTabState extends State<PromotionsTab> with AutomaticKeepAliveClientMixin {
   late final _cubit = PromotionsCubit(promotions: promotionsApi(), api: sl<ProductsUnifiedApi>())..load();
   ConditionFilter _condition = ConditionFilter.all;
+  late final _offerFocus = NoticeFocus(widget.focusOfferId);
 
   /// null = طلبات حذف VIP.
   late PromotionStage? _stage = widget.initialDeletions ? null : PromotionStage.needsDecision;
@@ -52,6 +60,19 @@ class _PromotionsTabState extends State<PromotionsTab> with AutomaticKeepAliveCl
     super.dispose();
   }
 
+  /// The request the offer notification is about: its stage is shown and its details open.
+  void _openFocusedOffer(PromotionsData data) {
+    _offerFocus.openOnce<ProductPromotionRequest>(
+      context,
+      data.requests,
+      (r) => int.tryParse(r.offer?.id ?? ''),
+      (r) {
+        setState(() => _stage = stageOf(r));
+        pushPage<void>(context, PromotionDetailsScreen(request: r));
+      },
+    );
+  }
+
   List<ProductPromotionRequest> _inStage(PromotionsData data, PromotionStage stage) =>
       data.requests.where((r) => stageOf(r) == stage).toList();
 
@@ -70,7 +91,10 @@ class _PromotionsTabState extends State<PromotionsTab> with AutomaticKeepAliveCl
       builder: (context, _) => OpsRemoteList<PromotionsData>(
         cubit: _cubit,
         header: _header(_cubit.data),
-        builder: (context, data) => _stage == null ? _deletions(data) : _requests(data, _stage!),
+        builder: (context, data) {
+          _openFocusedOffer(data);
+          return _stage == null ? _deletions(data) : _requests(data, _stage!);
+        },
       ),
     );
   }
@@ -144,11 +168,11 @@ class _PromotionsTabState extends State<PromotionsTab> with AutomaticKeepAliveCl
   }
 
   List<Widget> _deletions(PromotionsData data) {
-    final rows = data.deletions.where((d) => _condition.matches(d.used)).toList();
+    final rows = focusFirst(data.deletions.where((d) => _condition.matches(d.used)).toList(), widget.focusAdId, (d) => d.adId);
     return [
       if (rows.isEmpty)
         OpsEmpty(icon: Icons.delete_outline, text: tr(context, 'مفيش طلبات حذف', 'No deletion requests')),
-      for (final d in rows) _DeletionCard(deletion: d),
+      for (final d in rows) _DeletionCard(deletion: d, focused: widget.focusAdId != null && d.adId == widget.focusAdId),
     ];
   }
 }
@@ -242,8 +266,9 @@ class _PromotionCard extends StatelessWidget {
 }
 
 class _DeletionCard extends StatelessWidget {
-  const _DeletionCard({required this.deletion});
+  const _DeletionCard({required this.deletion, this.focused = false});
   final VipDeletion deletion;
+  final bool focused;
 
   String _money(BuildContext context) {
     final d = deletion;
@@ -260,6 +285,7 @@ class _DeletionCard extends StatelessWidget {
     final d = deletion;
     final api = sl<ProductsUnifiedApi>();
     return OpsCard(
+      focused: focused,
       padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

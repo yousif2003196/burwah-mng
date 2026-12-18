@@ -20,7 +20,7 @@ Future<bool> tmRun(BuildContext context, TmResult<OpsResult> Function() call) =>
 
 /// Item kinds of `requests`: products | used | services | merchants |
 /// merchant_products (a merchant's product) | promotions (a product's paid promotion).
-const tmKinds = ['products', 'used', 'services', 'merchants', 'merchant_products', 'promotions'];
+const tmKinds = ['products', 'used', 'services', 'merchants', 'merchant_products', 'promotions', 'wasalny_providers'];
 
 String tmKindLabel(BuildContext context, String kind) => switch (kind) {
       'products' => tr(context, 'منتج جديد', 'New product'),
@@ -29,6 +29,7 @@ String tmKindLabel(BuildContext context, String kind) => switch (kind) {
       'merchants' => tr(context, 'تاجر', 'Merchant'),
       'merchant_products' => tr(context, 'منتج تاجر', 'Merchant product'),
       'promotions' => tr(context, 'تمويل منتج', 'Product promotion'),
+      'wasalny_providers' => tr(context, 'انضمام وصلني', 'Wasalny join request'),
       _ => kind,
     };
 
@@ -40,6 +41,7 @@ String tmKindFilterLabel(BuildContext context, String kind) => switch (kind) {
       'merchants' => tr(context, 'تجار', 'Merchants'),
       'merchant_products' => tr(context, 'منتجات التجار', 'Merchant products'),
       'promotions' => tr(context, 'التمويل', 'Promotions'),
+      'wasalny_providers' => tr(context, 'انضمام وصلني', 'Wasalny joins'),
       _ => kind,
     };
 
@@ -172,8 +174,11 @@ class TmReasonBox extends StatelessWidget {
 
 /// A traffic manager decision from the `decisions` log.
 class TmDecisionCard extends StatelessWidget {
-  const TmDecisionCard({super.key, required this.item});
+  const TmDecisionCard({super.key, required this.item, this.focused = false});
   final Map<String, dynamic> item;
+
+  /// Outlined: the decision a notification opened this screen for.
+  final bool focused;
 
   @override
   Widget build(BuildContext context) {
@@ -183,6 +188,7 @@ class TmDecisionCard extends StatelessWidget {
     final note = item.str('note');
     final at = item.date('createdAt');
     return OpsCard(
+      focused: focused,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           OpsBadge(tmKindLabel(context, item.tmKind), tone: OpsTone.info),

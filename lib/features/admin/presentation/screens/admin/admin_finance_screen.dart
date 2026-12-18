@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:barwah_app/features/finance/presentation/screens/service_disputes_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart';
+import 'package:barwah_app/features/products_unified/presentation/screens/deal_review_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/finance_gate_screen.dart';
 import 'package:barwah_app/features/finance/presentation/widgets/promotion_prices_sheet.dart';
 import 'package:barwah_app/core/network/json_read.dart';
@@ -188,8 +189,8 @@ class _AdminFinanceScreenState extends State<AdminFinanceScreen> with AutomaticK
               ),
               OpsMenuTile(
                 icon: Icons.workspace_premium_outlined,
-                title: tr(context, 'أسعار باقات الإعلانات', 'Ad plan prices'),
-                hint: tr(context, 'مميز و VIP: بتتغير على طول والمالية بتتبلغ بس', 'Featured and VIP: applied at once, finance notified'),
+                title: tr(context, 'أسعار ومدد باقات الإعلانات', 'Ad plan prices & durations'),
+                hint: tr(context, 'العادية ومميز و VIP: السعر والأيام، على الجديد بس والمالية بتتبلغ', 'Standard, Featured, VIP: price and days, for new ads only; finance notified'),
                 onTap: () => showPromotionPricesSheet(context),
               ),
               OpsMenuTile(
@@ -242,6 +243,12 @@ class _AdminFinanceScreenState extends State<AdminFinanceScreen> with AutomaticK
                 title: tr(context, 'مراجعة طلبات المناديب', 'Courier order review'),
                 hint: tr(context, 'الصور وتأكيد المشرف والمالية', 'Photos, supervisor and finance confirmation'),
                 onTap: () => _open(const CourierOrderReviewScreen(canSupervise: true, canFinance: true)),
+              ),
+              OpsMenuTile(
+                icon: Icons.handshake_outlined,
+                title: tr(context, 'مراجعة البيع بين المستخدمين', 'User deals review'),
+                hint: tr(context, 'صور البائع والمشتري ومستحقات البائع', 'Seller / buyer photos and seller pay'),
+                onTap: () => _open(const DealReviewScreen(canSupervise: true, canFinance: true)),
               ),
               OpsMenuTile(
                 icon: Icons.lock_clock_outlined,

@@ -151,7 +151,7 @@ class _TeamSupervisorsState extends State<_TeamSupervisors> {
                 title: s.str('name'),
                 subtitle: [
                   s.str('typeAr'),
-                  s.str('governorate'),
+                  s.str('areasText', s.str('governorate')),
                   adminText(context, ar: 'متعلّق ${s.integer('pending')}', en: '${s.integer('pending')} waiting'),
                   if (s.integer('over24h') > 0)
                     adminText(context, ar: 'متأخر ${s.integer('over24h')}', en: '${s.integer('over24h')} late'),

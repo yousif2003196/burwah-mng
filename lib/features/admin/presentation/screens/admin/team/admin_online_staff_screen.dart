@@ -157,7 +157,7 @@ class _AdminOnlineStaffScreenState extends State<AdminOnlineStaffScreen> {
 
   Widget _row(BuildContext context, Map<String, dynamic> r) {
     final on = r.flag('online');
-    final place = [r.str('governorate'), r.str('city')].where((x) => x.isNotEmpty).join(' · ');
+    final place = r.str('areasText', [r.str('governorate'), r.str('city')].where((x) => x.isNotEmpty).join(' · '));
     final status = r.flag('frozen')
         ? adminText(context, ar: 'موقوف', en: 'Suspended')
         : on

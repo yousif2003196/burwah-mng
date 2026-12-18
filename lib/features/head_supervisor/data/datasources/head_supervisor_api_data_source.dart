@@ -584,6 +584,7 @@ class HeadSupervisorApiDataSource {
           ? _text(manager['governorate'])
           : governorate,
       city: city,
+      areasText: _text(row['areasText']),
       accountId: accountForRole(role),
     );
   }

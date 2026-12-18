@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/features/messaging/data/datasources/local_event_store.dart';
 import 'package:barwah_app/features/services_supervisor/data/datasources/services_escalation_store.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
@@ -15,7 +16,11 @@ String _fmt(DateTime d) {
 /// Everything the services supervisor sent to the head, with the head's
 /// decisions. Escalation path: supervisor -> head -> admin (head's call).
 class ServicesEscalationsScreen extends StatefulWidget {
-  const ServicesEscalationsScreen({super.key});
+  const ServicesEscalationsScreen({super.key, this.focusRef});
+
+  /// The item a notification is about (its number, from "SRV-12", "TCK-5" or
+  /// "PRV-3" in the notification): its escalation comes first, open.
+  final String? focusRef;
 
   @override
   State<ServicesEscalationsScreen> createState() =>
@@ -44,6 +49,8 @@ class _ServicesEscalationsScreenState extends State<ServicesEscalationsScreen> {
     super.dispose();
   }
 
+  int? get _focusNumber => int.tryParse(widget.focusRef ?? '');
+
   Future<void> _load() async {
     try {
       final all = await _store.refresh();
@@ -51,7 +58,7 @@ class _ServicesEscalationsScreenState extends State<ServicesEscalationsScreen> {
         ..sort((a, b) => b.escalatedAt.compareTo(a.escalatedAt));
       if (!mounted) return;
       setState(() {
-        _items = items;
+        _items = focusFirst(items, _focusNumber, (e) => int.tryParse(e.refId));
         _loading = false;
         _error = null;
       });
@@ -147,7 +154,14 @@ class _ServicesEscalationsScreenState extends State<ServicesEscalationsScreen> {
                         Card(
                           color: AppColors.surface,
                           margin: const EdgeInsets.only(bottom: 8),
+                          shape: _focusNumber != null && int.tryParse(e.refId) == _focusNumber
+                              ? RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                  side: BorderSide(color: AppColors.primaryDark, width: 1.8),
+                                )
+                              : null,
                           child: ExpansionTile(
+                            initiallyExpanded: _focusNumber != null && int.tryParse(e.refId) == _focusNumber,
                             title: Text(
                               '${e.refId} · ${e.title}',
                               style: const TextStyle(

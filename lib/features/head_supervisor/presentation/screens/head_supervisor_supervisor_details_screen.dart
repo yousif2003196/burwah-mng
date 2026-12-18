@@ -455,6 +455,7 @@ class _HeadSupervisorSupervisorDetailsScreenState
             phone: widget.supervisor.phone,
             area: widget.supervisor.area,
             city: widget.supervisor.city,
+            scopeText: widget.supervisor.scopeText,
           )),
           ),
           const SizedBox(height: 12),

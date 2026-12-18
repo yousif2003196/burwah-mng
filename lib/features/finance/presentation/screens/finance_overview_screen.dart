@@ -15,6 +15,7 @@ import 'package:barwah_app/features/finance/presentation/screens/finance_gate_sc
 import 'package:barwah_app/features/finance/presentation/screens/merchant_commissions_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/service_disputes_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart';
+import 'package:barwah_app/features/products_unified/presentation/screens/deal_review_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/staff_pay_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/puse/puse_coupons_screen.dart';
 import 'package:barwah_app/features/admin/presentation/screens/puse/puse_free_delivery_screen.dart';
@@ -247,6 +248,13 @@ class _FinanceOverviewScreenState extends State<FinanceOverviewScreen>
               title: tr(context, 'مستحقات المناديب المعلّقة', 'Held courier pay'),
               hint: tr(context, 'أكّد إن فلوس الطلب دخلت المحفظة عشان تتوزع', 'Confirm the money arrived so it is split'),
               onTap: () => _open(const CourierOrderReviewScreen(canSupervise: false, canFinance: true)),
+            ),
+            OpsMenuTile(
+              icon: Icons.handshake_outlined,
+              title: tr(context, 'مستحقات البائعين المعلّقة', 'Held seller pay'),
+              hint: tr(context, 'بيع بين المستخدمين: اتأكد من المبلغ وأودع مستحقات البائع',
+                  'User deals: check the money, then deposit the seller’s pay'),
+              onTap: () => _open(const DealReviewScreen(canSupervise: false, canFinance: true)),
             ),
           ]),
 

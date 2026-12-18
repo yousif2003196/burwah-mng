@@ -22,7 +22,7 @@ class SupervisorScopeCard extends StatelessWidget {
     return ValueListenableBuilder<SupervisorScope?>(
       valueListenable: SupervisorScope.current,
       builder: (context, scope, _) {
-        if (scope == null || (scope.managerId == null && scope.governorate.isEmpty)) {
+        if (scope == null || (scope.managerId == null && scope.governorate.isEmpty && !scope.isGeneral)) {
           return const SizedBox.shrink();
         }
         final cities = scope.cities.map((c) => ar || c.nameEn.isEmpty ? c.name : c.nameEn).toList();
@@ -50,12 +50,13 @@ class SupervisorScopeCard extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 10),
-              Text(ar ? 'المدن المسئول عنها' : 'Cities you cover',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              Text(ar ? 'المدن المسئول عنها' : 'Cities you cover', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
               const SizedBox(height: 6),
-              if (scope.allCities || cities.isEmpty)
-                Text(ar ? 'كل مدن المحافظة' : 'All cities in the governorate',
-                    style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink))
+              // الحساب العام ملوش محافظات: بيستلم كل اللي ملهوش مشرف في منطقته.
+              if (scope.isGeneral)
+                Text(ar ? 'كل المناطق اللي مفيهاش مشرف' : 'All areas without a supervisor', style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink))
+              else if (scope.allCities || cities.isEmpty)
+                Text(ar ? 'كل مدن المحافظة' : 'All cities in the governorate', style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink))
               else
                 Wrap(
                   spacing: 6,
@@ -73,27 +74,27 @@ class SupervisorScopeCard extends StatelessWidget {
                       ),
                   ],
                 ),
-              for (final a in scope.extraAreas) ...[
-                const SizedBox(height: 10),
-                Text(
-                  ar ? 'كمان في ${a.governorate}' : 'Also in ${a.governorateEn}',
-                  style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  a.allCities
-                      ? (ar ? 'كل مدن المحافظة' : 'All cities in the governorate')
-                      : a.cities.map((c) => ar || c.nameEn.isEmpty ? c.name : c.nameEn).join(ar ? '، ' : ', '),
-                  style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink),
-                ),
-              ],
+              if (!scope.isGeneral)
+                for (final a in scope.extraAreas) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    ar ? 'كمان في ${a.governorate}' : 'Also in ${a.governorateEn}',
+                    style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    a.allCities
+                        ? (ar ? 'كل مدن المحافظة' : 'All cities in the governorate')
+                        : a.cities.map((c) => ar || c.nameEn.isEmpty ? c.name : c.nameEn).join(ar ? '، ' : ', '),
+                    style: TextStyle(fontWeight: FontWeight.w600, color: AppColors.ink),
+                  ),
+                ],
               // يطلب مدن زيادة (في محافظته أو محافظة تانية) من مدير الحركة بتاعه.
-              if (showExpand)
+              if (showExpand && !scope.isGeneral)
                 Align(
                   alignment: AlignmentDirectional.centerEnd,
                   child: TextButton.icon(
-                    onPressed: () => Navigator.of(context)
-                        .push(MaterialPageRoute<void>(builder: (_) => const ScopeExpansionScreen())),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ScopeExpansionScreen())),
                     icon: const Icon(Icons.add_location_alt_outlined, size: 18),
                     label: Text(ar ? 'طلب توسيع النطاق' : 'Request more cities'),
                   ),

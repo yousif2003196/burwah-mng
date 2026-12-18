@@ -1,6 +1,8 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
+import 'package:barwah_app/features/admin/presentation/screens/admin/admin_cash_blocked_screen.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
@@ -9,6 +11,7 @@ import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/realtime/realtime_hub.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/core/widgets/ops_ui.dart' show tr;
 import 'package:barwah_app/features/admin/presentation/screens/admin/admin_escalations_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/assign_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applicant_screen.dart';
@@ -26,6 +29,7 @@ import 'package:barwah_app/features/couriers_supervisor/presentation/screens/sta
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cod_approvals_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_settlements_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart';
+import 'package:barwah_app/features/products_unified/presentation/screens/deal_review_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_orders_monitor_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_decisions_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_complaints_screen.dart';
@@ -44,8 +48,6 @@ import 'package:barwah_app/features/merchants/presentation/screens/supervised_me
 import 'package:barwah_app/features/finance/presentation/screens/finance_gate_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/vip_ad_deletion_requests_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/ad_quick_review_screen.dart';
-import 'package:barwah_app/features/products/presentation/screens/product_escalations_screen.dart';
-import 'package:barwah_app/features/products/presentation/screens/product_promotions_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/auction_mismatch_reports_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/product_supervisor_complaints_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_complaints_screen.dart';
@@ -67,6 +69,16 @@ import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasa
 import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_promoted_ad_review_screen.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_requests_screen.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_request_details_screen.dart';
+import 'package:barwah_app/core/network/ops_api.dart';
+import 'package:barwah_app/features/admin/data/admin_ops_api.dart';
+import 'package:barwah_app/features/admin/presentation/screens/admin/decisions/admin_server_escalations_screen.dart';
+import 'package:barwah_app/features/finance/presentation/screens/finance_request_details_screen.dart';
+import 'package:barwah_app/features/head_supervisor/domain/entities/boss_operation.dart';
+import 'package:barwah_app/features/products_unified/presentation/screens/complaint_details_screen.dart';
+import 'package:barwah_app/features/products_unified/presentation/screens/escalations_screen.dart';
+import 'package:barwah_app/features/products_unified/presentation/screens/promotions_tab.dart';
+import 'package:barwah_app/features/products_unified/presentation/widgets/products_ui.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_supervisor_detail_screen.dart';
 
 class _ServerNotice {
   const _ServerNotice({
@@ -285,6 +297,11 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         'finance_approval' || 'finance_request_done' || 'finance_request_rejected' => Icons.verified_outlined,
         'courier_assignment' || 'boss_order_ping' => Icons.local_shipping_outlined,
         'head_escalation' || 'provider_escalation' => Icons.trending_up,
+        'boss_ad_decision' => Icons.campaign_outlined,
+        'boss_order_report' => Icons.assignment_late_outlined,
+        'boss_complaint' => Icons.report_gmailerrorred_outlined,
+        'boss_pending_summary' => Icons.pending_actions_outlined,
+        'boss_cash_blocked' => Icons.money_off_outlined,
         'supervisor_deletion_request' => Icons.person_remove_outlined,
         'merchant_assigned' => Icons.storefront_outlined,
         'promotion_offer' => Icons.local_offer_outlined,
@@ -304,28 +321,33 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
   /// Wasalny supervisor: complaints and head-of-supervisors decisions open the
   /// complaints; Wasalny requests open the request.
   Widget? _wasalnyTarget(_ServerNotice n) {
-    Widget complaints(String filter) => BlocProvider(
+    Widget complaints(String filter, {int? ticket, int? escalation}) => BlocProvider(
           create: (_) => sl<WasalnyComplaintsCubit>()..loadComplaints(),
-          child: WasalnyComplaintsScreen(embedded: true, initialFilter: filter),
+          child: WasalnyComplaintsScreen(
+            embedded: true,
+            initialFilter: filter,
+            focusTicketId: ticket,
+            focusEscalationId: escalation,
+          ),
         );
     switch (n.type) {
       case 'vip_ad_deletion':
-        return const VipAdDeletionRequestsScreen();
+        return VipAdDeletionRequestsScreen(focusAdId: n.refId);
       case 'escalation_decision':
       case 'escalation_reply':
       case 'escalation_forwarded':
-        return complaints('mine');
+        return complaints('mine', escalation: n.refId);
       case 'support_ticket':
       case 'used_complaint':
       case 'used_complaint_escalation':
-        return complaints('follow');
+        return complaints('follow', ticket: n.refId);
       // إعلان مستعمل جديد أو معدّل محتاج مراجعة: يفتح الإعلان نفسه.
       case 'ad_review':
         final adId = n.refId;
         return adId != null && adId > 0 ? WasalnyPromotedAdReviewScreen(adId: '$adId') : null;
-      // العميل رد على عرض مدة وسعر الباقة.
+      // العميل رد على عرض مدة وسعر الباقة: طلب الترويج نفسه بيتفتح.
       case 'promotion_offer':
-        return const ProductPromotionsScreen(isWasalny: true);
+        return _promotionsTarget(n);
       case 'wasalny_request':
       // طلب وصلني جديد (أو اتسند له من مدير الحركة لأن منطقته مفيهاش مشرف).
       case 'wasalny_request_new':
@@ -346,24 +368,29 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
       case 'tm_supervisor_action':
         final id = n.refId;
         return TmActivityScreen(supervisorId: id != null && id > 0 ? id : null);
+      // مشرف جديد في فريقه، أو المدير التنفيذي عمل إجراء على مشرف لسه معاه: صفحة المشرف نفسه.
+      // المشرف اللي اتنقل من عنده أو اتحذف مبقاش يفتح، فبيفتح قايمة المشرفين.
       case 'tm_supervisors_assigned':
       case 'tm_supervisor_boss_action':
-        return const TmSupervisorsScreen();
+        final id = n.refId;
+        final gone = n.title.contains('من عندك') || n.title.contains('حذفت');
+        return id != null && id > 0 && !gone ? TmSupervisorDetailScreen(supervisorId: id) : const TmSupervisorsScreen();
       // تاجر من غير مشرف (جديد، أو منتج محتاج مراجعة، أو اتسلّم/اتنقل له): توزيع التجار.
       case 'merchant_unassigned':
       case 'tm_merchants_unassigned':
       case 'tm_merchants_moved':
-        return const TmMerchantsScreen();
+        return TmMerchantsScreen(focusId: n.refId);
       case 'complaint_against_supervisor':
-      case 'supervisor_escalation':
       case 'support_ticket':
-        return const TmComplaintsScreen();
+        return TmComplaintsScreen(focusId: n.refId);
+      case 'supervisor_escalation':
+        return TmComplaintsScreen(focusEscalation: true, focusId: n.refId);
       // نزاع توصيل عليه الدور (بعد 24 ساعة عند مشرف المناديب).
       case 'delivery_dispute_turn':
-        return const DeliveryDisputesScreen(asManager: true);
+        return DeliveryDisputesScreen(asManager: true, focusOrderId: n.refId);
       // المدير التنفيذي ألغى قرار من قراراته.
       case 'tm_decision_reversed':
-        return const TmDecisionsScreen();
+        return TmDecisionsScreen(initialStatus: 'mine', focusItemId: n.refId);
       default:
         return null;
     }
@@ -372,11 +399,11 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
   /// Couriers supervisor: a new join request opens the applicant, a courier
   /// who wants to hand in cash opens his profile (collect from there).
   Widget? _couriersTarget(_ServerNotice n) {
-    if (n.type == 'delivery_dispute_turn') return const DeliveryDisputesScreen();
-    // المندوب اعتذر/مردّش على الإسناد، أو المدير التنفيذي بينبّه على طلب: شاشة إسناد الطلبات.
-    if (n.type == 'courier_assignment' || n.type == 'boss_order_ping') return const AssignScreen();
+    if (n.type == 'delivery_dispute_turn') return DeliveryDisputesScreen(focusOrderId: n.refId);
+    // المندوب اعتذر/مردّش على الإسناد، أو المدير التنفيذي بينبّه على طلب: شاشة إسناد الطلبات والطلب ده أولها.
+    if (n.type == 'courier_assignment' || n.type == 'boss_order_ping') return AssignScreen(focusOrderId: n.refId);
     // المالية أكّدت أو رفضت إيداع العهدة.
-    if (n.type == 'custody_deposit') return const CustodyDepositScreen();
+    if (n.type == 'custody_deposit') return CustodyDepositScreen(focusId: n.refId);
     final id = n.refId;
     if (id == null || id <= 0) return null;
     return switch (n.type) {
@@ -389,17 +416,17 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
   /// المشرف المالي: حركة في محفظة التطبيق بتفتح المحفظة، وطلب سحب/شحن جديد بيفتح طابوره.
   Widget? _financeTarget(_ServerNotice n) => switch (n.type) {
         'platform_wallet' => const PlatformWalletScreen(),
-        'finance_withdrawal_new' => const PayoutsScreen(type: 'withdrawals'),
-        'finance_topup_new' => const WalletTopUpsScreen(),
-        'finance_request' || 'delivery_dispute_finance' => const PayoutsScreen(type: 'decisions'),
-        'custody_deposit' => const CustodyDepositsScreen(),
+        'finance_withdrawal_new' => PayoutsScreen(type: 'withdrawals', focusId: n.refId),
+        'finance_topup_new' => WalletTopUpsScreen(focusId: n.refId),
+        'finance_request' || 'delivery_dispute_finance' => PayoutsScreen(type: 'decisions', focusId: n.refId),
+        'custody_deposit' => CustodyDepositsScreen(focusId: n.refId),
         // طلب مستني موافقة المالية (مرتبات، نسب، ...) أو اتاخد فيه قرار.
         'finance_gate' => n.refId != null ? FinanceGateDetailScreen(id: n.refId!) : const FinanceGateScreen(box: 'fs_mine'),
         // طلب شحن/سحب من مستخدم (بيوصل للمالية والأدمن).
-        'wallet_topup' => const WalletTopUpsScreen(),
-        'wallet_withdrawal' => const PayoutsScreen(type: 'withdrawals'),
+        'wallet_topup' => WalletTopUpsScreen(focusId: n.refId),
+        'wallet_withdrawal' => PayoutsScreen(type: 'withdrawals', focusId: n.refId),
         // الأدمن وافق أو رفض حاجة كانت مستنية توقيعه.
-        'finance_approval' => const FinanceApprovalsScreen(mine: true),
+        'finance_approval' => FinanceApprovalsScreen(mine: true, focusId: n.refId),
         _ => null,
       };
 
@@ -423,13 +450,13 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         case 'SupervisorUsed':
           return id != null && id > 0 ? WasalnyPromotedAdReviewScreen(adId: '$id') : null;
         case 'SupervisorForServices':
-          return const ServicesRequestsReviewScreen();
+          return ServicesRequestsReviewScreen(focusId: id);
         case 'SupervisorForMerchant':
           if (kind == 'promotions') return MerchantProductPromotionsScreen(focusId: id);
           if (kind == 'merchant_products') {
             return id != null && id > 0 ? MerchantProductDetailsScreen(id: id) : const AdsManagementScreen();
           }
-          return const MerchantRegistrationReviewScreen();
+          return MerchantRegistrationReviewScreen(focusId: id);
       }
       return null;
     }
@@ -437,11 +464,11 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     if (escalationTypes.contains(base)) {
       switch (role) {
         case 'SupervisorForAd':
-          return const ProductEscalationsScreen();
+          return ProductsEscalationsScreen(focusId: id);
         case 'SupervisorForServices':
-          return const ServicesEscalationsScreen();
+          return ServicesEscalationsScreen(focusRef: _servicesRefOf(n));
         case 'SupervisorForMerchant':
-          return const MerchantServerEscalationsScreen();
+          return MerchantServerEscalationsScreen(focusId: id);
       }
     }
     return null;
@@ -450,12 +477,27 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
   /// الأدمن: شكوى/تصعيد أو طلب حذف مشرف مستني قراره بيفتح غرفة القرارات،
   /// وموافقات المالية وطلبات الشحن والسحب بتفتح طوابيرها.
   Widget? _adminTarget(_ServerNotice n) => switch (n.type) {
+        // تصعيد مشرف وصل للأدمن (رقمه في الإشعار): صفحة التصعيد نفسه بقرارها.
+        // شكوى ضد مشرف (CMP-SUP) أو طلب حذف مشرف: غرفة القرارات.
+        'head_escalation' when (n.refId ?? 0) > 0 && !n.message.contains('CMP-SUP-') =>
+          AdminEscalationDetailsScreen(id: n.refId!, api: AdminOpsApi(sl<OpsApi>())),
         'head_escalation' || 'supervisor_deletion_request' => const AdminEscalationsScreen(),
-        'finance_approval' => const FinanceApprovalsScreen(),
-        'wallet_topup' => const WalletTopUpsScreen(),
-        'wallet_withdrawal' => const PayoutsScreen(type: 'withdrawals'),
+        'finance_approval' => FinanceApprovalsScreen(focusId: n.refId),
+        'wallet_topup' => WalletTopUpsScreen(focusId: n.refId),
+        'wallet_withdrawal' => PayoutsScreen(type: 'withdrawals', focusId: n.refId),
         _ => null,
       };
+
+  /// The item number ("SRV-12", "TCK-5", "PRV-3") a services escalation
+  /// notification names, so the escalation about it opens.
+  static String? _servicesRefOf(_ServerNotice n) =>
+      RegExp(r'(?:SRV|TCK|PRV)-(\d+)').firstMatch('${n.title} ${n.message}')?.group(1);
+
+  /// Promotion offers: the promotions page with the offer's request open.
+  Widget _promotionsTarget(_ServerNotice n) => ProductsPage(
+        title: tr(context, 'الترويج', 'Promotions'),
+        body: PromotionsTab(focusOfferId: n.refId),
+      );
 
   Widget? _targetFor(_ServerNotice n) {
     // طلب مندوب اتسلّم بصورة ومستني مراجعة (مشرف المناديب) أو تأكيد مالي (المدير المالي).
@@ -467,6 +509,16 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
       return id != null && id > 0
           ? CourierOrderReviewDetailsScreen(orderId: id, canSupervise: !finance, canFinance: finance || admin)
           : CourierOrderReviewScreen(canSupervise: !finance, canFinance: finance || admin);
+    }
+    // بيع بين مستخدمين: مراجعة الصور (مشرف المنتجات) أو إيداع مستحقات البائع (المدير المالي).
+    if (n.type == 'deal_review') {
+      final role = AuthSession.backendRole;
+      final id = n.refId;
+      final finance = role == 'Accountant';
+      final admin = role == 'Admin';
+      return id != null && id > 0
+          ? DealReviewDetailsScreen(orderId: id, canSupervise: !finance, canFinance: finance || admin)
+          : DealReviewScreen(canSupervise: !finance, canFinance: finance || admin);
     }
     // إعلان/طلب في منطقة مفيهاش مشرف من قسمه: مدير الحركة والمدير التنفيذي يسندوه أو يراجعوه.
     if (n.type == 'unassigned_review') return UnassignedReviewsScreen(focusId: n.refId);
@@ -485,14 +537,14 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     // مدير حركة طالب مشرف جديد: المدير التنفيذي بينشئ الحساب أو يرفض.
     if (n.type == 'supervisor_add_request') return HeadAddRequestsScreen(focusId: n.refId);
     // المدير التنفيذي أنشأ المشرف أو رفض طلب الإضافة: طلبات مدير الحركة.
-    if (n.type == 'tm_add_request_decided') return const TmAddRequestScreen();
+    if (n.type == 'tm_add_request_decided') return TmAddRequestScreen(focusId: n.refId);
     // طلب انضمام مقدم خدمة وصلني.
     if (n.type == 'wasalny_provider_application') {
       final id = n.refId;
       return id != null && id > 0 ? WasalnyProviderDetailsScreen(applicationId: id) : const WasalnyProvidersScreen();
     }
     // طلب عدّى عليه ساعتين من غير مندوب (أو اتصعّد لمدير الحركة/المدير التنفيذي): نفس الشاشة للكل.
-    if (n.type == 'stale_courier_order') return const StaleOrdersScreen();
+    if (n.type == 'stale_courier_order') return StaleOrdersScreen(focusOrderId: n.refId);
     // طلب دفع عند الاستلام مستني موافقة مشرف المناديب (أو المدير التنفيذي لو المنطقة ملهاش مشرف).
     if (n.type == 'cod_approval') {
       final id = n.refId;
@@ -505,6 +557,17 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
       final id = n.refId;
       return id != null && id > 0 ? CourierApplicantScreen(id: id) : const CourierApplicationsScreen(asManager: true);
     }
+    // تنبيهات المدير التنفيذي بكل اللي واقف عنده: إعلان اترفض/اتعلّق وبلاغ طلب ← «كل الطلبات»، وشكوى في صندوقه ← الشكاوى.
+    if (AuthSession.backendRole == 'BossOfSupervisor') {
+      if (n.type == 'boss_ad_decision') {
+        return HeadSupervisorRequestsScreen(focusType: BossOperationType.ad, focusId: n.refId);
+      }
+      if (n.type == 'boss_order_report') {
+        return HeadSupervisorRequestsScreen(focusType: BossOperationType.report, focusId: n.refId);
+      }
+      if (n.type == 'boss_complaint') return HeadSupervisorComplaintsScreen(focusId: n.refId);
+      if (n.type == 'boss_cash_blocked') return AdminCashBlockedScreen(focusId: n.refId);
+    }
     final fromManager = _managerNoticeTarget(n);
     if (fromManager != null) return fromManager;
     if (AuthSession.backendRole == 'Admin') {
@@ -516,25 +579,28 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     if (n.type == 'finance_request_done' || n.type == 'finance_request_rejected') {
       // تسوية المدير التنفيذي اتنفذت أو اترفضت: طلبات التسوية.
       if (AuthSession.backendRole == 'BossOfSupervisor' && n.message.contains('تسوية')) {
-        return const HeadSettlementsScreen();
+        final id = n.refId;
+        return id != null && id > 0 ? FinanceRequestDetailsScreen(id: id) : const HeadSettlementsScreen();
       }
       if (AuthSession.backendRole == 'SupervisorForServices' && n.title.contains('مطار')) {
         return const AirportTripsScreen();
       }
-      return const MyFinanceDecisionsScreen();
+      return MyFinanceDecisionsScreen(focusId: n.refId);
     }
     // تصعيد من مشرف ملوش مدير حركة، أو مزود خدمة محتاج قرار: طلبات المدير التنفيذي.
-    if (AuthSession.backendRole == 'BossOfSupervisor' &&
-        (n.type == 'supervisor_escalation' || n.type == 'provider_escalation')) {
+    if (AuthSession.backendRole == 'BossOfSupervisor' && n.type == 'supervisor_escalation') {
+      return HeadSupervisorRequestsScreen(focusEscalationId: n.refId);
+    }
+    if (AuthSession.backendRole == 'BossOfSupervisor' && n.type == 'provider_escalation') {
       return const HeadSupervisorRequestsScreen();
     }
-    // العميل وافق/رفض/رد بعرض مضاد على عرض الباقة: طلبات الترويج.
+    // العميل وافق/رفض/رد بعرض مضاد على عرض الباقة: طلب الترويج نفسه.
     if (AuthSession.backendRole == 'SupervisorForAd' && n.type == 'promotion_offer') {
-      return const ProductPromotionsScreen();
+      return _promotionsTarget(n);
     }
-    // تاجر اتوزع على مشرف التجار (مش مستني مراجعة): قائمة تجاره.
+    // تاجر اتوزع على مشرف التجار (مش مستني مراجعة): قائمة تجاره والتاجر ده أولها.
     if (AuthSession.backendRole == 'SupervisorForMerchant' && n.type == 'merchant_assigned') {
-      return const SupervisedMerchantsScreen();
+      return SupervisedMerchantsScreen(focusId: n.refId);
     }
     if (AuthSession.backendRole == 'Accountant') return _financeTarget(n);
     if (AuthSession.backendRole == 'SupervisorUsed') return _wasalnyTarget(n);
@@ -542,22 +608,22 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     if (AuthSession.backendRole == 'SupervisorOfGovernorate') return _trafficTarget(n);
     // A complaint against a supervisor who has no traffic manager lands with the executive manager.
     if (AuthSession.backendRole == 'BossOfSupervisor' && n.type == 'complaint_against_supervisor') {
-      return const HeadSupervisorComplaintsScreen();
+      return HeadSupervisorComplaintsScreen(focusId: n.refId);
     }
     final isProduct = AuthSession.backendRole == 'SupervisorForAd';
     if (AuthSession.backendRole == 'SupervisorForServices' && n.type == 'escalation_decision') {
-      return const ServicesEscalationsScreen();
+      return ServicesEscalationsScreen(focusRef: _servicesRefOf(n));
     }
     if (AuthSession.backendRole == 'SupervisorForMerchant' && n.type == 'escalation_decision') {
-      return const MerchantServerEscalationsScreen();
+      return MerchantServerEscalationsScreen(focusId: n.refId);
     }
-    // نزاع توصيل طلع للمدير التنفيذي: صفحة الطلبات.
+    // نزاع توصيل طلع للمدير التنفيذي: النزاع نفسه في صفحة الطلبات.
     if (AuthSession.backendRole == 'BossOfSupervisor' && n.type == 'delivery_dispute_turn') {
-      return const HeadSupervisorRequestsScreen();
+      return HeadSupervisorRequestsScreen(focusType: BossOperationType.dispute, focusId: n.refId);
     }
     // تاجر في محافظة مفيهاش مدير حركة: المدير التنفيذي يسلّمه لمدير حركة.
     if (n.type == 'merchant_unassigned') {
-      return const HeadMerchantsWithoutManagerScreen();
+      return HeadMerchantsWithoutManagerScreen(focusId: n.refId);
     }
     // A user asked for a new name: the executive manager decides on it.
     if (n.type == 'name_change') {
@@ -578,26 +644,30 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     }
     switch (n.type) {
       case 'vip_ad_deletion':
-        return const VipAdDeletionRequestsScreen();
+        return VipAdDeletionRequestsScreen(focusAdId: n.refId);
       case 'provider_application':
-        return const ProviderApplicationsScreen();
+        return ProviderApplicationsScreen(focusId: n.refId);
       case 'service_review':
-        return const ServicesRequestsReviewScreen();
+        return ServicesRequestsReviewScreen(focusId: n.refId);
       case 'service_escalation':
         return const HeadSupervisorRequestsScreen();
       case 'merchant_pending':
-        return const MerchantRegistrationReviewScreen();
+        return MerchantRegistrationReviewScreen(focusId: n.refId);
       case 'finance_gate':
         final gate = n.refId;
         if (gate != null) return FinanceGateDetailScreen(id: gate);
         return FinanceGateScreen(box: AuthSession.backendRole == 'Admin' ? 'admin_inbox' : 'fs_mine');
       case 'support_ticket':
+        final ticket = n.refId;
         if (AuthSession.backendRole == 'SupervisorForMerchant') {
-          return const MerchantComplaintsScreen();
+          return MerchantComplaintsScreen(focusId: ticket);
         }
-        return isProduct
-            ? const ProductSupervisorComplaintsScreen()
-            : const ServicesComplaintsScreen();
+        if (isProduct) {
+          return ticket != null && ticket > 0
+              ? ComplaintDetailsScreen(type: 'ticket', id: ticket)
+              : const ProductSupervisorComplaintsScreen();
+        }
+        return ServicesComplaintsScreen(focusId: ticket);
       default:
         return null;
     }
@@ -643,6 +713,8 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         target is DeliveryDisputesScreen ||
         target is CourierOrderReviewScreen ||
         target is CourierOrderReviewDetailsScreen ||
+        target is DealReviewScreen ||
+        target is DealReviewDetailsScreen ||
         target is TmDecisionsScreen ||
         target is TmMerchantsScreen ||
         target is HeadMerchantsWithoutManagerScreen ||
@@ -652,7 +724,17 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         target is HeadAddRequestsScreen ||
         target is TmAddRequestScreen ||
         target is WasalnyProviderDetailsScreen ||
-        target is HeadOrdersMonitorScreen) {
+        target is HeadOrdersMonitorScreen ||
+        target is AdminCashBlockedScreen ||
+        target is ProductsPage ||
+        target is ProductsEscalationsScreen ||
+        target is ComplaintDetailsScreen ||
+        target is AdminEscalationDetailsScreen ||
+        target is FinanceRequestDetailsScreen ||
+        target is TmSupervisorDetailScreen ||
+        target is VipAdDeletionRequestsScreen ||
+        target is ServicesEscalationsScreen ||
+        target is MerchantRegistrationReviewScreen) {
       // شاشة الطلب ليها شريطها العلوي.
       Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => target));
       return;

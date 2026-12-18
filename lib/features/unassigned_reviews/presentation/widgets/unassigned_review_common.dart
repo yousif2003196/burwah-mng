@@ -9,13 +9,16 @@ import 'package:barwah_app/features/unassigned_reviews/data/unassigned_reviews_a
 UnassignedReviewsApi get urApi => sl<UnassignedReviewsApi>();
 
 /// Item kinds as the server names them.
-const urKinds = ['products', 'used', 'services', 'wasalny'];
+const urKinds = ['products', 'used', 'services', 'wasalny', 'rides', 'provider_services', 'provider_wasalny'];
 
 String urKindLabel(BuildContext context, String kind) => switch (kind) {
       'products' => tr(context, 'إعلان منتجات', 'Product ad'),
       'used' => tr(context, 'إعلان مستعمل', 'Used ad'),
       'services' => tr(context, 'طلب خدمة', 'Service request'),
       'wasalny' => tr(context, 'طلب وصلني', 'Wasalny request'),
+      'rides' => tr(context, 'مشوار وصلني', 'Wasalny ride'),
+      'provider_services' => tr(context, 'طلب انضمام مقدم خدمة', 'Service provider application'),
+      'provider_wasalny' => tr(context, 'طلب انضمام وصلني', 'Wasalny provider application'),
       _ => kind,
     };
 
@@ -24,6 +27,9 @@ String urKindFilterLabel(BuildContext context, String kind) => switch (kind) {
       'used' => tr(context, 'مستعمل', 'Used'),
       'services' => tr(context, 'خدمات', 'Services'),
       'wasalny' => tr(context, 'وصلني', 'Wasalny'),
+      'rides' => tr(context, 'مشاوير', 'Rides'),
+      'provider_services' => tr(context, 'انضمام مقدمي خدمة', 'Provider applications'),
+      'provider_wasalny' => tr(context, 'انضمام وصلني', 'Wasalny applications'),
       _ => kind,
     };
 

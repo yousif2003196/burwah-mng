@@ -216,6 +216,9 @@ class ApiEndpoints {
   static const wasalnyRidesStats = '$_wasalnyRides/rides/stats';
   static String wasalnyRide(int id) => '$_wasalnyRides/rides/$id';
   static String wasalnyRideCancel(int id) => '$_wasalnyRides/rides/$id/cancel';
+  static const wasalnySharedGroups = '$_wasalnyRides/shared-groups';
+  static const wasalnySharedMatch = '$_wasalnyRides/shared-groups/match';
+  static String wasalnySharedRemove(int id) => '$_wasalnyRides/shared-groups/$id/remove';
   static const wasalnyProviderApplications = '$_wasalnyRides/provider-applications';
   static String wasalnyProviderApplication(int id) => '$_wasalnyRides/provider-applications/$id';
   static String wasalnyProviderDecision(int id) => '$_wasalnyRides/provider-applications/$id/decision';
@@ -260,6 +263,8 @@ class ApiEndpoints {
   static String bossRejectDeletion(int supervisorId) =>
       '$_boss/deletion-requests/$supervisorId/reject';
   static const bossOrdersAndDisputes = '$_boss/orders-and-disputes';
+  /// طلبات المناديب اللي القرار فيها عند المدير التنفيذي (أماكن من غير مشرف مناديب).
+  static const bossCourierPending = '$_boss/courier-pending';
   static String bossReevaluateRequest(int id) => '$_boss/requests/$id/reevaluate';
   static String bossResolveDispute(int id) => '$_boss/disputes/$id/resolve';
   static const bossTickets = '$_boss/tickets';

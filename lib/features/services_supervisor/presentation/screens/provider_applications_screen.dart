@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/widgets/provider_applications/provider_applications_application_card.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/widgets/provider_applications/provider_applications_application_details_screen.dart';
@@ -10,9 +11,12 @@ import 'package:barwah_app/features/services_supervisor/presentation/widgets/pro
 /// Under review (everyone applying) and the archive (any decision taken,
 /// including revisiting the decision).
 class ProviderApplicationsScreen extends StatefulWidget {
-  const ProviderApplicationsScreen({super.key, this.initialArchive = false});
+  const ProviderApplicationsScreen({super.key, this.initialArchive = false, this.focusId});
 
   final bool initialArchive;
+
+  /// The application a notification pointed at: its details open by themselves.
+  final int? focusId;
 
   @override
   State<ProviderApplicationsScreen> createState() => _ProviderApplicationsScreenState();
@@ -31,6 +35,7 @@ class _ProviderApplicationsScreenState extends State<ProviderApplicationsScreen>
   bool _loadingMore = false;
   String? _error;
   final Set<int> _busy = {};
+  late final _focus = NoticeFocus(widget.focusId);
 
   @override
   void initState() {
@@ -56,6 +61,7 @@ class _ProviderApplicationsScreenState extends State<ProviderApplicationsScreen>
         _archiveCount = r.archive;
         _loading = false;
       });
+      _focus.openOnce<ProviderApplicationItem>(context, r.items, (e) => e.id, _openDetails);
     } on Object catch (error) {
       if (!mounted) return;
       setState(() {

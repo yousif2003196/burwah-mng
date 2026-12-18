@@ -99,11 +99,16 @@ String tmPermissionLabel(BuildContext context, String key) => switch (key) {
 /// the traffic manager is not tied to a governorate).
 String tmCities(BuildContext context, Json s) {
   final ar = isArabic(context);
-  final gov = ar ? s.str('governorate') : s.str('governorateEn', s.str('governorate'));
-  final cities = s.flag('allCities')
-      ? tr(context, 'كل المدن', 'All cities')
-      : s.objs('cities').map((c) => ar ? c.str('name') : c.str('nameEn', c.str('name'))).join(' + ');
-  return gov.isEmpty ? cities : '$cities · $gov';
+  String area(Json a) {
+    final gov = ar ? a.str('governorate') : a.str('governorateEn', a.str('governorate'));
+    final cities = a.flag('allCities')
+        ? tr(context, 'كل المدن', 'All cities')
+        : a.objs('cities').map((c) => ar ? c.str('name') : c.str('nameEn', c.str('name'))).join(' + ');
+    return gov.isEmpty ? cities : '$cities · $gov';
+  }
+
+  // المحافظة الأساسية، وبعدها المناطق الإضافية من محافظات تانية.
+  return [area(s), for (final a in s.objs('extraAreas')) area(a)].where((x) => x.isNotEmpty).join('\n');
 }
 
 /// Status dot: green online, grey offline, amber suspended, blue undistributed.

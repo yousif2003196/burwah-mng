@@ -8,13 +8,17 @@ import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 
 /// Admin / head supervisor: customers whose cash on delivery and store pickup were locked after an order
 /// they didn't receive (NoShow), with how many orders each completed paid online, and "unlock".
 /// Unlocking only clears the lock: the 2-online-orders and in-range rules still apply.
 class AdminCashBlockedScreen extends StatefulWidget {
-  const AdminCashBlockedScreen({super.key});
+  const AdminCashBlockedScreen({super.key, this.focusId});
+
+  /// The customer a notification pointed at: they come first, outlined.
+  final int? focusId;
 
   @override
   State<AdminCashBlockedScreen> createState() => _AdminCashBlockedScreenState();
@@ -56,7 +60,8 @@ class _AdminCashBlockedScreenState extends State<AdminCashBlockedScreen> {
       }),
       (data) => setState(() {
         _loading = false;
-        _users = data is List ? data.whereType<Map<String, dynamic>>().toList() : const [];
+        _users = focusFirst(data is List ? data.whereType<Map<String, dynamic>>().toList() : const <Map<String, dynamic>>[],
+            widget.focusId, (u) => u.integer('id'));
       }),
     );
   }
@@ -132,6 +137,7 @@ class _AdminCashBlockedScreenState extends State<AdminCashBlockedScreen> {
     final online = u.integer('completedOnlineOrders');
     final muted = TextStyle(fontSize: 11.5, color: AppColors.textMuted);
     return OpsCard(
+      focused: widget.focusId != null && u.integer('id') == widget.focusId,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(

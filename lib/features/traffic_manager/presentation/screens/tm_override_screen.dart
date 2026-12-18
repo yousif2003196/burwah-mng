@@ -101,6 +101,7 @@ class _TmOverrideScreenState extends State<TmOverrideScreen> {
       'merchants' => tr(context, 'التاجر', 'merchant'),
       'services' => tr(context, 'الطلب', 'request'),
       'promotions' => tr(context, 'التمويل', 'promotion'),
+      'wasalny_providers' => tr(context, 'مقدم الخدمة', 'provider'),
       _ => tr(context, 'المنتج', 'product'),
     };
     final options = [

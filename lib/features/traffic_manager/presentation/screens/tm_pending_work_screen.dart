@@ -113,7 +113,7 @@ class _SupervisorPendingCard extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(s.str('name'), style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
               Text(
-                [tmTypeLabel(context, s.str('type')), s.str('governorate')].where((x) => x.isNotEmpty).join(' · '),
+                [tmTypeLabel(context, s.str('type')), s.str('areasText', s.str('governorate'))].where((x) => x.isNotEmpty).join(' · '),
                 style: small,
               ),
             ]),
@@ -161,6 +161,9 @@ String tmWorkSubLabel(BuildContext context, String sub) => switch (sub) {
       'merchant_product' => tr(context, 'منتج تاجر', 'Merchant product'),
       'courier' => tr(context, 'طلب انضمام مندوب', 'Courier join request'),
       'courier_docs' => tr(context, 'مستندات مندوب', 'Courier documents'),
+      'ride' => tr(context, 'مشوار وصلني', 'Wasalny ride'),
+      'provider_app' => tr(context, 'طلب انضمام مقدم خدمة', 'Provider join request'),
+      'wasalny_provider_app' => tr(context, 'طلب انضمام وصلني', 'Wasalny join request'),
       _ => sub,
     };
 

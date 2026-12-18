@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/app_snack_bar.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/finance/data/datasources/custody_deposits_api.dart';
 
@@ -15,7 +17,10 @@ import 'package:barwah_app/features/finance/data/datasources/custody_deposits_ap
 /// ونتيجة المطابقة مع العهدة، وتوزيعه (للتجار / للتطبيق)، والمناديب اللي الفلوس جت منهم،
 /// والإيصال، والقرار.
 class CustodyDepositsScreen extends StatefulWidget {
-  const CustodyDepositsScreen({super.key, this.embedded = false});
+  const CustodyDepositsScreen({super.key, this.embedded = false, this.focusId});
+
+  /// The deposit a notification pointed at: it comes first and is outlined.
+  final int? focusId;
 
   /// جوه تبويب «الوارد» (من غير AppBar).
   final bool embedded;
@@ -170,7 +175,7 @@ class _CustodyDepositsScreenState extends State<CustodyDepositsScreen> {
   @override
   Widget build(BuildContext context) {
     final page = _page;
-    final items = page?.items ?? const <CustodyDeposit>[];
+    final items = focusFirst(page?.items ?? const <CustodyDeposit>[], widget.focusId, (d) => d.id);
 
     final Widget content;
     if (_loading && page == null) {
@@ -200,6 +205,7 @@ class _CustodyDepositsScreenState extends State<CustodyDepositsScreen> {
             onReceipt: _openReceipt,
             onConfirm: () => _confirm(d),
             onReject: () => _reject(d),
+            focused: widget.focusId != null && d.id == widget.focusId,
           ),
       ]);
     }
@@ -290,9 +296,11 @@ class _DepositCard extends StatelessWidget {
     required this.onReceipt,
     required this.onConfirm,
     required this.onReject,
+    this.focused = false,
   });
 
   final CustodyDeposit deposit;
+  final bool focused;
   final bool busy;
 
   /// قرار على إيداع تاني شغال دلوقتي.
@@ -313,6 +321,7 @@ class _DepositCard extends StatelessWidget {
     };
 
     return OpsCard(
+      focused: focused,
       borderColor: mismatch ? AppColors.danger : null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         // المشرف
@@ -326,7 +335,7 @@ class _DepositCard extends StatelessWidget {
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.ink)),
               Text(
-                [d.depositorRole, d.governorate, d.supervisorPhone].where((s) => s.isNotEmpty).join(' · '),
+                [d.depositorRole, d.place, d.supervisorPhone].where((s) => s.isNotEmpty).join(' · '),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 12, color: AppColors.textSecondary),

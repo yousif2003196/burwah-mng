@@ -150,15 +150,10 @@ class HeadSupervisorCard extends StatelessWidget {
                 const SizedBox(width: 7),
                 Expanded(
                   child: Text(
-                      supervisor.area.isEmpty && supervisor.city.isEmpty
+                      supervisor.scopeText.isEmpty
                           ? headSupervisorText(context,
                               arabic: 'النطاق مش متحدد', english: 'No scope set')
-                          : [supervisor.area, supervisor.city]
-                              .where((part) => part.isNotEmpty)
-                              .toSet()
-                              .join(' • '),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                          : supervisor.scopeText,
                       style: TextStyle(
                           fontSize: 12,
                           color: AppColors.textPrimary,

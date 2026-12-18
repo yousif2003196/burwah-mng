@@ -10,6 +10,7 @@ import 'package:barwah_app/features/messaging/presentation/screens/ad_owner_chat
 import 'package:barwah_app/features/messaging/presentation/widgets/direct_chat.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/widgets/provider_applications/provider_applications_application_details_screen.dart';
 import 'package:barwah_app/features/wasalny_rides/data/wasalny_rides_api.dart';
+import 'package:barwah_app/features/wasalny_rides/presentation/screens/shared_ride_groups_screen.dart';
 
 /// طلبات وصلني ومشوار المطار عند مشرف وصلني: بيشوف التفاصيل كاملة وعنده زرار
 /// إلغاء بس (مفيش قبول). أي طلب بيترفض تلقائيًا بعد ساعة وبياناته بتفضل في الأرشيف.
@@ -170,6 +171,24 @@ class _WasalnyRidesScreenState extends State<WasalnyRidesScreen> {
           padding: const EdgeInsets.fromLTRB(14, 12, 14, 120),
           children: [
             _StatsStrip(stats: _stats),
+            const SizedBox(height: 12),
+            Material(
+              color: AppColors.surface,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+                side: BorderSide(color: AppColors.cardBorder),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                leading: Icon(Icons.groups_outlined, color: AppColors.ink),
+                title: const Text('رحلات مشتركة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
+                subtitle: const Text('وفّق بين اللي عايزين شريك لمشوار المطار', style: TextStyle(fontSize: 12)),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => const SharedRideGroupsScreen()),
+                ),
+              ),
+            ),
             const SizedBox(height: 12),
             _segments(),
             const SizedBox(height: 10),

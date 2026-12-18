@@ -79,7 +79,10 @@ class _ServiceRequest {
 const _serviceRequests = <_ServiceRequest>[];
 
 class ServicesRequestsReviewScreen extends StatefulWidget {
-  const ServicesRequestsReviewScreen({super.key});
+  const ServicesRequestsReviewScreen({super.key, this.focusId});
+
+  /// The service request a notification pointed at: its details open by themselves.
+  final int? focusId;
 
   @override
   State<ServicesRequestsReviewScreen> createState() =>
@@ -204,6 +207,7 @@ class _ServicesRequestsReviewScreenState
         _remoteFailed = false;
         _isLoading = false;
       });
+      _openFocused();
     } catch (error) {
       debugPrint('Services requests load failed: $error');
       if (!mounted) return;
@@ -214,6 +218,22 @@ class _ServicesRequestsReviewScreenState
       });
     }
   }
+  bool _focusOpened = false;
+
+  /// From a notification: the request opens by itself, once.
+  void _openFocused() {
+    final focus = widget.focusId;
+    if (_focusOpened || focus == null) return;
+    final request = _requests.where((r) => r.id == 'SRV-$focus').firstOrNull;
+    if (request == null) return;
+    _focusOpened = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final l10n = AppLocalizations.of(context)!;
+      _showDetails(request, l10n.localeName.startsWith('ar'), l10n);
+    });
+  }
+
   /// تحديث خفيف: طلب واحد بدل 5 قوايم.
   Future<void> _loadPendingOnly() async {
     if (_showArchive) return _loadRemote();

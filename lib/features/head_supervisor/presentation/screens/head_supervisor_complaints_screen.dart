@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/merchant_complaint.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/controllers/boss_load_state.dart';
@@ -17,19 +18,24 @@ import 'package:barwah_app/features/head_supervisor/presentation/widgets/complai
 /// The "complaints" tab: merchant complaints against supervisors from `GET
 /// api/BossOfSupervisor/merchant-complaints`.
 class HeadSupervisorComplaintsScreen extends StatelessWidget {
-  const HeadSupervisorComplaintsScreen({super.key});
+  const HeadSupervisorComplaintsScreen({super.key, this.focusId});
+
+  /// From a notification: the complaint (ticket id) that opens by itself.
+  final int? focusId;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => sl<MerchantComplaintsCubit>()..load(),
-      child: const _ComplaintsView(),
+      child: _ComplaintsView(focusId: focusId),
     );
   }
 }
 
 class _ComplaintsView extends StatefulWidget {
-  const _ComplaintsView();
+  const _ComplaintsView({this.focusId});
+
+  final int? focusId;
 
   @override
   State<_ComplaintsView> createState() => _ComplaintsViewState();
@@ -39,6 +45,7 @@ class _ComplaintsViewState extends State<_ComplaintsView> {
   final _search = TextEditingController();
   ComplaintsTab _tab = ComplaintsTab.underReview;
   String _query = '';
+  late final _focus = NoticeFocus(widget.focusId);
 
   @override
   void initState() {
@@ -91,9 +98,14 @@ class _ComplaintsViewState extends State<_ComplaintsView> {
         final all = state is BossLoaded<List<MerchantComplaintSummary>>
             ? state.data
             : const <MerchantComplaintSummary>[];
-        final visible = all
-            .where((complaint) => _inTab(complaint, _tab) && _matchesQuery(complaint))
-            .toList();
+        _focus.openOnce<MerchantComplaintSummary>(context, all, (c) => c.id, (c) {
+          setState(() => _tab = ComplaintsTab.values.firstWhere((t) => _inTab(c, t), orElse: () => _tab));
+          _open(c);
+        });
+        final visible = focusFirst(
+            all.where((complaint) => _inTab(complaint, _tab) && _matchesQuery(complaint)).toList(),
+            widget.focusId,
+            (c) => c.id);
         return ColoredBox(
           color: AppColors.scaffold,
           child: RefreshIndicator(
@@ -144,9 +156,12 @@ class _ComplaintsViewState extends State<_ComplaintsView> {
                     ],
                   BossLoaded() => [
                       for (final complaint in visible) ...[
-                        MerchantComplaintCard(
-                          complaint: complaint,
-                          onTap: () => _open(complaint),
+                        NoticeFocusOutline(
+                          focused: _focus.isFocused(complaint.id),
+                          child: MerchantComplaintCard(
+                            complaint: complaint,
+                            onTap: () => _open(complaint),
+                          ),
                         ),
                         const SizedBox(height: 12),
                       ],

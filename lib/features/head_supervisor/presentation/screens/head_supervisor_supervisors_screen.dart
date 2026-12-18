@@ -180,7 +180,7 @@ class _HeadSupervisorSupervisorsScreenState
         'deletion_pending' => supervisor.deletionPending,
         'review_ads' => supervisor.reviewAds,
         _ when _filter.startsWith('area:') =>
-          supervisor.area.trim() == _filter.substring('area:'.length),
+          supervisor.governorates.contains(_filter.substring('area:'.length)),
         _ when _filter.startsWith('department:') =>
           supervisor.department.trim() ==
               _filter.substring('department:'.length),
@@ -195,6 +195,7 @@ class _HeadSupervisorSupervisorsScreenState
         supervisor.phone,
         supervisor.area,
         supervisor.city,
+        supervisor.areasText,
       ].any((value) => value.toLowerCase().contains(query));
       return matchesFilter && matchesSearch;
     }).toList();
@@ -227,15 +228,14 @@ class _HeadSupervisorSupervisorsScreenState
       ..sort();
     // فلتر بالمحافظة.
     final governorates = pool
-        .map((supervisor) => supervisor.area.trim())
-        .where((area) => area.isNotEmpty)
+        .expand((supervisor) => supervisor.governorates)
         .toSet()
         .toList()
       ..sort();
     filters.addAll(governorates.map((area) => HeadSupervisorsFilter(
           'area:$area',
           area,
-          pool.where((s) => s.area.trim() == area).length,
+          pool.where((s) => s.governorates.contains(area)).length,
           Icons.location_city_outlined,
         )));
     filters.addAll(departments.map((department) => HeadSupervisorsFilter(

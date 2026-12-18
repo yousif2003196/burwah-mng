@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/finance/data/datasources/finance_controls_api.dart';
 import 'package:barwah_app/features/finance/presentation/screens/platform_wallet_screen.dart' show platformMoney;
@@ -12,7 +13,10 @@ import 'package:barwah_app/features/finance/presentation/widgets/finance_control
 /// الكابتن اللي المدير التنفيذي أو المشرف طلّعها، وحالتها عند المالية. اللي المالية رجّعته
 /// بسبب يتعدّل ويتبعت تاني.
 class MyFinanceDecisionsScreen extends StatefulWidget {
-  const MyFinanceDecisionsScreen({super.key});
+  const MyFinanceDecisionsScreen({super.key, this.focusId});
+
+  /// The request a notification pointed at: it comes first and is outlined.
+  final int? focusId;
 
   @override
   State<MyFinanceDecisionsScreen> createState() => _MyFinanceDecisionsScreenState();
@@ -22,7 +26,8 @@ class _MyFinanceDecisionsScreenState extends State<MyFinanceDecisionsScreen> {
   static const _statuses = <int?>[0, 2, 1, null];
 
   final _api = FinanceControlsApi();
-  int _tab = 0;
+  // From a notification: every status, so the executed or returned one shows.
+  late int _tab = widget.focusId != null ? 3 : 0;
   List<Map<String, dynamic>> _items = const [];
   bool _loading = true;
   String? _error;
@@ -46,7 +51,7 @@ class _MyFinanceDecisionsScreenState extends State<MyFinanceDecisionsScreen> {
         _loading = false;
       }),
       (d) => setState(() {
-        _items = d;
+        _items = focusFirst(d, widget.focusId, (r) => r.integer('id'));
         _loading = false;
       }),
     );
@@ -97,6 +102,7 @@ class _MyFinanceDecisionsScreenState extends State<MyFinanceDecisionsScreen> {
     final status = r.integer('status');
     final at = r.date('createdAt')?.toLocal();
     return OpsCard(
+      focused: widget.focusId != null && r.integer('id') == widget.focusId,
       borderColor: status == 2 ? AppColors.dangerBorder : null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [

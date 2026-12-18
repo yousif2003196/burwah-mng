@@ -354,6 +354,7 @@ void _registerBossOfSupervisor() {
       getComplaints: sl(),
       escalations: sl<SupervisorEscalationsApi>(),
       getOperations: sl(),
+      getCourierPending: () => sl<BossSupervisorRemoteDataSource>().getCourierPending(),
     ),
   );
 

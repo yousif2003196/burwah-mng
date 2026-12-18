@@ -15,6 +15,7 @@ import 'package:barwah_app/features/products_unified/data/products_unified_api.d
 import 'package:barwah_app/features/products_unified/presentation/screens/ad_details_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/complaint_details_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/complaints_tab.dart';
+import 'package:barwah_app/features/products_unified/presentation/screens/deal_review_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/escalations_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/promotions_tab.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/purchase_details_screen.dart';
@@ -40,16 +41,20 @@ Widget? productsNoticeTarget(BuildContext context, ProductsNotice notice) {
     'tm_decision_overridden' ||
     'tm_decision_confirmed' =>
       id > 0 ? AdDetailsScreen(adId: id) : null,
-    'promotion_offer' => ProductsPage(title: promotions, body: const PromotionsTab()),
-    'vip_ad_deletion' => ProductsPage(title: promotions, body: const PromotionsTab(initialDeletions: true)),
+    'deal_review' => id > 0
+        ? DealReviewDetailsScreen(orderId: id, canSupervise: true, canFinance: false)
+        : const DealReviewScreen(),
+    'promotion_offer' => ProductsPage(title: promotions, body: PromotionsTab(focusOfferId: notice.refId)),
+    'vip_ad_deletion' =>
+      ProductsPage(title: promotions, body: PromotionsTab(initialDeletions: true, focusAdId: notice.refId)),
     'wasalny_request' || 'wasalny_request_new' => id > 0
         ? PurchaseDetailsScreen(requestId: id)
         : ProductsPage(title: tr(context, 'طلبات الشراء', 'Purchase requests'), body: const PurchasesTab()),
     'support_ticket' || 'used_complaint' || 'used_complaint_escalation' => complaint('ticket'),
     'auction_mismatch' => complaint('auction'),
-    'escalation_decision' || 'escalation_reply' || 'escalation_forwarded' => const ProductsEscalationsScreen(),
+    'escalation_decision' || 'escalation_reply' || 'escalation_forwarded' => ProductsEscalationsScreen(focusId: notice.refId),
     'scope_request_decided' => ScopeExpansionScreen(focusId: notice.refId),
-    'finance_request_done' || 'finance_request_rejected' => const MyFinanceDecisionsScreen(),
+    'finance_request_done' || 'finance_request_rejected' => MyFinanceDecisionsScreen(focusId: notice.refId),
     _ => null,
   };
 }

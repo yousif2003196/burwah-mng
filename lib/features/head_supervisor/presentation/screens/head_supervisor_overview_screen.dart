@@ -14,6 +14,11 @@ import 'package:barwah_app/features/head_supervisor/presentation/controllers/bos
 import 'package:barwah_app/features/head_supervisor/domain/entities/merchant_complaint.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_complaint_details_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_requests_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cod_approvals_screen.dart' show CodOrderDetailsScreen;
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applicant_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart'
+    show CourierOrderReviewDetailsScreen;
+import 'package:barwah_app/features/couriers_supervisor/presentation/screens/stale_orders_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_supervisors_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 import 'package:barwah_app/features/messaging/data/datasources/local_event_store.dart';
@@ -219,7 +224,36 @@ class _HeadSupervisorOverviewScreenState
       if (mounted) await _api.load();
       return;
     }
+    // طلب مناديب في مكان مفيهوش مشرف: يفتح الطلب نفسه، وبعد القرار الرقم يتحدث.
+    if (source is BossCourierPending) {
+      final page = _courierPage(source);
+      if (page != null) {
+        await Navigator.of(context).push<void>(MaterialPageRoute(builder: (_) => page));
+        if (mounted) await _api.load();
+        return;
+      }
+    }
     _open(context, const HeadSupervisorRequestsScreen());
+  }
+
+  Widget? _courierPage(BossCourierPending item) {
+    Widget framed(String title, Widget body) => Scaffold(
+          backgroundColor: AppColors.scaffold,
+          appBar: AppBar(
+            backgroundColor: AppColors.surface,
+            foregroundColor: AppColors.ink,
+            title: Text(title),
+          ),
+          body: body,
+        );
+    return switch (item.type) {
+      'courier_application' => CourierApplicantScreen(id: item.refId),
+      'courier_review' => CourierOrderReviewDetailsScreen(
+          orderId: item.refId, canSupervise: true, canFinance: false),
+      'cod_approval' => framed(item.title, CodOrderDetailsScreen(orderId: item.refId)),
+      'stale_courier_order' => framed(item.title, const StaleOrdersScreen()),
+      _ => null,
+    };
   }
 
 

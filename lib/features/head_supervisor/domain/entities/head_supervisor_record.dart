@@ -22,6 +22,9 @@ class HeadSupervisorRecord {
   final String deletionNotes;
   final String area;
   final String city;
+
+  /// نطاق المشرف كله كلام من السيرفر (كل محافظاته ومدنه). للعرض بس؛ [area] هي اللي بتتبعت.
+  final String areasText;
   final String marketScope;
   final String accountId;
 
@@ -47,9 +50,22 @@ class HeadSupervisorRecord {
     this.deletionNotes = '',
     this.area = 'القاهرة',
     this.city = 'القاهرة',
+    this.areasText = '',
     this.marketScope = 'متاجر الإلكترونيات والأجهزة المعتمدة',
     required this.accountId,
   });
+
+  /// النطاق المعروض: كله لو السيرفر بعته، وإلا المحافظة والمدينة الأساسية.
+  String get scopeText => areasText.isNotEmpty
+      ? areasText
+      : [area.trim(), city.trim()].where((part) => part.isNotEmpty).toSet().join(' • ');
+
+  /// كل محافظات المشرف («كل مدن الجيزة · البحيرة: دمنهور، رشيد» = الجيزة والبحيرة).
+  Set<String> get governorates => {
+        if (area.trim().isNotEmpty) area.trim(),
+        for (final part in areasText.split(' · '))
+          if (part.trim().isNotEmpty) part.split(':').first.replaceFirst('كل مدن ', '').trim(),
+      };
 
   HeadSupervisorRecord copyWith({
     bool? suspended,
@@ -91,6 +107,8 @@ class HeadSupervisorRecord {
       deletionNotes: deletionNotes ?? this.deletionNotes,
       area: area ?? this.area,
       city: city ?? this.city,
+      // اتغيّر المكان = النص القديم مابقاش صحيح لحد ما القائمة تتحمّل تاني.
+      areasText: area == null && city == null ? areasText : '',
       marketScope: marketScope ?? this.marketScope,
       accountId: accountId ??
           (department == null ? this.accountId : accountForDepartment(nextDepartment)),
@@ -138,6 +156,7 @@ class HeadSupervisorRecord {
         'deletionNotes': deletionNotes,
         'area': area,
         'city': city,
+        'areasText': areasText,
         'marketScope': marketScope,
         'accountId': accountId,
       };
@@ -165,6 +184,7 @@ class HeadSupervisorRecord {
         deletionNotes: json['deletionNotes'] as String? ?? '',
         area: json['area'] as String? ?? 'القاهرة',
         city: json['city'] as String? ?? 'القاهرة',
+        areasText: json['areasText'] as String? ?? '',
         marketScope: json['marketScope'] as String? ?? 'متاجر الإلكترونيات والأجهزة المعتمدة',
         accountId: json['accountId'] as String? ?? 'merchant',
       );

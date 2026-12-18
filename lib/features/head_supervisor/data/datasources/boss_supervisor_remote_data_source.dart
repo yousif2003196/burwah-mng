@@ -66,6 +66,17 @@ class BossSupervisorRemoteDataSource {
     });
   }
 
+  /// طلبات المناديب اللي واقفة عند المدير التنفيذي (انضمام ومستندات، مراجعة تسليم،
+  /// دفع عند الاستلام، طلبات متأخرة) في الأماكن اللي مفيهاش مشرف مناديب.
+  Future<List<Map<String, dynamic>>> getCourierPending() async {
+    final response = await apiConsumer.get<Object>(ApiEndpoints.bossCourierPending);
+    final data = _envelope(response.data)['data'];
+    if (data is! List) {
+      throw const FormatException('courier-pending must return a list.');
+    }
+    return BossJson.mapList(data);
+  }
+
   Future<List<MerchantComplaintSummaryModel>> getMerchantComplaints() async {
     final response =
         await apiConsumer.get<Object>(ApiEndpoints.bossMerchantComplaints);

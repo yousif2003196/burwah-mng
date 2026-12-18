@@ -16,6 +16,7 @@ class SupervisorAdPreviewSheet extends StatelessWidget {
         'Rejected' => 'مرفوض',
         'Suspended' => 'معلّق',
         'Pending' => 'قيد المراجعة',
+        'Expired' => 'منتهي (في الأرشيف)',
         _ => status,
       };
 

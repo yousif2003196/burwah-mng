@@ -14,7 +14,11 @@ import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/doc
 /// the server), the deposit form with a required receipt (image or PDF), and
 /// past deposits. The finance supervisor confirms.
 class CustodyDepositScreen extends StatefulWidget {
-  const CustodyDepositScreen({super.key});
+  const CustodyDepositScreen({super.key, this.focusId});
+
+  /// The deposit a notification pointed at (confirmed or rejected by finance):
+  /// shown first, outlined.
+  final int? focusId;
 
   @override
   State<CustodyDepositScreen> createState() => _CustodyDepositScreenState();
@@ -28,6 +32,8 @@ class _CustodyDepositScreenState extends State<CustodyDepositScreen> {
   DateTime _date = DateTime.now();
   ({String path, String name})? _file;
   bool _busy = false;
+
+  bool _isFocused(CustodyDepositEntry d) => widget.focusId != null && d.id == widget.focusId;
 
   @override
   void dispose() {
@@ -101,6 +107,8 @@ class _CustodyDepositScreenState extends State<CustodyDepositScreen> {
           final amount = double.tryParse(_amount.text.trim()) ?? 0;
           final valid = amount > 0 && amount <= c.onHand + 0.009 && _reference.text.trim().length >= 3 && _file != null;
           return [
+            for (final d in c.deposits)
+              if (_isFocused(d)) _depositCard(d, focused: true),
             OpsCard(
               dark: true,
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -162,32 +170,36 @@ class _CustodyDepositScreenState extends State<CustodyDepositScreen> {
                 OpsButton(label: tr(context, 'إرسال الإيداع', 'Submit deposit'), busy: _busy, onPressed: valid && !_busy ? _submit : null),
               ]),
             ),
-            if (c.deposits.isNotEmpty) OpsSectionTitle(tr(context, 'الإيداعات اللي فاتت', 'Past deposits')),
+            if (c.deposits.any((d) => !_isFocused(d))) OpsSectionTitle(tr(context, 'الإيداعات اللي فاتت', 'Past deposits')),
             for (final d in c.deposits)
-              OpsCard(
-                onTap: d.receiptUrl == null ? null : () => openDocument(context, d.receiptUrl, d.referenceNumber),
-                child: Row(children: [
-                  Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                      Text(money(d.amount), style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
-                      Text('${dateOf(d.depositDate)} · ${d.referenceNumber}', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
-                      if (d.status == 'rejected' && d.rejectReason.isNotEmpty)
-                        Text(tr(context, 'السبب: ${d.rejectReason}', 'Reason: ${d.rejectReason}'), style: TextStyle(fontSize: 12, color: AppColors.danger)),
-                    ]),
-                  ),
-                  OpsBadge(
-                    switch (d.status) {
-                      'confirmed' => tr(context, 'اتأكّد', 'Confirmed'),
-                      'rejected' => tr(context, 'اترفض', 'Rejected'),
-                      _ => tr(context, 'بيتراجع', 'Under review'),
-                    },
-                    tone: switch (d.status) { 'confirmed' => OpsTone.success, 'rejected' => OpsTone.danger, _ => OpsTone.warning },
-                  ),
-                ]),
-              ),
+              if (!_isFocused(d)) _depositCard(d),
           ];
         },
       ),
     );
   }
+
+  /// One past deposit; [focused] when a notification opened the screen for it.
+  Widget _depositCard(CustodyDepositEntry d, {bool focused = false}) => OpsCard(
+      focused: focused,
+      onTap: d.receiptUrl == null ? null : () => openDocument(context, d.receiptUrl, d.referenceNumber),
+      child: Row(children: [
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(money(d.amount), style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
+            Text('${dateOf(d.depositDate)} · ${d.referenceNumber}', style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+            if (d.status == 'rejected' && d.rejectReason.isNotEmpty)
+              Text(tr(context, 'السبب: ${d.rejectReason}', 'Reason: ${d.rejectReason}'), style: TextStyle(fontSize: 12, color: AppColors.danger)),
+          ]),
+        ),
+        OpsBadge(
+          switch (d.status) {
+            'confirmed' => tr(context, 'اتأكّد', 'Confirmed'),
+            'rejected' => tr(context, 'اترفض', 'Rejected'),
+            _ => tr(context, 'بيتراجع', 'Under review'),
+          },
+          tone: switch (d.status) { 'confirmed' => OpsTone.success, 'rejected' => OpsTone.danger, _ => OpsTone.warning },
+        ),
+      ]),
+    );
 }

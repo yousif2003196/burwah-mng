@@ -4,6 +4,7 @@ import 'package:barwah_app/core/auth/review_timer.dart';
 import 'package:barwah_app/core/realtime/realtime_hub.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchant_supervisor_local_store.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchants_api.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchants_api_data_source.dart';
@@ -13,7 +14,10 @@ import 'package:barwah_app/features/merchants/presentation/widgets/merchant_deta
 /// Reviews new merchant registrations: approve / request more data / reject
 /// with a reason.
 class MerchantRegistrationReviewScreen extends StatefulWidget {
-  const MerchantRegistrationReviewScreen({super.key});
+  const MerchantRegistrationReviewScreen({super.key, this.focusId});
+
+  /// The merchant a notification pointed at: its page opens by itself.
+  final int? focusId;
 
   @override
   State<MerchantRegistrationReviewScreen> createState() =>
@@ -42,6 +46,8 @@ class _MerchantRegistrationReviewScreenState
 
   /// رقم آخر طلب تحميل: الرد القديم بيتجاهل لو الفلتر اتغير.
   int _requestId = 0;
+
+  late final _focus = NoticeFocus(widget.focusId);
 
   @override
   void initState() {
@@ -72,9 +78,10 @@ class _MerchantRegistrationReviewScreenState
         ..sort((a, b) => '${a['joinedAt'] ?? ''}'.compareTo('${b['joinedAt'] ?? ''}'));
       if (!mounted || request != _requestId) return;
       setState(() {
-        _rows = rows;
+        _rows = focusFirst(rows, widget.focusId, _idOf);
         _loading = false;
       });
+      _focus.openOnce<Map<String, dynamic>>(context, rows, _idOf, _openDetails);
     } catch (e) {
       if (!mounted || request != _requestId) return;
       final message = MerchantsApi.messageOf(e);
@@ -85,6 +92,8 @@ class _MerchantRegistrationReviewScreenState
       if (_rows.isNotEmpty) _toast(message);
     }
   }
+
+  static int? _idOf(Map<String, dynamic> m) => int.tryParse('${m['id'] ?? ''}');
 
   void _select(String filter) {
     if (filter == _filter) return;
@@ -152,7 +161,10 @@ class _MerchantRegistrationReviewScreenState
       );
     } else {
       content = Column(children: [
-        for (final m in _rows) ...[_card(m), const SizedBox(height: 10)],
+        for (final m in _rows) ...[
+          NoticeFocusOutline(radius: 16, focused: _focus.isFocused(_idOf(m)), child: _card(m)),
+          const SizedBox(height: 10),
+        ],
       ]);
     }
 

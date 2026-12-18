@@ -105,7 +105,9 @@ class _CouriersSupervisorTabsShellState extends State<CouriersSupervisorTabsShel
             docked: topDocked,
             bar: FinancePageAppBar(
               title: titles[_currentIndex],
-              subtitle: gov.isEmpty
+              subtitle: scope?.isGeneral ?? false
+                  ? tr(context, 'مشرف المناديب العام', 'General couriers supervisor')
+                  : gov.isEmpty
                   ? tr(context, 'مشرف المناديب', 'Couriers supervisor')
                   : tr(context, 'مشرف المناديب · محافظة $gov', 'Couriers supervisor · $gov'),
               showProfileButton: _currentIndex != 0,

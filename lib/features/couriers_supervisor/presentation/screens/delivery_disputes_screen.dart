@@ -5,6 +5,7 @@ import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 
 /// نزاعات التوصيل («العميل بيقول إن الطلب ما وصلش») لمشرف المناديب ومدير
@@ -14,7 +15,10 @@ import 'package:barwah_app/core/widgets/ops_ui.dart';
 /// المدير التنفيذي. مدير الحركة يقدر يحسم كمان وهو عند مشرف المناديب.
 /// القرار بيروح للمشرف المالي ينفّذه (صرف أرباح المندوب أو استرداد للعميل).
 class DeliveryDisputesScreen extends StatefulWidget {
-  const DeliveryDisputesScreen({super.key, this.asManager = false});
+  const DeliveryDisputesScreen({super.key, this.asManager = false, this.focusOrderId});
+
+  /// The order a notification pointed at: its dispute comes first and is outlined.
+  final int? focusOrderId;
 
   /// مدير الحركة (العنوان والشرح بيختلفوا بس، والسيرفر بيعرف الدور من الحساب).
   final bool asManager;
@@ -55,7 +59,7 @@ class _DeliveryDisputesScreenState extends State<DeliveryDisputesScreen> {
       (data) => setState(() {
         _loading = false;
         _mine = data.integer('mine');
-        _items = data.objs('items');
+        _items = focusFirst(data.objs('items'), widget.focusOrderId, (d) => d.integer('orderId'));
       }),
     );
   }
@@ -167,6 +171,7 @@ class _DeliveryDisputesScreenState extends State<DeliveryDisputesScreen> {
     final waitingFinance = d.flag('awaitingFinance');
     final stage = d.str('stage');
     return OpsCard(
+      focused: widget.focusOrderId != null && id == widget.focusOrderId,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [
           Expanded(

@@ -66,7 +66,10 @@ class _ServiceComplaint {
 }
 
 class ServicesComplaintsScreen extends StatefulWidget {
-  const ServicesComplaintsScreen({super.key});
+  const ServicesComplaintsScreen({super.key, this.focusId});
+
+  /// The ticket a notification pointed at: it comes first and its details open.
+  final int? focusId;
 
   @override
   State<ServicesComplaintsScreen> createState() =>
@@ -128,6 +131,22 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
     return 'منذ ${d.inDays} يوم';
   }
 
+  bool _focusOpened = false;
+
+  /// From a notification: its ticket goes first and opens, once.
+  void _openFocused(AppLocalizations l10n) {
+    final focus = widget.focusId;
+    if (_focusOpened || focus == null) return;
+    final i = _complaints.indexWhere((c) => c.id == '$focus');
+    if (i < 0) return;
+    _focusOpened = true;
+    final complaint = _complaints.removeAt(i);
+    setState(() => _complaints.insert(0, complaint));
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _showDetails(complaint, l10n);
+    });
+  }
+
   Future<void> _loadRemote() async {
     try {
       final tickets = await _inbox.load();
@@ -164,6 +183,7 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
               )..createdAt = t.createdAt));
         _isLoadingActions = false;
       });
+      _openFocused(l10n);
       await _loadEscalations();
     } on Object catch (error, stackTrace) {
       FlutterError.reportError(FlutterErrorDetails(

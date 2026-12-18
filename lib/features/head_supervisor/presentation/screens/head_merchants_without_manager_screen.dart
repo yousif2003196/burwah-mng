@@ -5,6 +5,7 @@ import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
 
@@ -16,7 +17,10 @@ const _base = 'api/BossOfSupervisor/traffic-managers';
 /// بيختار تاجر أو أكتر ويسلّمهم لأي مدير حركة (مش مربوط بمحافظة)، والمدير
 /// يوزّعهم على مشرفين التجار بتوعه.
 class HeadMerchantsWithoutManagerScreen extends StatefulWidget {
-  const HeadMerchantsWithoutManagerScreen({super.key});
+  const HeadMerchantsWithoutManagerScreen({super.key, this.focusId});
+
+  /// The merchant a notification pointed at: it comes first and is outlined.
+  final int? focusId;
 
   @override
   State<HeadMerchantsWithoutManagerScreen> createState() => _HeadMerchantsWithoutManagerScreenState();
@@ -82,7 +86,7 @@ class _HeadMerchantsWithoutManagerScreenState extends State<HeadMerchantsWithout
       if (!mounted) return;
       setState(() {
         _total = (data['total'] as num?)?.toInt() ?? 0;
-        _merchants = _list(data['merchants']);
+        _merchants = focusFirst(_list(data['merchants']), widget.focusId, (m) => (m['id'] as num?)?.toInt());
         _managers = _list(data['managers']);
         _selected.retainWhere((id) => _merchants.any((m) => (m['id'] as num).toInt() == id));
         _loading = false;
@@ -277,7 +281,12 @@ class _HeadMerchantsWithoutManagerScreenState extends State<HeadMerchantsWithout
               )
             else
               for (final m in _merchants) ...[
-                ScrollFx(child: _tile(m)),
+                ScrollFx(
+                  child: NoticeFocusOutline(
+                    focused: widget.focusId != null && (m['id'] as num?)?.toInt() == widget.focusId,
+                    child: _tile(m),
+                  ),
+                ),
                 const SizedBox(height: 9),
               ],
           ],

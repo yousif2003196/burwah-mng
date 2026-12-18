@@ -24,6 +24,7 @@ import 'package:barwah_app/features/merchants/presentation/screens/merchant_loca
 import 'package:barwah_app/features/scope_requests/presentation/screens/scope_requests_inbox_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_add_request_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_sup_common.dart' show TmKindInfo;
+import 'package:barwah_app/features/unassigned_reviews/presentation/screens/unassigned_reviews_screen.dart';
 
 /// More (TM_More.png): the manager's details and who they follow, the wallet
 /// (shared withdraw widgets), and the menu.
@@ -126,8 +127,10 @@ class _TmMoreScreenState extends State<TmMoreScreen> {
                         subtitle: tr(context, 'في نطاق مشرفينك', "In your supervisors' areas"),
                         body: const CourierApplicationsScreen(asManager: true),
                       ))),
-              // إعلانات وطلبات المناطق اللي مفيهاش مشرف عند المدير التنفيذي (هو اللي بيوزّعها)،
-              // لأن مدير الحركة مش مربوط بمحافظة.
+              // إعلانات وطلبات وطلبات انضمام في نطاقه ومفيش مشرف من قسمها يغطيها: يتابعها ويسندها لمشرفينه.
+              OpsMenuTile(icon: Icons.assignment_late_outlined, title: tr(context, 'عناصر بدون مشرف', 'Items without a supervisor'),
+                  hint: tr(context, 'إعلانات وطلبات وطلبات انضمام في نطاقك ملهاش مشرف', 'Ads, requests and join applications in your area with no supervisor'),
+                  onTap: () => pushPage<void>(context, const UnassignedReviewsScreen())),
               if (kind.isGeneral)
               OpsMenuTile(icon: Icons.storefront_outlined, title: tr(context, 'تجار بدون إشراف (التوزيع على المشرفين)', 'Unassigned merchants'),
                   onTap: () => pushPage<void>(context, const TmMerchantsScreen())),

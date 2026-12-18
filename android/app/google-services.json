@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "275130283539",
+    "project_id": "berwah-management",
+    "storage_bucket": "berwah-management.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:275130283539:android:c43698e52ddc17cd25b1e6",
+        "android_client_info": {
+          "package_name": "com.burwahmng.codeaura.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCibb5DoY7qwfR7javYOSRn6dogHPmYe9s"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

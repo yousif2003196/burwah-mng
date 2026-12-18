@@ -17,13 +17,16 @@ class SupervisorDetailsProfileCard extends StatelessWidget {
   final String phone;
   final String area;
   final String city;
-  const SupervisorDetailsProfileCard({super.key, required this.name, required this.id, required this.department, required this.status, required this.avatar, required this.color, required this.email, required this.phone, required this.area, required this.city});
+
+  /// النطاق كله (كل المحافظات)؛ فاضي = المحافظة والمدينة الأساسية.
+  final String scopeText;
+  const SupervisorDetailsProfileCard({super.key, required this.name, required this.id, required this.department, required this.status, required this.avatar, required this.color, required this.email, required this.phone, required this.area, required this.city, this.scopeText = ''});
 
   @override
   Widget build(BuildContext context) {
     final active = status == 'نشط ميدانياً' || status == 'نشط';
     final statusText = active ? headSupervisorText(context, arabic: 'نشط', english: 'Active') : supervisorActivityText(context, status);
-    final scope = [area, city].where((p) => p.trim().isNotEmpty).join(' • ');
+    final scope = scopeText.isNotEmpty ? scopeText : [area, city].where((p) => p.trim().isNotEmpty).join(' • ');
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.cardBorder)),
@@ -60,7 +63,7 @@ class SupervisorDetailsProfileCard extends StatelessWidget {
         ],
         if (scope.isNotEmpty) ...[
           const SizedBox(height: 8),
-          SupervisorDetailsInfoTile(icon: Icons.location_on_outlined, label: headSupervisorText(context, arabic: 'نطاق الإشراف', english: 'Supervision scope'), value: scope),
+          SupervisorDetailsInfoTile(icon: Icons.location_on_outlined, label: headSupervisorText(context, arabic: 'نطاق الإشراف', english: 'Supervision scope'), value: scope, wrap: true),
         ],
       ]),
     );
@@ -72,7 +75,10 @@ class SupervisorDetailsInfoTile extends StatelessWidget {
   final IconData icon;
   final String label;
   final String value;
-  const SupervisorDetailsInfoTile({super.key, required this.icon, required this.label, required this.value});
+
+  /// النص الطويل (زي النطاق) ينزل على سطور بدل ما يتقص.
+  final bool wrap;
+  const SupervisorDetailsInfoTile({super.key, required this.icon, required this.label, required this.value, this.wrap = false});
 
   @override
   Widget build(BuildContext context) => Container(
@@ -85,7 +91,7 @@ class SupervisorDetailsInfoTile extends StatelessWidget {
             Text(label, style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
           ]),
           const SizedBox(height: 3),
-          Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.ink)),
+          Text(value, maxLines: wrap ? null : 1, overflow: wrap ? null : TextOverflow.ellipsis, style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600, color: AppColors.ink)),
         ]),
       );
 }

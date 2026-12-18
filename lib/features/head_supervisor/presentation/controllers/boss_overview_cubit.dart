@@ -23,6 +23,34 @@ enum BossDecisionKind {
 
   /// عملية حرجة من "كل الطلبات": إعلان مرفوض/معلق، نزاع توصيل، أو بلاغ طلب.
   operation,
+
+  /// طلب مناديب في مكان مفيهوش مشرف مناديب (انضمام أو مستند، مراجعة تسليم،
+  /// دفع عند الاستلام، طلب متأخر): القرار عند المدير التنفيذي.
+  courier,
+}
+
+/// طلب مناديب واقف عند المدير التنفيذي (من `BossOfSupervisor/courier-pending`).
+class BossCourierPending {
+  /// courier_application / courier_review / cod_approval / stale_courier_order.
+  final String type;
+  final int refId;
+  final String title;
+  final String message;
+
+  const BossCourierPending({
+    required this.type,
+    required this.refId,
+    required this.title,
+    required this.message,
+  });
+
+  factory BossCourierPending.fromJson(Map<String, dynamic> json) =>
+      BossCourierPending(
+        type: '${json['type'] ?? ''}',
+        refId: int.tryParse('${json['refId'] ?? ''}') ?? 0,
+        title: '${json['title'] ?? ''}',
+        message: '${json['message'] ?? ''}',
+      );
 }
 
 /// One item in "needs your decision now".
@@ -77,6 +105,7 @@ class BossOverviewCubit extends Cubit<BossOverviewState> {
     required this.getComplaints,
     this.escalations,
     this.getOperations,
+    this.getCourierPending,
   }) : super(const BossLoading());
 
   final GetServiceEscalationsUseCase getServiceEscalations;
@@ -85,6 +114,9 @@ class BossOverviewCubit extends Cubit<BossOverviewState> {
   final GetMerchantComplaintsUseCase getComplaints;
   final SupervisorEscalationsApi? escalations;
   final GetBossOperationsUseCase? getOperations;
+
+  /// طلبات المناديب اللي عند المدير التنفيذي (الأماكن اللي مفيهاش مشرف مناديب).
+  final Future<List<Map<String, dynamic>>> Function()? getCourierPending;
   int _requestId = 0;
 
   /// Number of items shown on the dashboard.
@@ -143,6 +175,7 @@ class BossOverviewCubit extends Cubit<BossOverviewState> {
           ]),
       _supervisorEscalations(),
       _operations(),
+      _couriers(),
     ]);
     if (isClosed || id != _requestId) return;
 
@@ -191,6 +224,30 @@ class BossOverviewCubit extends Cubit<BossOverviewState> {
           ),
       ],
     );
+  }
+
+  Future<Either<Failure, List<BossDecisionItem>>> _couriers() async {
+    final call = getCourierPending;
+    if (call == null) return const Right([]);
+    try {
+      final rows = await call();
+      final items = <BossDecisionItem>[];
+      for (final row in rows) {
+        final item = BossCourierPending.fromJson(row);
+        if (item.refId <= 0) continue;
+        items.add(BossDecisionItem(
+          kind: BossDecisionKind.courier,
+          id: item.refId,
+          title: item.title,
+          subtitle: item.message,
+          createdAt: DateTime.tryParse('${row['createdAt'] ?? ''}')?.toLocal(),
+          source: item,
+        ));
+      }
+      return Right(items);
+    } catch (error) {
+      return Left(ServerFailure(error.toString()));
+    }
   }
 
   Future<Either<Failure, List<BossDecisionItem>>> _supervisorEscalations() async {

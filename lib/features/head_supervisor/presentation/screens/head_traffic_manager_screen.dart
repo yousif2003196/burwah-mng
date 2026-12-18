@@ -257,9 +257,13 @@ class _SupervisorRow extends StatelessWidget {
             Text(
               [
                 '${row['typeAr'] ?? ''}',
-                row['allCities'] == true || cities.isEmpty ? t('كل المدن', 'All cities') : cities.join('، '),
-                // مدير الحركة مش مربوط بمحافظة: كل مشرف بمحافظته.
-                '${row['governorate'] ?? ''}',
+                // النطاق كله (كل محافظات المشرف)، ولو السيرفر قديم: محافظته الأساسية.
+                if ('${row['areasText'] ?? ''}'.isNotEmpty)
+                  '${row['areasText']}'
+                else ...[
+                  row['allCities'] == true || cities.isEmpty ? t('كل المدن', 'All cities') : cities.join('، '),
+                  '${row['governorate'] ?? ''}',
+                ],
               ].where((e) => e.isNotEmpty).join(' · '),
               style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
             ),

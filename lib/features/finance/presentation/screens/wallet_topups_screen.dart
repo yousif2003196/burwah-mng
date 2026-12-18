@@ -4,6 +4,7 @@ import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/doc_viewer.dart';
 import 'package:barwah_app/features/finance/data/datasources/finance_gate_refs.dart';
@@ -14,7 +15,10 @@ import 'package:barwah_app/features/finance/presentation/widgets/finance_gate_ba
 /// ورقم العملية ويوافق (الرصيد بيتضاف بعد خصم رسوم الطريقة، والرسوم بتدخل محفظة التطبيق)
 /// أو يرفض بسبب بيوصل لصاحب الطلب.
 class WalletTopUpsScreen extends StatefulWidget {
-  const WalletTopUpsScreen({super.key, this.embedded = false});
+  const WalletTopUpsScreen({super.key, this.embedded = false, this.focusId});
+
+  /// The request a notification pointed at: it comes first and is outlined.
+  final int? focusId;
 
   /// جوه تبويب «الوارد» (من غير AppBar).
   final bool embedded;
@@ -54,7 +58,8 @@ class _WalletTopUpsScreenState extends State<WalletTopUpsScreen> {
         _loading = false;
       }),
       (d) => setState(() {
-        _items = [for (final x in (d is List ? d : const [])) if (x is Map) Map<String, dynamic>.from(x)];
+        _items = focusFirst([for (final x in (d is List ? d : const [])) if (x is Map) Map<String, dynamic>.from(x)],
+            widget.focusId, (x) => x.integer('id'));
         _loading = false;
       }),
     );
@@ -149,6 +154,7 @@ class _WalletTopUpsScreenState extends State<WalletTopUpsScreen> {
     final created = t.date('createdAt')?.toLocal();
     final gate = _tab == 0 ? FinanceGateRefs.forItem('$_base/$id') : null;
     return OpsCard(
+      focused: widget.focusId != null && id == widget.focusId,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Expanded(

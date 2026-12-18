@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/finance/data/datasources/finance_controls_api.dart';
 import 'package:barwah_app/features/finance/presentation/screens/platform_wallet_screen.dart' show platformMoney;
@@ -13,10 +14,13 @@ import 'package:barwah_app/features/finance/presentation/widgets/finance_control
 /// - [mine] = true: طلبات المشرف المالي نفسه وحالتها (ويقدر يسحب اللي لسه مستني).
 /// - [mine] = false: طابور الأدمن، يوافق أو يرفض بسبب.
 class FinanceApprovalsScreen extends StatefulWidget {
-  const FinanceApprovalsScreen({super.key, this.mine = false, this.embedded = false});
+  const FinanceApprovalsScreen({super.key, this.mine = false, this.embedded = false, this.focusId});
 
   final bool mine;
   final bool embedded;
+
+  /// The request a notification pointed at: it comes first and is outlined.
+  final int? focusId;
 
   @override
   State<FinanceApprovalsScreen> createState() => _FinanceApprovalsScreenState();
@@ -25,7 +29,8 @@ class FinanceApprovalsScreen extends StatefulWidget {
 class _FinanceApprovalsScreenState extends State<FinanceApprovalsScreen> {
   static const _statuses = ['pending', 'approved', 'rejected', 'all'];
 
-  int _status = 0;
+  // From a notification: every status, so the decided one shows too.
+  late int _status = widget.focusId != null ? 3 : 0;
   List<Map<String, dynamic>> _items = const [];
   bool _loading = true;
   String? _error;
@@ -52,7 +57,7 @@ class _FinanceApprovalsScreenState extends State<FinanceApprovalsScreen> {
         _loading = false;
       }),
       (d) => setState(() {
-        _items = d;
+        _items = focusFirst(d, widget.focusId, (a) => a.integer('id'));
         _loading = false;
       }),
     );
@@ -143,6 +148,7 @@ class _FinanceApprovalsScreenState extends State<FinanceApprovalsScreen> {
     final at = a.date('requestedAt')?.toLocal();
     final status = a.str('status');
     return OpsCard(
+      focused: widget.focusId != null && a.integer('id') == widget.focusId,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           OpsBadge(a.str('kindLabel'), tone: kind == 'adjustment' ? OpsTone.info : OpsTone.warning),

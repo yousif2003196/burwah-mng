@@ -252,7 +252,7 @@ class FullAdSection extends StatelessWidget {
       final c => c,
     };
     final plan = switch ('${full['effectivePlan']}') {
-      'Free' => 'مجاني',
+      'Free' => 'عادية',
       'Featured' => 'مميز',
       'VIP' => 'VIP',
       final c => c,

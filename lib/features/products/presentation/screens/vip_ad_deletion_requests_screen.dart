@@ -6,6 +6,7 @@ import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 
 String _serverMessage(Object error, [String fallback = 'حصل خطأ، حاول تاني']) {
   if (error is DioException) {
@@ -162,7 +163,10 @@ class _VipAdDeletionEntryState extends State<VipAdDeletionEntry> {
 /// The VIP ads whose owners asked to delete them. Approving refunds the unused part of the plan (through
 /// finance), deletes the ad and gives its VIP place to the next waiting ad; rejecting keeps the ad.
 class VipAdDeletionRequestsScreen extends StatefulWidget {
-  const VipAdDeletionRequestsScreen({super.key});
+  const VipAdDeletionRequestsScreen({super.key, this.focusAdId});
+
+  /// The ad a notification pointed at: its request comes first and is outlined.
+  final int? focusAdId;
 
   @override
   State<VipAdDeletionRequestsScreen> createState() => _VipAdDeletionRequestsScreenState();
@@ -186,7 +190,7 @@ class _VipAdDeletionRequestsScreenState extends State<VipAdDeletionRequestsScree
       final (rows, _) = await _api.list(_status);
       if (!mounted) return;
       setState(() {
-        _rows = rows;
+        _rows = focusFirst(rows, widget.focusAdId, (r) => r.adId);
         _error = '';
       });
     } catch (e) {
@@ -318,7 +322,10 @@ class _VipAdDeletionRequestsScreenState extends State<VipAdDeletionRequestsScree
                           padding: const EdgeInsets.fromLTRB(12, 8, 12, 24),
                           itemCount: rows.length,
                           separatorBuilder: (_, __) => const SizedBox(height: 10),
-                          itemBuilder: (_, i) => _card(rows[i]),
+                          itemBuilder: (_, i) => NoticeFocusOutline(
+                            focused: widget.focusAdId != null && rows[i].adId == widget.focusAdId,
+                            child: _card(rows[i]),
+                          ),
                         ),
             ),
           ),

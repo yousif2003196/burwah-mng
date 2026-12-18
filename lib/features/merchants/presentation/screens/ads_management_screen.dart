@@ -188,6 +188,7 @@ abstract class MerchantProductsApi {
       'approved' => (label: 'ظاهر للعملاء', fg: AppColors.successDark, bg: AppColors.successLight, icon: Icons.check_circle_outline),
       'rejected' => (label: 'مرفوض', fg: AppColors.dangerDark, bg: AppColors.dangerLight, icon: Icons.cancel_outlined),
       'suspended' => (label: 'معلّق', fg: AppColors.warningDark, bg: AppColors.warningLight, icon: Icons.pause_circle_outline),
+      'expired' => (label: 'منتهي (أرشيف)', fg: AppColors.textSecondary, bg: AppColors.surfaceHighlight, icon: Icons.history_rounded),
       _ => (label: 'قيد المراجعة', fg: AppColors.infoDark, bg: AppColors.infoLight, icon: Icons.hourglass_top_rounded),
     };
 

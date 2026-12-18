@@ -488,5 +488,6 @@ class _AdminExecutiveDetailsScreenState extends State<AdminExecutiveDetailsScree
         BossDecisionKind.merchantComplaint => adminText(context, ar: 'شكوى', en: 'Complaint'),
         BossDecisionKind.supervisorEscalation => adminText(context, ar: 'تصعيد مشرف', en: 'Supervisor escalation'),
         BossDecisionKind.operation => adminText(context, ar: 'عملية حرجة', en: 'Critical operation'),
+        BossDecisionKind.courier => adminText(context, ar: 'طلب مناديب', en: 'Couriers request'),
       };
 }

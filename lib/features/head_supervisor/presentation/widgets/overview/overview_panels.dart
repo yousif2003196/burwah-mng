@@ -139,6 +139,12 @@ class HeadOverviewPendingDecisionRow extends StatelessWidget {
             'عملية حرجة',
             'Critical operation',
           ),
+        BossDecisionKind.courier => (
+            AppColors.info,
+            Icons.two_wheeler_outlined,
+            'مناديب بدون مشرف',
+            'Couriers without a supervisor',
+          ),
       };
 
   @override

@@ -8,6 +8,7 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 
 import 'package:barwah_app/core/auth/review_timer.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/supervisor_escalations_api.dart';
 import 'package:barwah_app/features/wasalny_supervisor/presentation/screens/wasalny_request_details_screen.dart';
 import 'package:barwah_app/features/wasalny_supervisor/domain/entities/wasalny_complaint.dart';
@@ -28,7 +29,15 @@ class WasalnyComplaintsScreen extends StatefulWidget {
     super.key,
     this.initialFilter = 'follow',
     this.embedded = false,
+    this.focusTicketId,
+    this.focusEscalationId,
   });
+
+  /// From a notification: the complaint (ticket number) to open by itself.
+  final int? focusTicketId;
+
+  /// From a notification: the escalation of mine to open by itself.
+  final int? focusEscalationId;
 
   /// Complaints that need the supervisor's decision (new, or returned by the
   /// executive manager).
@@ -43,6 +52,8 @@ class WasalnyComplaintsScreen extends StatefulWidget {
 
 class _WasalnyComplaintsScreenState extends State<WasalnyComplaintsScreen> {
   late String _filter = widget.initialFilter;
+  late final _ticketFocus = NoticeFocus(widget.focusTicketId);
+  late final _escalationFocus = NoticeFocus(widget.focusEscalationId);
 
   // My escalations (complaints + Wasalny requests) from the server.
   List<SupervisorEscalationRecord> _mine = const [];
@@ -165,6 +176,12 @@ class _WasalnyComplaintsScreenState extends State<WasalnyComplaintsScreen> {
           return const SizedBox.shrink();
         }
         final all = state.complaints;
+        _ticketFocus.openOnce<WasalnyComplaint>(
+            context, all, (c) => int.tryParse(_digits(c.id)), (c) => _openComplaint(c, isArabic));
+        if (!_mineLoading) {
+          _escalationFocus.openOnce<SupervisorEscalationRecord>(
+              context, _mine, (e) => e.id, (e) => _openEscalation(e, all, isArabic));
+        }
         int count(String f) => switch (f) {
               'mine' => _mine.where((e) => e.status != 1).length,
               'all' => all.length,

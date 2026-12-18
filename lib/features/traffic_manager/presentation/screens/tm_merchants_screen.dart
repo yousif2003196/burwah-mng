@@ -5,6 +5,7 @@ import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 
 ApiConsumer get _api => sl<ApiConsumer>(instanceName: 'berwah');
@@ -28,7 +29,11 @@ String? _s(Object? v) {
 ///   موافقة، والتجار اللي المدير التنفيذي سلّمهم له من محافظات مفيهاش مدير.
 /// - «كل التجار»: مشرف كل تاجر، ونقل أي تاجر لمشرف تاني.
 class TmMerchantsScreen extends StatefulWidget {
-  const TmMerchantsScreen({super.key});
+  const TmMerchantsScreen({super.key, this.focusId});
+
+  /// The merchant a notification pointed at: it comes first and is outlined
+  /// (the list switches to all merchants when it is not in the unassigned ones).
+  final int? focusId;
 
   @override
   State<TmMerchantsScreen> createState() => _TmMerchantsScreenState();
@@ -46,6 +51,9 @@ class _TmMerchantsScreenState extends State<TmMerchantsScreen> {
   List<Map<String, dynamic>> _merchants = [];
   List<Map<String, dynamic>> _supervisors = [];
   final Set<int> _busy = {};
+  bool _focusLooked = false;
+
+  int? _idOf(Map<String, dynamic> m) => (m['id'] as num?)?.toInt();
 
   @override
   void initState() {
@@ -81,16 +89,24 @@ class _TmMerchantsScreenState extends State<TmMerchantsScreen> {
         _waiting = (data['waitingCount'] as num?)?.toInt() ?? 0;
         _total = (data['totalCount'] as num?)?.toInt() ?? 0;
         _admin = data['isAdmin'] == true;
-        _merchants = [
+        _merchants = focusFirst([
           for (final m in (data['merchants'] as List? ?? const []))
             if (m is Map) Map<String, dynamic>.from(m),
-        ];
+        ], widget.focusId, _idOf);
         _supervisors = [
           for (final s in (data['supervisors'] as List? ?? const []))
             if (s is Map) Map<String, dynamic>.from(s),
         ];
         _loading = false;
       });
+      final focus = widget.focusId;
+      if (focus != null && !_focusLooked) {
+        _focusLooked = true;
+        if (!_all && !_merchants.any((m) => _idOf(m) == focus)) {
+          _all = true;
+          await _load();
+        }
+      }
     } on Object catch (error) {
       if (!mounted) return;
       setState(() {
@@ -324,7 +340,12 @@ class _TmMerchantsScreenState extends State<TmMerchantsScreen> {
               )
             else
               for (final m in _merchants) ...[
-                ScrollFx(child: _tile(m)),
+                ScrollFx(
+                  child: NoticeFocusOutline(
+                    focused: widget.focusId != null && _idOf(m) == widget.focusId,
+                    child: _tile(m),
+                  ),
+                ),
                 const SizedBox(height: 9),
               ],
           ],

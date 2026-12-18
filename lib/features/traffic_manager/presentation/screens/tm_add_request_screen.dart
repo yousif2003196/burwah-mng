@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/traffic_manager/data/traffic_manager_api.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_add_supervisor_screen.dart';
@@ -11,7 +12,10 @@ import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_sup_
 /// بيحددها، النطاق جوه نطاقه، والصلاحيات) في [TmAddSupervisorScreen]، والطلب بيروح للمدير التنفيذي
 /// يوافق (فالحساب بيتعمل بيها على طول) أو يرفض. هنا: زرار الطلب الجديد، وطلباته اللي بعتها وحالتها.
 class TmAddRequestScreen extends StatefulWidget {
-  const TmAddRequestScreen({super.key});
+  const TmAddRequestScreen({super.key, this.focusId});
+
+  /// The request a notification pointed at: it comes first and is outlined.
+  final int? focusId;
 
   @override
   State<TmAddRequestScreen> createState() => _TmAddRequestScreenState();
@@ -37,7 +41,7 @@ class _TmAddRequestScreenState extends State<TmAddRequestScreen> {
       if (!mounted) return;
       setState(() {
         _info = info;
-        _requests = requests.fold((_) => const <Json>[], (r) => r);
+        _requests = focusFirst(requests.fold((_) => const <Json>[], (r) => r), widget.focusId, (r) => r.integer('id'));
       });
     } on Object catch (e) {
       if (mounted) setState(() => _error = '$e'.replaceFirst('Exception: ', ''));
@@ -102,7 +106,8 @@ class _TmAddRequestScreenState extends State<TmAddRequestScreen> {
                     if (_requests == null || _requests!.isEmpty)
                       OpsEmpty(icon: Icons.outbox_outlined, text: tr(context, 'مفيش طلبات لسه', 'No requests yet'))
                     else
-                      for (final r in _requests!) _RequestCard(r: r, onCancel: () => _cancel(r)),
+                      for (final r in _requests!)
+                        _RequestCard(r: r, onCancel: () => _cancel(r), focused: widget.focusId != null && r.integer('id') == widget.focusId),
                   ],
                 ),
               ),
@@ -112,9 +117,10 @@ class _TmAddRequestScreenState extends State<TmAddRequestScreen> {
 }
 
 class _RequestCard extends StatelessWidget {
-  const _RequestCard({required this.r, required this.onCancel});
+  const _RequestCard({required this.r, required this.onCancel, this.focused = false});
 
   final Json r;
+  final bool focused;
   final VoidCallback onCancel;
 
   @override
@@ -127,6 +133,7 @@ class _RequestCard extends StatelessWidget {
       _ => (tr(context, 'مستني المدير التنفيذي', 'Waiting'), OpsTone.warning),
     };
     return OpsCard(
+      focused: focused,
       padding: const EdgeInsets.all(12),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [

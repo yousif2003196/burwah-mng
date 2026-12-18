@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+
 import 'package:flutter/services.dart';
 
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/finance/data/datasources/finance_controls_api.dart';
 import 'package:barwah_app/features/finance/data/datasources/finance_gate_refs.dart';
@@ -20,7 +22,10 @@ import 'package:barwah_app/features/finance/presentation/widgets/finance_gate_ba
 /// كل طلب سحب معاه مؤشرات مراجعة (أول سحب، جهة استلام مشتركة، حساب جديد، رصيد بالسالب)،
 /// وتعليق السحب من الحساب، والموافقة التانية للمبالغ فوق الحد، والصرف المجمّع.
 class PayoutsScreen extends StatefulWidget {
-  const PayoutsScreen({super.key, this.type = 'all', this.embedded = false});
+  const PayoutsScreen({super.key, this.type = 'all', this.embedded = false, this.focusId});
+
+  /// The request a notification pointed at: it comes first and is outlined.
+  final int? focusId;
 
   /// all / withdrawals / decisions
   final String type;
@@ -297,7 +302,7 @@ class _PayoutsScreenState extends State<PayoutsScreen>
     super.build(context);
     final d = _data;
     final all = d?.objs('items') ?? const <Map<String, dynamic>>[];
-    final items = all.where(_matchesMethod).toList();
+    final items = focusFirst(all.where(_matchesMethod).toList(), widget.focusId, (p) => p.integer('id'));
     final batchable =
         items.where((p) => p.str('source') == 'withdrawal' && !p.flag('onHold') && !p.flag('awaitingAdmin') && !_gateOpen(p)).toList();
     final chosen = batchable.where((p) => _selected.contains(p.integer('id'))).toList();
@@ -430,6 +435,7 @@ class _PayoutsScreenState extends State<PayoutsScreen>
     final selectable = _batch && withdrawal && !onHold && !awaiting && !gateOpen;
     final selected = _selected.contains(p.integer('id'));
     return OpsCard(
+      focused: widget.focusId != null && p.integer('id') == widget.focusId,
       borderColor: selected
           ? AppColors.info
           : onHold

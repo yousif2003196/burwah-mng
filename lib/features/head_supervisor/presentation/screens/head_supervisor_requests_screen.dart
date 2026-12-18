@@ -1,11 +1,13 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/boss_operation.dart';
@@ -29,19 +31,32 @@ import 'package:barwah_app/features/head_supervisor/presentation/widgets/request
 /// The "all requests" tab: critical operations and disputes from `GET
 /// api/BossOfSupervisor/orders-and-disputes`.
 class HeadSupervisorRequestsScreen extends StatelessWidget {
-  const HeadSupervisorRequestsScreen({super.key});
+  const HeadSupervisorRequestsScreen({super.key, this.focusType, this.focusId, this.focusEscalationId});
+
+  /// From a notification: a supervisor's escalation waiting for the decision
+  /// (shown first in the escalations panel at the top).
+  final int? focusEscalationId;
+
+  /// From a notification: the operation (an ad, a dispute or a report, and its
+  /// id) that opens by itself once the list has loaded.
+  final BossOperationType? focusType;
+  final int? focusId;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => sl<BossOperationsCubit>()..load(),
-      child: const _RequestsView(),
+      child: _RequestsView(focusType: focusType, focusId: focusId, focusEscalationId: focusEscalationId),
     );
   }
 }
 
 class _RequestsView extends StatefulWidget {
-  const _RequestsView();
+  const _RequestsView({this.focusType, this.focusId, this.focusEscalationId});
+
+  final BossOperationType? focusType;
+  final int? focusId;
+  final int? focusEscalationId;
 
   @override
   State<_RequestsView> createState() => _RequestsViewState();
@@ -53,6 +68,10 @@ class _RequestsViewState extends State<_RequestsView> {
 
   /// آخر قايمة مديرين وصلت: الفلتر بيفضل ظاهر أثناء التحميل.
   List<(int, String)> _managers = const [];
+
+  late final _focus = NoticeFocus(widget.focusType == null ? null : widget.focusId);
+
+  bool _isFocused(BossOperation o) => _focus.isFocused(o.id) && o.type == widget.focusType;
 
   @override
   void dispose() {
@@ -122,6 +141,17 @@ class _RequestsViewState extends State<_RequestsView> {
     await cubit.refresh();
   }
 
+  /// Opens the notification's operation once (as if tapped); takes no room in the list.
+  Widget _openFocused(List<BossOperation> operations) {
+    _focus.openOnce<BossOperation>(
+      context,
+      operations,
+      (o) => o.type == widget.focusType ? o.id : null,
+      (o) => _open(o, intervene: false),
+    );
+    return const SizedBox.shrink();
+  }
+
   @override
   Widget build(BuildContext context) {
     return BlocBuilder<BossOperationsCubit, BossOperationsState>(
@@ -180,7 +210,7 @@ class _RequestsViewState extends State<_RequestsView> {
                   const SizedBox(height: 12),
                 ],
                 if (AuthSession.isSignedIn) ...[
-                  const HeadSupervisorEscalationsPanel(),
+                  HeadSupervisorEscalationsPanel(focusId: widget.focusEscalationId),
                   const SizedBox(height: 12),
                   const HeadServiceEscalationsPanel(),
                   const SizedBox(height: 12),
@@ -222,13 +252,26 @@ class _RequestsViewState extends State<_RequestsView> {
           ),
         ],
       BossLoaded(:final data) => [
+          if (_focus.active) _openFocused(data.operations),
           if (data.truncated)
             OpsNote(
                 headSupervisorText(context,
                     arabic: 'فيه عمليات أكتر من اللي ظاهر في الفترة دي، قلّل المدة أو ابحث.',
                     english: 'More operations than shown: shorten the period or search.'),
                 tone: OpsTone.warning),
-          for (final operation in data.operations) ...[
+          for (final operation in focusFirst(data.operations, _focus.active ? widget.focusId : null,
+              (o) => o.type == widget.focusType ? o.id : null)) ...[
+            if (_isFocused(operation))
+              NoticeFocusOutline(
+                radius: 18,
+                focused: true,
+                child: BossOperationCard(
+                  operation: operation,
+                  onReview: () => _open(operation, intervene: false),
+                  onIntervene: () => _open(operation, intervene: true),
+                ),
+              )
+            else
             BossOperationCard(
               operation: operation,
               onReview: () => _open(operation, intervene: false),

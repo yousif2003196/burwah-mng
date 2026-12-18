@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/scroll_fx.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/supervisor_escalations_api.dart';
 import 'package:barwah_app/features/merchants/presentation/widgets/escalations/merchant_escalation_sheet.dart';
@@ -12,7 +13,10 @@ import 'package:barwah_app/features/merchants/presentation/widgets/escalations/m
 /// server): a new escalation about a merchant or an issue, and tracking the
 /// head's decision on each.
 class MerchantServerEscalationsScreen extends StatefulWidget {
-  const MerchantServerEscalationsScreen({super.key});
+  const MerchantServerEscalationsScreen({super.key, this.focusId});
+
+  /// The escalation a notification pointed at: it comes first and is outlined.
+  final int? focusId;
 
   @override
   State<MerchantServerEscalationsScreen> createState() => _MerchantServerEscalationsScreenState();
@@ -39,7 +43,7 @@ class _MerchantServerEscalationsScreenState extends State<MerchantServerEscalati
       final rows = await _api.mine();
       if (!mounted) return;
       setState(() {
-        _rows = rows;
+        _rows = focusFirst(rows, widget.focusId, (r) => r.id);
         _loading = false;
         _error = null;
       });
@@ -163,11 +167,15 @@ class _MerchantServerEscalationsScreenState extends State<MerchantServerEscalati
                     else
                       for (final r in visible) ...[
                         ScrollFx(
-                          child: MerchantServerEscalationCard(
+                          child: NoticeFocusOutline(
+                            radius: 16,
+                            focused: widget.focusId != null && r.id == widget.focusId,
+                            child: MerchantServerEscalationCard(
                             record: r,
                             onFollowUp: r.returned && latestByRef[r.refKey] == r.id
                                 ? () => _followUp(r)
                                 : null,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 10),

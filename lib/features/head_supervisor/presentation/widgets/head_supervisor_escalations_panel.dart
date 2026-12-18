@@ -4,6 +4,7 @@ import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/full_data_view.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cod_approvals_screen.dart' show CodOrderDetailsScreen;
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart' show CourierOrderReviewDetailsScreen;
 import 'package:barwah_app/features/head_supervisor/domain/entities/boss_status.dart';
@@ -19,7 +20,10 @@ import 'package:barwah_app/features/head_supervisor/presentation/widgets/head_me
 /// / returns to the supervisor / raises to the admin, and the decision reaches
 /// the escalating supervisor.
 class HeadSupervisorEscalationsPanel extends StatefulWidget {
-  const HeadSupervisorEscalationsPanel({super.key});
+  const HeadSupervisorEscalationsPanel({super.key, this.focusId});
+
+  /// The escalation a notification pointed at: it comes first, outlined.
+  final int? focusId;
 
   @override
   State<HeadSupervisorEscalationsPanel> createState() =>
@@ -48,7 +52,7 @@ class _HeadSupervisorEscalationsPanelState
       final items = await sl<SupervisorEscalationsApi>().pending();
       if (!mounted) return;
       setState(() {
-        _items = items;
+        _items = focusFirst(items, widget.focusId, (e) => e.id);
         _loading = false;
         _failed = false;
       });
@@ -185,14 +189,18 @@ class _HeadSupervisorEscalationsPanelState
               style: TextStyle(color: AppColors.textSecondary))
         else
           for (final item in _items) ...[
-            _EscalationTile(
-              item: item,
-              busy: _busyId == item.id,
-              onDecide: (decision) => _decide(item, decision),
-              onReload: () {
-                if (mounted) _load();
-              },
-              onOpenMerchant: item.merchantId == null ? null : () => _openMerchant(item),
+            NoticeFocusOutline(
+              radius: 12,
+              focused: widget.focusId != null && item.id == widget.focusId,
+              child: _EscalationTile(
+                item: item,
+                busy: _busyId == item.id,
+                onDecide: (decision) => _decide(item, decision),
+                onReload: () {
+                  if (mounted) _load();
+                },
+                onOpenMerchant: item.merchantId == null ? null : () => _openMerchant(item),
+              ),
             ),
             const SizedBox(height: 8),
           ],

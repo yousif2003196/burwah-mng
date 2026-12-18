@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/state/remote_cubit.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cod_approvals_screen.dart' show CodOrderDetailsScreen;
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart' show CourierOrderReviewDetailsScreen;
@@ -15,7 +16,14 @@ import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_requ
 /// supervisor) and his supervisors' escalations (reply, resolve, return,
 /// escalate to the head supervisor).
 class TmComplaintsScreen extends StatefulWidget {
-  const TmComplaintsScreen({super.key, this.onOpenCount});
+  const TmComplaintsScreen({super.key, this.onOpenCount, this.focusEscalation = false, this.focusId});
+
+  /// From a notification: [focusId] is an escalation (true) or a complaint (false).
+  final bool focusEscalation;
+
+  /// The complaint or escalation a notification pointed at: its tab opens, and
+  /// it comes first, outlined.
+  final int? focusId;
 
   /// Open complaints + pending escalations, for the tab badge.
   final ValueChanged<int>? onOpenCount;
@@ -26,10 +34,10 @@ class TmComplaintsScreen extends StatefulWidget {
 
 class _TmComplaintsScreenState extends State<TmComplaintsScreen> {
   /// against | escalations
-  String _tab = 'against';
+  late String _tab = widget.focusId != null && widget.focusEscalation ? 'escalations' : 'against';
 
   /// open | closed | all
-  String _status = 'open';
+  late String _status = widget.focusId != null ? 'all' : 'open';
   Json _counts = const {};
   late final RemoteCubit<Json> _cubit = RemoteCubit<Json>(_loader)..load();
 
@@ -195,17 +203,24 @@ class _TmComplaintsScreenState extends State<TmComplaintsScreen> {
             ),
           ];
         }
-        return [for (final i in items) _tab == 'against' ? _complaintCard(context, i) : _escalationCard(context, i)];
+        final focused = _tab == (widget.focusEscalation ? 'escalations' : 'against') ? widget.focusId : null;
+        return [
+          for (final i in focusFirst(items, focused, (j) => j.integer('id')))
+            _tab == 'against'
+                ? _complaintCard(context, i, focused: focused != null && i.integer('id') == focused)
+                : _escalationCard(context, i, focused: focused != null && i.integer('id') == focused),
+        ];
       },
     );
   }
 
-  Widget _complaintCard(BuildContext context, Json c) {
+  Widget _complaintCard(BuildContext context, Json c, {bool focused = false}) {
     final priority = c.str('priority');
     final state = c.str('state');
     final open = state == 'new' || state == 'following';
     final supType = c.strOrNull('supervisorType');
     return OpsCard(
+      focused: focused,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Wrap(spacing: 6, runSpacing: 6, crossAxisAlignment: WrapCrossAlignment.center, children: [
           if (priority == 'urgent') OpsBadge(tr(context, 'عاجلة', 'Urgent'), tone: OpsTone.danger),
@@ -265,13 +280,14 @@ class _TmComplaintsScreenState extends State<TmComplaintsScreen> {
     );
   }
 
-  Widget _escalationCard(BuildContext context, Json e) {
+  Widget _escalationCard(BuildContext context, Json e, {bool focused = false}) {
     final state = e.str('state');
     final pending = state == 'pending';
     final type = e.strOrNull('type');
     final order = _orderPage(e);
     final from = type != null ? tmTypeLabel(context, type) : e.str('departmentName');
     return OpsCard(
+      focused: focused,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           OpsBadge(tr(context, 'من مشرف $from', 'From $from supervisor'), tone: OpsTone.info),

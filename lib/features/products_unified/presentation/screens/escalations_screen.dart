@@ -4,6 +4,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:barwah_app/core/auth/supervisor_scope.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/state/remote_cubit.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/products_unified/data/products_models.dart';
 import 'package:barwah_app/features/products_unified/data/products_unified_api.dart';
@@ -11,7 +12,10 @@ import 'package:barwah_app/features/products_unified/presentation/widgets/produc
 
 /// اللي المشرف صعّده ورد مدير الحركة (أو التنفيذي) عليه.
 class ProductsEscalationsScreen extends StatefulWidget {
-  const ProductsEscalationsScreen({super.key});
+  const ProductsEscalationsScreen({super.key, this.focusId});
+
+  /// The escalation a notification pointed at: its group opens, and it comes first, outlined.
+  final int? focusId;
 
   @override
   State<ProductsEscalationsScreen> createState() => _ProductsEscalationsScreenState();
@@ -20,6 +24,7 @@ class ProductsEscalationsScreen extends StatefulWidget {
 class _ProductsEscalationsScreenState extends State<ProductsEscalationsScreen> {
   late final _cubit = RemoteCubit<List<ProductEscalation>>(sl<ProductsUnifiedApi>().escalations)..load();
   String _group = 'waiting';
+  late final _focus = NoticeFocus(widget.focusId);
 
   static const _groups = ['waiting', 'answered', 'returned', 'executive'];
 
@@ -57,10 +62,13 @@ class _ProductsEscalationsScreenState extends State<ProductsEscalationsScreen> {
               ]),
             ],
             builder: (context, all) {
-              final rows = all.where((e) => escalationGroup(e.state) == _group).toList();
+              _focus.openOnce<ProductEscalation>(context, all, (e) => e.id, (e) {
+                setState(() => _group = escalationGroup(e.state));
+              });
+              final rows = focusFirst(all.where((e) => escalationGroup(e.state) == _group).toList(), widget.focusId, (e) => e.id);
               return [
                 if (rows.isEmpty) OpsEmpty(icon: Icons.trending_up, text: tr(context, 'مفيش تصعيدات هنا', 'Nothing here')),
-                for (final e in rows) _EscalationCard(escalation: e, style: _style(_group)),
+                for (final e in rows) _EscalationCard(escalation: e, style: _style(_group), focused: _focus.isFocused(e.id)),
               ];
             },
           ),
@@ -77,8 +85,9 @@ String escalationGroup(EscalationState state) => switch (state.status) {
     };
 
 class _EscalationCard extends StatelessWidget {
-  const _EscalationCard({required this.escalation, required this.style});
+  const _EscalationCard({required this.escalation, required this.style, this.focused = false});
   final ProductEscalation escalation;
+  final bool focused;
   final ({String label, OpsTone tone}) style;
 
   @override
@@ -86,6 +95,7 @@ class _EscalationCard extends StatelessWidget {
     final e = escalation;
     final used = e.used;
     return OpsCard(
+      focused: focused,
       padding: const EdgeInsets.all(12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,

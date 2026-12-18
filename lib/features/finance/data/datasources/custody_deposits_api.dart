@@ -20,6 +20,9 @@ class CustodyDeposit {
   String get supervisorName => _s('supervisorName');
   String get supervisorPhone => _s('supervisorPhone');
   String get governorate => _s('governorate');
+
+  /// نطاق المشرف كله (كل محافظاته)، ولو مش موجود: محافظته.
+  String get place => _s('areasText').isNotEmpty ? _s('areasText') : governorate;
   double get amount => _n(raw['amount']);
   double get recordedCustody => _n(raw['recordedCustody']);
   double get merchantsAmount => _n(raw['merchantsAmount']);

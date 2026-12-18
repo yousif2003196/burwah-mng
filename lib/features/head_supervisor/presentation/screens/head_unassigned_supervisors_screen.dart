@@ -215,6 +215,7 @@ class _SupervisorTile extends StatelessWidget {
     final name = _HeadUnassignedSupervisorsScreenState._text(row['name']);
     final type = _HeadUnassignedSupervisorsScreenState._text(row['typeAr']);
     final gov = _HeadUnassignedSupervisorsScreenState._text(row['governorate']);
+    final areas = _HeadUnassignedSupervisorsScreenState._text(row['areasText']);
     final reason = row['reason'];
     final noGov = reason == 'no_governorate';
     final managerName = _HeadUnassignedSupervisorsScreenState._text(row['managerName']);
@@ -246,6 +247,8 @@ class _SupervisorTile extends StatelessWidget {
                 child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                   Text(name, style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
                   Text(type, style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+                  if (areas.isNotEmpty)
+                    Text(areas, style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
                   if (contact.isNotEmpty)
                     Text(contact, style: TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
                 ]),

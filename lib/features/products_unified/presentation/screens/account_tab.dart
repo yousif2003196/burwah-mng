@@ -13,6 +13,7 @@ import 'package:barwah_app/features/products_unified/data/products_unified_api.d
 import 'package:barwah_app/features/products_unified/presentation/controllers/products_revision.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/audit_log_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/change_password_screen.dart';
+import 'package:barwah_app/features/products_unified/presentation/screens/deal_review_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/escalations_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/permissions_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/products_chats_screen.dart';
@@ -200,6 +201,12 @@ class _AccountTabState extends State<AccountTab> with AutomaticKeepAliveClientMi
       );
 
   List<Widget> _links() => [
+        OpsMenuTile(
+          icon: Icons.photo_camera_outlined,
+          title: tr(context, 'مراجعة البيع بين المستخدمين', 'User deals review'),
+          hint: tr(context, 'صور البائع والمشتري لطلبات منطقتك', 'Seller and buyer photos of your area’s orders'),
+          onTap: () => _open(const DealReviewScreen()),
+        ),
         OpsMenuTile(
           icon: Icons.bar_chart_outlined,
           title: tr(context, 'التقارير', 'Reports'),

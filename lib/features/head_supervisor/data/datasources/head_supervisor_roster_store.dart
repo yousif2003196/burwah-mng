@@ -114,6 +114,7 @@ class HeadSupervisorRosterStore {
       deletionNotes: server.deletionPending ? local.deletionNotes : '',
       area: server.area,
       city: server.city,
+      areasText: server.areasText,
       marketScope: local.marketScope,
       accountId: server.accountId,
     );

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+
 import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/app_snack_bar.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchant_supervisor_local_store.dart';
 import 'package:barwah_app/features/merchants/domain/entities/merchant_entity.dart';
 import 'package:barwah_app/features/merchants/presentation/controllers/merchants_cubit.dart';
@@ -17,19 +19,24 @@ import 'package:barwah_app/features/merchants/presentation/widgets/supervised_me
 import 'package:barwah_app/features/merchants/presentation/widgets/supervised_merchants/supervised_merchants_remaining_stores_card.dart';
 
 class SupervisedMerchantsScreen extends StatelessWidget {
-  const SupervisedMerchantsScreen({super.key});
+  const SupervisedMerchantsScreen({super.key, this.focusId});
+
+  /// The merchant a notification pointed at: it comes first, outlined.
+  final int? focusId;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => sl<MerchantsCubit>()..loadSupervisedMerchants(),
-      child: const _SupervisedMerchantsContent(),
+      child: _SupervisedMerchantsContent(focusId: focusId),
     );
   }
 }
 
 class _SupervisedMerchantsContent extends StatefulWidget {
-  const _SupervisedMerchantsContent();
+  const _SupervisedMerchantsContent({this.focusId});
+
+  final int? focusId;
 
   @override
   State<_SupervisedMerchantsContent> createState() =>
@@ -293,11 +300,14 @@ class _SupervisedMerchantsContentState
 
           final stats = state.stats;
           final isSuspendedFilter = _selectedChipIndex == 3;
-          final merchants = state.filteredMerchants
-              .where((merchant) => isSuspendedFilter
-                  ? _isSuspended(merchant)
-                  : _suspensionOverrides[merchant.id] != true)
-              .toList(growable: false);
+          final merchants = focusFirst(
+              state.filteredMerchants
+                  .where((merchant) => isSuspendedFilter
+                      ? _isSuspended(merchant)
+                      : _suspensionOverrides[merchant.id] != true)
+                  .toList(growable: false),
+              widget.focusId,
+              (merchant) => int.tryParse(merchant.id));
 
           final isAllFilterActive =
               _selectedChipIndex == 0 && _searchController.text.trim().isEmpty;
@@ -363,7 +373,11 @@ class _SupervisedMerchantsContentState
                         for (final merchant in displayedMerchants)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 14),
-                            child: SupervisedMerchantsMerchantCard(merchant: merchant, l10n: l10n, isSuspended: _isSuspended(merchant), suspensionOverrides: _suspensionOverrides, hostContext: context),
+                            child: NoticeFocusOutline(
+                              radius: 16,
+                              focused: widget.focusId != null && int.tryParse(merchant.id) == widget.focusId,
+                              child: SupervisedMerchantsMerchantCard(merchant: merchant, l10n: l10n, isSuspended: _isSuspended(merchant), suspensionOverrides: _suspensionOverrides, hostContext: context),
+                            ),
                           ),
                         if (isAllFilterActive && !_showAllRemaining)
                           Padding(

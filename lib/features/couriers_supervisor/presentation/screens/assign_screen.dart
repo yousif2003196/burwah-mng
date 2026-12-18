@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:barwah_app/core/auth/supervisor_scope.dart';
 import 'package:barwah_app/core/state/remote_cubit.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/assign_courier_tile.dart';
 import 'package:barwah_app/features/couriers_supervisor/domain/entities/couriers_entities.dart';
@@ -16,7 +17,10 @@ import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/cs_
 /// (or its «إسناد» button) opens a sheet with the couriers nearest that order
 /// first, so picking one never needs scrolling to the bottom of the list.
 class AssignScreen extends StatefulWidget {
-  const AssignScreen({super.key});
+  const AssignScreen({super.key, this.focusOrderId});
+
+  /// The order a notification pointed at: it comes first and is outlined.
+  final int? focusOrderId;
 
   @override
   State<AssignScreen> createState() => _AssignScreenState();
@@ -92,7 +96,13 @@ class _AssignScreenState extends State<AssignScreen> {
           return [OpsEmpty(icon: Icons.inventory_2_outlined, text: tr(context, 'مفيش طلبات مستنية مندوب', 'No orders waiting for a courier'))];
         }
         return [
-          for (final o in orders) _OrderCard(order: o, onAssign: () => _openAssign(o), onCancelled: _orders.load),
+          for (final o in focusFirst(orders, widget.focusOrderId, (o) => o.id))
+            _OrderCard(
+              order: o,
+              onAssign: () => _openAssign(o),
+              onCancelled: _orders.load,
+              focused: widget.focusOrderId != null && o.id == widget.focusOrderId,
+            ),
         ];
       },
     );
@@ -100,8 +110,9 @@ class _AssignScreenState extends State<AssignScreen> {
 }
 
 class _OrderCard extends StatelessWidget {
-  const _OrderCard({required this.order, required this.onAssign, required this.onCancelled});
+  const _OrderCard({required this.order, required this.onAssign, required this.onCancelled, this.focused = false});
   final AssignOrder order;
+  final bool focused;
   final VoidCallback onAssign;
   final VoidCallback onCancelled;
 
@@ -110,6 +121,7 @@ class _OrderCard extends StatelessWidget {
     final o = order;
     final a = o.assignment;
     return OpsCard(
+      focused: focused,
       onTap: a == null ? onAssign : null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [

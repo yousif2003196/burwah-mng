@@ -17,6 +17,7 @@ import 'package:barwah_app/features/merchants/presentation/screens/merchant_loca
 import 'package:barwah_app/features/scope_requests/presentation/screens/scope_requests_inbox_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_radius_settings_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart';
+import 'package:barwah_app/features/products_unified/presentation/screens/deal_review_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_vip_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_settlements_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/stale_orders_screen.dart' show StaleOrdersScreen;
@@ -163,6 +164,18 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
           const SizedBox(height: 10),
           ScrollFx(
             child: _MoreEntry(
+              icon: Icons.handshake_outlined,
+              tint: AppColors.primaryDark,
+              background: AppColors.infoLight,
+              title: profileText(context, 'مراجعة البيع بين المستخدمين', 'User deals review'),
+              subtitle: profileText(context, 'صور البائع والمشتري، وتأكيد البيعة قبل إيداع مستحقات البائع',
+                  'Seller and buyer photos, confirmed before the seller is paid'),
+              onTap: () => _open(const DealReviewScreen()),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ScrollFx(
+            child: _MoreEntry(
               icon: Icons.payments_outlined,
               tint: AppColors.warning,
               background: AppColors.infoLight,
@@ -231,9 +244,9 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
               icon: Icons.assignment_late_outlined,
               tint: AppColors.warningDark,
               background: AppColors.warningLight,
-              title: profileText(context, 'إعلانات بدون مشرف', 'Ads without a supervisor'),
-              subtitle: profileText(context, 'إعلانات وطلبات في مناطق مفيهاش مشرف من قسمها في كل المحافظات: اسندها لمشرف من نفس المحافظة',
-                  'Ads and requests in areas with no supervisor of their section, in every governorate: assign them to a supervisor of the same governorate'),
+              title: profileText(context, 'عناصر بدون مشرف', 'Items without a supervisor'),
+              subtitle: profileText(context, 'إعلانات وطلبات وطلبات انضمام مقدمي خدمة ووصلني في مناطق مفيهاش مشرف من قسمها: اسندها لمشرف أو راجعها',
+                  'Ads, requests and provider/Wasalny join applications in areas with no supervisor of their section: assign or review them'),
               onTap: () => _open(const UnassignedReviewsScreen()),
             ),
           ),

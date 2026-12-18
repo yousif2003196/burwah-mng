@@ -70,9 +70,19 @@ class SupervisorScope {
   /// false = his traffic manager (or the executive) hasn't set his cities yet.
   final bool isDistributed;
 
+  /// A general supervisor (under the general traffic manager): no governorate
+  /// or cities by design. He receives whatever has no supervisor in its area
+  /// (merchants who registered without a supervisor code, ads, products,
+  /// requests and couriers in areas without a supervisor).
+  final bool isGeneral;
+
+  /// Server text for his areas ("all areas without a supervisor" for a general one).
+  final String areasText;
+
   /// No work area yet (no governorate, or not distributed): the server shows
-  /// him nothing until it's set (ScopePendingNotice tells him so).
-  bool get pendingArea => governorateId == null || !isDistributed;
+  /// him nothing until it's set (ScopePendingNotice tells him so). Never true
+  /// for a general supervisor, who has no area on purpose.
+  bool get pendingArea => !isGeneral && (governorateId == null || !isDistributed);
 
   const SupervisorScope({
     this.governorateId,
@@ -87,6 +97,8 @@ class SupervisorScope {
     this.extraAreas = const [],
     this.permissionsConfigured = false,
     this.isDistributed = true,
+    this.isGeneral = false,
+    this.areasText = '',
   });
 
   factory SupervisorScope.fromJson(Map<String, dynamic> json) => SupervisorScope(
@@ -113,6 +125,8 @@ class SupervisorScope {
             .toList(),
         permissionsConfigured: json.flag('permissionsConfigured'),
         isDistributed: json.flag('isDistributed', true),
+        isGeneral: json.flag('isGeneral'),
+        areasText: json.str('areasText'),
       );
 
   bool allows(Permission permission) =>
@@ -159,6 +173,9 @@ class SupervisorScope {
       _ => arabic ? 'مدير الحركة' : 'Traffic manager',
     };
     final who = managerName.isEmpty ? role : '$role $managerName';
+    if (isGeneral) {
+      return '$who · ${arabic ? 'كل المناطق اللي مفيهاش مشرف' : 'All areas without a supervisor'}';
+    }
     final gov = arabic ? governorate : (governorateEn.isEmpty ? governorate : governorateEn);
     return gov.isEmpty ? who : '$who · $gov';
   }

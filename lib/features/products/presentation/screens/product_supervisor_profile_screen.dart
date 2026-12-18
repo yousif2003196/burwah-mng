@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:barwah_app/features/products_unified/presentation/screens/deal_review_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/widgets/services_wallet/services_wallet_parts.dart' show SupervisorWalletOwner;
 import 'package:intl/intl.dart' show DateFormat, NumberFormat;
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
@@ -606,9 +607,12 @@ class _ProductSupervisorProfileScreenState
         child: Center(child: CircularProgressIndicator()),
       );
     } else {
-      final scope = ['${data['governorate'] ?? ''}', '${data['city'] ?? ''}']
-          .where((p) => p.trim().isNotEmpty && p != 'null')
-          .join(' • ');
+      final areas = '${data['areasText'] ?? ''}'.trim();
+      final scope = areas.isNotEmpty
+          ? areas
+          : ['${data['governorate'] ?? ''}', '${data['city'] ?? ''}']
+              .where((p) => p.trim().isNotEmpty && p != 'null')
+              .join(' • ');
       body = Column(
         children: [
           _accessRow(
@@ -1066,6 +1070,12 @@ class _ProductSupervisorProfileScreenState
                 body: const ProductReportsScreen(),
               )),
             ),
+          _operationLink(
+            icon: Icons.photo_camera_outlined,
+            title: 'مراجعة البيع بين المستخدمين',
+            subtitle: 'صور البائع والمشتري لطلبات منطقتك',
+            onTap: () => _openPage(const DealReviewScreen()),
+          ),
           ...widget.additionalOperations,
           _operationLink(
             icon: Icons.chat_outlined,

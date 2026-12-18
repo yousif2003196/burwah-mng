@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/auth/auth_session.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/widgets/provider_applications/provider_applications_application_details_screen.dart';
+import 'package:barwah_app/features/supervisor_wallet/presentation/withdraw_requests_screen.dart';
 import 'package:barwah_app/features/wasalny_rides/data/wasalny_rides_api.dart';
 
 /// حساب مشرف وصلني: بياناته، مديره، منطقة شغله، وتسجيل الخروج.
@@ -18,6 +21,9 @@ class WasalnyRidesProfileScreen extends StatefulWidget {
 class _WasalnyRidesProfileScreenState extends State<WasalnyRidesProfileScreen> {
   WasalnyRidesProfile? _profile;
   String? _error;
+
+  /// السحب للتحديث بيعيد تحميل المحفظة كمان.
+  int _walletLoads = 0;
 
   @override
   void initState() {
@@ -66,7 +72,10 @@ class _WasalnyRidesProfileScreenState extends State<WasalnyRidesProfileScreen> {
             subtitle: Text(value, style: TextStyle(fontSize: 14, color: AppColors.textPrimary)),
           );
     return BrandRefreshIndicator(
-      onRefresh: _load,
+      onRefresh: () {
+        setState(() => _walletLoads++);
+        return _load();
+      },
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsets.fromLTRB(14, 16, 14, 120),
@@ -95,6 +104,11 @@ class _WasalnyRidesProfileScreenState extends State<WasalnyRidesProfileScreen> {
               row(Icons.event_outlined, 'تاريخ الإنشاء', p?.createdAt == null ? null : providerApplicationsStamp(p!.createdAt)),
             ]),
           ),
+          // نسبته من مشاوير وصلني والمطار، والسحب منها (مش للأدمن اللي بيتفرج على القسم).
+          if (AuthSession.backendRole == 'SupervisorForWasalny' && context.can(Permission.withdraw)) ...[
+            const SizedBox(height: 14),
+            SupervisorWalletCard(key: ValueKey(_walletLoads)),
+          ],
           const SizedBox(height: 18),
           OutlinedButton.icon(
             onPressed: _logout,

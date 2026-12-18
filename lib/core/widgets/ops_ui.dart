@@ -56,6 +56,7 @@ class OpsCard extends StatelessWidget {
     this.color,
     this.borderColor,
     this.dark = false,
+    this.focused = false,
   });
 
   final Widget child;
@@ -67,6 +68,9 @@ class OpsCard extends StatelessWidget {
 
   /// The navy hero card (e.g. the selected order, the wallet).
   final bool dark;
+
+  /// The item a notification opened this screen for: outlined in navy.
+  final bool focused;
 
   @override
   Widget build(BuildContext context) {
@@ -84,7 +88,9 @@ class OpsCard extends StatelessWidget {
             decoration: BoxDecoration(
               borderRadius: radius,
               gradient: !dark && color == null ? AppColors.blueFill : null,
-              border: Border.all(color: borderColor ?? (dark ? fill : AppColors.cardBorder)),
+              border: focused
+                  ? Border.all(color: AppColors.primaryDark, width: 1.8)
+                  : Border.all(color: borderColor ?? (dark ? fill : AppColors.cardBorder)),
             ),
             child: Padding(padding: padding, child: child),
           ),

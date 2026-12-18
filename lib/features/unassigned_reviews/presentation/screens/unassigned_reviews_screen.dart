@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/state/remote_cubit.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
@@ -7,13 +8,16 @@ import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/unassigned_reviews/data/unassigned_reviews_api.dart';
 import 'package:barwah_app/features/unassigned_reviews/presentation/screens/unassigned_review_action_screen.dart';
 import 'package:barwah_app/features/unassigned_reviews/presentation/widgets/unassigned_review_common.dart';
+import 'package:barwah_app/features/services_supervisor/presentation/screens/provider_applications_screen.dart';
+import 'package:barwah_app/features/wasalny_rides/presentation/screens/wasalny_providers_screen.dart';
 
-/// «إعلانات بدون مشرف»: ads, service requests and Wasalny requests waiting in
-/// an area with no supervisor of their section. Only the executive manager
-/// sees them (traffic managers are not tied to a governorate): he assigns the
-/// review to a supervisor of the same section (same governorate first), or —
-/// when the section has none at all — reviews it himself. An item goes back to its area
-/// supervisor by itself once one is added there.
+/// «عناصر بدون مشرف»: ads, service requests, Wasalny requests/rides and
+/// provider join applications waiting in an area with no supervisor of their
+/// section. The executive manager sees all of them: he assigns the review to a
+/// supervisor of the same section (same governorate first), or — when the
+/// section has none at all — reviews it himself. A traffic manager sees the
+/// ones inside his area and can assign them to his own supervisors. An item
+/// goes back to its area supervisor by itself once one is added there.
 class UnassignedReviewsScreen extends StatefulWidget {
   const UnassignedReviewsScreen({super.key, this.focusId});
 
@@ -55,6 +59,18 @@ class _UnassignedReviewsScreenState extends State<UnassignedReviewsScreen> {
     _cubit.load();
   }
 
+  bool get _isManager => AuthSession.backendRole == 'SupervisorOfGovernorate';
+
+  /// Join applications are decided on their own screen (with the documents).
+  Future<void> _openApplication(UrJson item) async {
+    final id = item.integer('itemId');
+    final Widget page = item.str('kind') == 'provider_wasalny'
+        ? WasalnyProviderDetailsScreen(applicationId: id)
+        : ProviderApplicationsScreen(focusId: id);
+    await pushPage<void>(context, page);
+    _cubit.load();
+  }
+
   Future<void> _act(UrJson item, UnassignedReviewAction action) async {
     final done = await pushPage<bool>(context, UnassignedReviewActionScreen(item: item, action: action));
     if (done == true) _cubit.load();
@@ -74,12 +90,21 @@ class _UnassignedReviewsScreenState extends State<UnassignedReviewsScreen> {
     String withCount(String label, String key) => _counts.containsKey(key) ? '$label · ${_counts.integer(key)}' : label;
     const statuses = ['open', 'assigned'];
     return OpsPage(
-      title: tr(context, 'إعلانات بدون مشرف', 'Ads without a supervisor'),
-      subtitle: tr(context, 'مناطق مفيهاش مشرف من القسم', 'Areas with no supervisor of the section'),
+      title: tr(context, 'عناصر بدون مشرف', 'Items without a supervisor'),
+      subtitle: _isManager
+          ? tr(context, 'في نطاقك ومفيش مشرف من القسم يغطيها', 'In your area with no supervisor of the section')
+          : tr(context, 'مناطق مفيهاش مشرف من القسم', 'Areas with no supervisor of the section'),
       body: OpsRemoteList<UrJson>(
         cubit: _cubit,
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 30),
         header: [
+          if (_isManager)
+            OpsNote(tr(
+              context,
+              'دي إعلانات وطلبات وطلبات انضمام في نطاقك ومفيش مشرف من قسمها يغطي مكانها. تقدر تسندها لمشرف من مشرفينك من نفس القسم، أو تطلب مشرف جديد للمنطقة. القرار نفسه عند المدير التنفيذي لو محدش اتسند.',
+              'Ads, requests and join applications in your area with no supervisor of their section covering them. Assign them to one of your supervisors of the same section, or request a new supervisor for the area. Otherwise the executive manager decides.',
+            ))
+          else
           OpsNote(tr(
             context,
             'وزّع المراجعة على مشرف من نفس القسم (اللي من نفس المحافظة الأول) لحد ما يتوفر مشرف للمنطقة. لو القسم مفيهوش ولا مشرف، راجعها بنفسك. أول ما مشرف يتضاف للمنطقة العنصر بيرجعله لوحده.',
@@ -112,6 +137,10 @@ class _UnassignedReviewsScreenState extends State<UnassignedReviewsScreen> {
                 focused: i.integer('id') == widget.focusId,
                 onAssign: i.flag('canAssign') ? () => _act(i, UnassignedReviewAction.assign) : null,
                 onDecide: i.flag('canDecide') ? () => _act(i, UnassignedReviewAction.decide) : null,
+                // طلب الانضمام بيتراجع من شاشته (المستندات والقبول/الرفض). مدير الحركة يفتح وصلني بس (الخدمات للتنفيذي).
+                onOpen: i.flag('isProviderApplication') && (!_isManager || i.str('kind') == 'provider_wasalny')
+                    ? () => _openApplication(i)
+                    : null,
               ),
           ];
         },
@@ -121,12 +150,13 @@ class _UnassignedReviewsScreenState extends State<UnassignedReviewsScreen> {
 }
 
 class _UnassignedReviewCard extends StatelessWidget {
-  const _UnassignedReviewCard({required this.item, required this.focused, this.onAssign, this.onDecide});
+  const _UnassignedReviewCard({required this.item, required this.focused, this.onAssign, this.onDecide, this.onOpen});
 
   final UrJson item;
   final bool focused;
   final VoidCallback? onAssign;
   final VoidCallback? onDecide;
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -180,6 +210,8 @@ class _UnassignedReviewCard extends StatelessWidget {
           if (price != null) OpsInfo(tr(context, 'السعر', 'Price'), money(price)),
           if (d.str('category').isNotEmpty) OpsInfo(tr(context, 'القسم', 'Category'), d.str('category')),
           if (d.str('adTitle').isNotEmpty) OpsInfo(tr(context, 'الإعلان', 'Ad'), d.str('adTitle')),
+          if (d.str('phone').isNotEmpty) OpsInfo(tr(context, 'الموبايل', 'Phone'), d.str('phone')),
+          if (d.str('vehicle').isNotEmpty) OpsInfo(tr(context, 'المركبة', 'Vehicle'), d.str('vehicle')),
         ]),
         if (assignedTo != null) ...[
           const SizedBox(height: 10),
@@ -193,13 +225,19 @@ class _UnassignedReviewCard extends StatelessWidget {
             margin: EdgeInsets.zero,
           ),
         ],
-        if (onAssign == null && onDecide == null && assignedTo == null) ...[
+        if (onAssign == null && onDecide == null && onOpen == null && assignedTo == null) ...[
           const SizedBox(height: 10),
           OpsNote(tr(context, 'مفيش إجراء متاح دلوقتي', 'No action available now'), tone: OpsTone.neutral, margin: EdgeInsets.zero),
         ],
-        if (onAssign != null || onDecide != null) ...[
+        if (onAssign != null || onDecide != null || onOpen != null) ...[
           const SizedBox(height: 12),
           OpsButtonRow(children: [
+            if (onOpen != null)
+              OpsButton(
+                label: tr(context, 'فتح الطلب', 'Open application'),
+                kind: OpsButtonKind.tonal,
+                onPressed: onOpen,
+              ),
             if (onAssign != null)
               OpsButton(
                 label: assignedTo == null ? tr(context, 'إسناد لمشرف', 'Assign') : tr(context, 'تغيير المشرف', 'Reassign'),

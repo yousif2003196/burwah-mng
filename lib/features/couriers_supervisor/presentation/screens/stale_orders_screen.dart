@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'package:flutter/services.dart';
 
 import 'package:barwah_app/core/di/injection_container.dart';
@@ -6,6 +7,7 @@ import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/assign_courier_tile.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_settlements_screen.dart' show SettlementFormScreen;
@@ -18,7 +20,11 @@ import 'package:barwah_app/features/head_supervisor/presentation/screens/head_se
 /// - مدير الحركة: نفس القرارات (من غير إسناد) أو يرفعه للمدير التنفيذي. لو اتأخر 6 ساعات بيطلع لوحده.
 /// - المدير التنفيذي: يقرر، ويقدر يبعت طلب تسوية للمشرف المالي.
 class StaleOrdersScreen extends StatefulWidget {
-  const StaleOrdersScreen({super.key});
+  const StaleOrdersScreen({super.key, this.focusOrderId});
+
+  /// The order a notification pointed at: it comes first and is outlined
+  /// (the list widens to everything in my area if it is not among mine).
+  final int? focusOrderId;
 
   @override
   State<StaleOrdersScreen> createState() => _StaleOrdersScreenState();
@@ -35,6 +41,7 @@ class _StaleOrdersScreenState extends State<StaleOrdersScreen> {
   String _viewer = 'couriers';
   List<_Json> _items = const [];
   final Set<int> _busy = {};
+  bool _focusLooked = false;
 
   @override
   void initState() {
@@ -58,9 +65,17 @@ class _StaleOrdersScreenState extends State<StaleOrdersScreen> {
         _loading = false;
         _mine = data.integer('mine');
         _viewer = data.str('viewer', 'couriers');
-        _items = data.objs('items');
+        _items = focusFirst(data.objs('items'), widget.focusOrderId, (d) => d.integer('orderId'));
       }),
     );
+    final focus = widget.focusOrderId;
+    if (focus != null && !_focusLooked && _error == null) {
+      _focusLooked = true;
+      if (!_all && !_items.any((d) => d.integer('orderId') == focus)) {
+        _all = true;
+        await _load();
+      }
+    }
   }
 
   Future<void> _post(int id, String action, String text) async {
@@ -346,6 +361,7 @@ class _StaleOrdersScreenState extends State<StaleOrdersScreen> {
     final deadline = d.date('managerDeadline') ?? esc?.date('managerDeadline');
     final left = deadline?.difference(DateTime.now());
     return OpsCard(
+      focused: widget.focusOrderId != null && id == widget.focusOrderId,
       borderColor: stage == 'boss' ? AppColors.dangerBorder : stage == 'manager' ? AppColors.warningBorder : null,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Row(children: [

@@ -193,10 +193,14 @@ class _AssignSheetState extends State<_AssignSheet> {
     final id = s.integer('id');
     final selected = _selected == id;
     final cities = s.strs('cities');
-    final where = [
-      s.str('governorate'),
-      if (cities.isNotEmpty) cities.take(4).join('، ') + (cities.length > 4 ? '…' : ''),
-    ].where((x) => x.isNotEmpty).join(' · ');
+    // النطاق كله (كل المحافظات)، ولو السيرفر قديم: محافظته الأساسية ومدنها.
+    final where = s.str(
+      'areasText',
+      [
+        s.str('governorate'),
+        if (cities.isNotEmpty) cities.take(4).join('، ') + (cities.length > 4 ? '…' : ''),
+      ].where((x) => x.isNotEmpty).join(' · '),
+    );
     final assignedCount = s.integer('assignedCouriers');
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),

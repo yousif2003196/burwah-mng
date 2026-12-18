@@ -4,6 +4,7 @@ import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
+import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/features/merchants/data/datasources/merchants_api.dart';
 import 'package:barwah_app/features/merchants/presentation/widgets/escalations/merchant_escalation_sheet.dart';
 import 'package:barwah_app/features/support/data/datasources/support_inbox_api_data_source.dart';
@@ -13,7 +14,10 @@ import 'package:barwah_app/core/auth/supervisor_scope.dart';
 /// شكاوى التجار: تذاكر الدعم من السيرفر (api/Supporter/Inbox) اللي تصنيفها "التجار".
 /// المشرف يراجع التذكرة ويقفلها بملاحظة الحل، أو يصعّدها للمدير التنفيذي والتصعيد بيشيل رقم التذكرة.
 class MerchantComplaintsScreen extends StatefulWidget {
-  const MerchantComplaintsScreen({super.key});
+  const MerchantComplaintsScreen({super.key, this.focusId});
+
+  /// The ticket a notification pointed at: it comes first and its details open.
+  final int? focusId;
 
   @override
   State<MerchantComplaintsScreen> createState() =>
@@ -30,6 +34,7 @@ class _MerchantComplaintsScreenState extends State<MerchantComplaintsScreen> {
   String? _error;
   bool _showClosed = false;
   int _requestId = 0;
+  late final _focus = NoticeFocus(widget.focusId);
 
   static const _resolutionPresets = <String>[
     'تم التواصل مع التاجر وحل المشكلة',
@@ -60,10 +65,14 @@ class _MerchantComplaintsScreenState extends State<MerchantComplaintsScreen> {
         ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
       if (!mounted || req != _requestId) return;
       setState(() {
-        _tickets = mine;
+        _tickets = focusFirst(mine, widget.focusId, (t) => t.id);
         _loading = false;
         _error = null;
       });
+      if (widget.focusId != null && mine.any((t) => t.id == widget.focusId && t.isClosed)) {
+        setState(() => _showClosed = true);
+      }
+      _focus.openOnce<SupportInboxTicket>(context, mine, (t) => t.id, _open);
     } catch (e) {
       if (!mounted || req != _requestId) return;
       final msg = MerchantsApi.messageOf(e);
