@@ -35,7 +35,7 @@ class ProductPromotionApiDataSource {
   /// حد إعلانات VIP والعدد الإجمالي وتفصيل كل محافظة (GET api/AdPromotion/Settings).
   ///
   /// [limit] هو الحد الافتراضي؛ كل محافظة ليها حدها في [VipGovernorateCount.limit].
-  /// المشرف اللي ليه نطاق بيرجعله محافظته بس (+ الإعلانات اللي ملهاش محافظة) و[scopeGovernorate] اسمها.
+  /// المشرف اللي ليه نطاق بيرجعله محافظات نطاقه بس (+ الإعلانات اللي ملهاش محافظة) و[scopeGovernorate] أساميها.
   Future<
       ({
         int limit,
@@ -72,14 +72,7 @@ class ProductPromotionApiDataSource {
               running: (g['running'] as num?)?.toInt() ?? 0,
               waiting: (g['waiting'] as num?)?.toInt() ?? 0,
               pendingRequests: (g['pendingRequests'] as num?)?.toInt() ?? 0,
-              supervisors: [
-                for (final s in (g['supervisors'] as List?) ?? const [])
-                  if (s is Map<String, dynamic>)
-                    (
-                      name: '${s['name'] ?? ''}'.trim(),
-                      used: s['role'] == 'SupervisorUsed',
-                    ),
-              ],
+              responsibility: VipResponsibility.fromJson(g['responsibility']),
             ),
       ],
     );
@@ -96,6 +89,25 @@ class ProductPromotionApiDataSource {
       final body = response.data;
       final data = body is Map<String, dynamic> ? body['data'] : null;
       return data is Map<String, dynamic> ? (data['started'] as num?)?.toInt() ?? 0 : 0;
+    } on DioException catch (error) {
+      throw StateError(messageOf(error));
+    }
+  }
+
+  /// GET api/AdPromotion/Settings/Governorates/{id}: المنشور دلوقتي، الطابور بالترتيب، والطلبات اللي لسه متراجعتش
+  /// في بنر محافظة واحدة (0 = الإعلانات اللي ملهاش محافظة).
+  Future<VipGovernorateDetails> loadVipGovernorateDetails(
+      int governorateId) async {
+    try {
+      final response = await apiConsumer
+          .get<Object>('$_basePath/Settings/Governorates/$governorateId');
+      final body = response.data;
+      final data = body is Map<String, dynamic> ? body['data'] : null;
+      if (data is! Map<String, dynamic>) {
+        throw const FormatException(
+            'AdPromotion/Settings/Governorates: data must be an object.');
+      }
+      return VipGovernorateDetails.fromJson(data);
     } on DioException catch (error) {
       throw StateError(messageOf(error));
     }
@@ -285,7 +297,7 @@ class VipGovernorateCount {
     required this.running,
     required this.waiting,
     required this.pendingRequests,
-    this.supervisors = const [],
+    this.responsibility = VipResponsibility.unknown,
   });
 
   /// 0 = الإعلانات اللي ملهاش محافظة (بتظهر للكل).
@@ -295,12 +307,196 @@ class VipGovernorateCount {
   /// أماكن البنر في المحافظة دي: حدها الخاص لو [isCustom]، وإلا الحد الافتراضي.
   final int limit;
   final bool isCustom;
+
+  /// إعلانات ظاهرة في البنر دلوقتي ومدتها شغالة.
   final int running;
+
+  /// إعلانات اتوافق عليها واتدفع تمنها، مستنية مكان يفضى (مدتها لسه مبدأتش).
   final int waiting;
+
+  /// طلبات ترقية لـ VIP لسه محدش وافق عليها أو رفضها.
   final int pendingRequests;
 
-  /// مشرفين الإعلانات اللي نطاقهم المحافظة دي (used = مشرف وصلني).
-  final List<({String name, bool used})> supervisors;
+  /// مين بيستلم طلبات المحافظة دي فعلًا.
+  final VipResponsibility responsibility;
 
   bool get isFull => limit > 0 && running >= limit;
+
+  /// فيها حاجة محتاجة تدخل: طابور، طلبات متأخرة، أو مفيش مشرف منطقة يغطيها كلها.
+  bool get needsAttention =>
+      waiting > 0 || pendingRequests > 0 || responsibility.needsAttention;
+}
+
+/// مين بيستلم طلبات VIP في محافظة (نفس سلسلة التحويل: مشرف المنطقة ← المشرف العام ← مدير الحركة العام ← التنفيذي).
+enum VipCoverage {
+  /// مشرفين المنطقة بيغطوا كل مدن المحافظة.
+  full,
+
+  /// مشرفين المنطقة بيغطوا بعض المدن، والباقي بيروح للمشرف العام.
+  partial,
+
+  /// مفيش مشرف منطقة: المشرف العام بيستلم.
+  general,
+
+  /// مفيش حد خالص: مدير الحركة العام (وبعده التنفيذي) هو اللي بيقرر.
+  none,
+
+  /// بنر الإعلانات اللي ملهاش محافظة: كل إعلان بيروح حسب مكان صاحبه.
+  owner,
+
+  /// السيرفر مرجعش البيان ده.
+  unknown;
+
+  static VipCoverage parse(Object? value) => switch ('$value') {
+        'full' => full,
+        'partial' => partial,
+        'general' => general,
+        'none' => none,
+        'owner' => owner,
+        _ => unknown,
+      };
+}
+
+/// نوع مشرف الإعلانات: جديد، مستعمل، أو الموحد (الاتنين).
+enum VipSupervisorKind { newGoods, used, both }
+
+class VipSupervisor {
+  const VipSupervisor(
+      {required this.name, required this.kind, this.cities = 0});
+
+  final String name;
+  final VipSupervisorKind kind;
+
+  /// عدد المدن اللي بيغطيها في المحافظة دي. 0 = المحافظة كلها.
+  final int cities;
+
+  factory VipSupervisor.fromJson(Map<String, dynamic> json) => VipSupervisor(
+        name: '${json['name'] ?? ''}'.trim(),
+        kind: switch ('${json['role']}') {
+          'Both' => VipSupervisorKind.both,
+          'SupervisorUsed' => VipSupervisorKind.used,
+          _ => VipSupervisorKind.newGoods,
+        },
+        cities: (json['cities'] as num?)?.toInt() ?? 0,
+      );
+}
+
+class VipResponsibility {
+  const VipResponsibility({
+    required this.coverage,
+    this.supervisors = const [],
+    this.fallback = const [],
+  });
+
+  static const unknown = VipResponsibility(coverage: VipCoverage.unknown);
+
+  final VipCoverage coverage;
+
+  /// مشرفين المنطقة اللي بيغطوا المحافظة (أو جزء منها).
+  final List<VipSupervisor> supervisors;
+
+  /// المشرفين العامين اللي بيستلموا اللي مفيش له مشرف منطقة.
+  final List<VipSupervisor> fallback;
+
+  bool get needsAttention =>
+      coverage == VipCoverage.partial ||
+      coverage == VipCoverage.general ||
+      coverage == VipCoverage.none;
+
+  factory VipResponsibility.fromJson(Object? json) {
+    if (json is! Map<String, dynamic>) return unknown;
+    List<VipSupervisor> list(Object? value) => [
+          for (final s in (value as List?) ?? const [])
+            if (s is Map<String, dynamic>) VipSupervisor.fromJson(s),
+        ];
+    return VipResponsibility(
+      coverage: VipCoverage.parse(json['coverage']),
+      supervisors: list(json['supervisors']),
+      fallback: list(json['fallback']),
+    );
+  }
+}
+
+/// إعلان في بنر VIP: [since] من إمتى مستني (للطابور)، و[endsAt] إمتى مدته تخلص (للمنشور).
+class VipBannerAd {
+  const VipBannerAd({
+    required this.adId,
+    required this.title,
+    required this.owner,
+    this.since,
+    this.endsAt,
+  });
+
+  final int adId;
+  final String title;
+  final String owner;
+  final DateTime? since;
+  final DateTime? endsAt;
+
+  factory VipBannerAd.fromJson(Map<String, dynamic> json) => VipBannerAd(
+        adId: (json['adId'] as num?)?.toInt() ?? 0,
+        title: '${json['title'] ?? ''}'.trim(),
+        owner: '${json['owner'] ?? ''}'.trim(),
+        since: _date(json['since']),
+        endsAt: _date(json['endsAt']),
+      );
+}
+
+class VipPendingRequest {
+  const VipPendingRequest({
+    required this.id,
+    required this.adId,
+    required this.title,
+    required this.owner,
+    this.createdAt,
+  });
+
+  final int id;
+  final int adId;
+  final String title;
+  final String owner;
+  final DateTime? createdAt;
+
+  factory VipPendingRequest.fromJson(Map<String, dynamic> json) =>
+      VipPendingRequest(
+        id: (json['id'] as num?)?.toInt() ?? 0,
+        adId: (json['adId'] as num?)?.toInt() ?? 0,
+        title: '${json['title'] ?? ''}'.trim(),
+        owner: '${json['owner'] ?? ''}'.trim(),
+        createdAt: _date(json['createdAt']),
+      );
+}
+
+/// اللي ورا أرقام كارت المحافظة: المنشور (الأقرب يخلص الأول)، الطابور بالترتيب، والطلبات (الأقدم الأول).
+class VipGovernorateDetails {
+  const VipGovernorateDetails({
+    required this.running,
+    required this.waiting,
+    required this.pending,
+  });
+
+  final List<VipBannerAd> running;
+  final List<VipBannerAd> waiting;
+  final List<VipPendingRequest> pending;
+
+  factory VipGovernorateDetails.fromJson(Map<String, dynamic> json) {
+    List<T> list<T>(Object? value, T Function(Map<String, dynamic>) parse) => [
+          for (final item in (value as List?) ?? const [])
+            if (item is Map<String, dynamic>) parse(item),
+        ];
+    return VipGovernorateDetails(
+      running: list(json['running'], VipBannerAd.fromJson),
+      waiting: list(json['waiting'], VipBannerAd.fromJson),
+      pending: list(json['pending'], VipPendingRequest.fromJson),
+    );
+  }
+}
+
+/// تاريخ من السيرفر (UTC) بتوقيت الجهاز، أو null.
+DateTime? _date(Object? value) {
+  if (value == null) return null;
+  final raw = '$value';
+  final parsed = DateTime.tryParse(
+      raw.endsWith('Z') || raw.contains('+') ? raw : '${raw}Z');
+  return parsed?.toLocal();
 }

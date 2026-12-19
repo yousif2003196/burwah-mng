@@ -10,10 +10,11 @@ import 'package:barwah_app/features/messaging/presentation/screens/ad_owner_chat
 import 'package:barwah_app/features/messaging/presentation/widgets/direct_chat.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/widgets/provider_applications/provider_applications_application_details_screen.dart';
 import 'package:barwah_app/features/wasalny_rides/data/wasalny_rides_api.dart';
-import 'package:barwah_app/features/wasalny_rides/presentation/screens/shared_ride_groups_screen.dart';
 
 /// طلبات وصلني ومشوار المطار عند مشرف وصلني: بيشوف التفاصيل كاملة وعنده زرار
-/// إلغاء بس (مفيش قبول). أي طلب بيترفض تلقائيًا بعد ساعة وبياناته بتفضل في الأرشيف.
+/// إلغاء بس (مفيش قبول). طلب وصلني بيترفض تلقائيًا بعد ساعة وبياناته بتفضل في الأرشيف.
+/// مشوار المطار مجاني ومش بيترفض تلقائي: لوحده = إلغاء بس، والمشترك بيتنشر لليوزرز في المحافظة
+/// وبعد ما يكتمل المشرف بيشوف بيانات الاتنين ويقدر يشيل أي حد منه أو يلغيه.
 class WasalnyRidesScreen extends StatefulWidget {
   const WasalnyRidesScreen({super.key});
 
@@ -172,24 +173,6 @@ class _WasalnyRidesScreenState extends State<WasalnyRidesScreen> {
           children: [
             _StatsStrip(stats: _stats),
             const SizedBox(height: 12),
-            Material(
-              color: AppColors.surface,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-                side: BorderSide(color: AppColors.cardBorder),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: ListTile(
-                leading: Icon(Icons.groups_outlined, color: AppColors.ink),
-                title: const Text('رحلات مشتركة', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                subtitle: const Text('وفّق بين اللي عايزين شريك لمشوار المطار', style: TextStyle(fontSize: 12)),
-                trailing: const Icon(Icons.chevron_right),
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => const SharedRideGroupsScreen()),
-                ),
-              ),
-            ),
-            const SizedBox(height: 12),
             _segments(),
             const SizedBox(height: 10),
             TextField(
@@ -347,7 +330,8 @@ class _StatsStrip extends StatelessWidget {
         ]),
         const SizedBox(height: 6),
         Text(
-          'أي طلب مش بيتلغي بيترفض تلقائيًا بعد ${s.autoRejectMinutes} دقيقة من وصوله، وبياناته بتفضل في الأرشيف.',
+          'طلب وصلني اللي مش بيتلغي بيترفض تلقائيًا بعد ${s.autoRejectMinutes} دقيقة من وصوله، وبياناته بتفضل في الأرشيف. '
+          'مشوار المطار مش بيترفض تلقائي.',
           style: TextStyle(fontSize: 11, color: AppColors.textMuted),
         ),
       ],
@@ -384,7 +368,12 @@ String wasalnyRemaining(DateTime? at) {
 }
 
 ({String label, Color fg, Color bg}) wasalnyStatusLook(WasalnyRide ride) => switch (ride.status) {
+      'pending' when ride.stage == 'full' => (label: ride.stageAr ?? 'اكتملت', fg: AppColors.successDark, bg: AppColors.successLight),
+      'pending' when ride.stage == 'awaiting_publish' =>
+        (label: ride.stageAr ?? 'مستنية النشر', fg: AppColors.warningDark, bg: AppColors.warningLight),
+      'pending' when ride.stageAr != null => (label: ride.stageAr!, fg: AppColors.infoDark, bg: AppColors.infoLight),
       'pending' => (label: 'مستني', fg: AppColors.infoDark, bg: AppColors.infoLight),
+      'expired' => (label: ride.statusAr ?? 'ميعادها عدّى', fg: AppColors.textSecondary, bg: AppColors.surfaceMuted),
       'auto_rejected' => (label: ride.statusAr ?? 'اترفض تلقائيًا', fg: AppColors.warningDark, bg: AppColors.warningLight),
       'cancelled_by_customer' => (label: ride.statusAr ?? 'لغاه العميل', fg: AppColors.textSecondary, bg: AppColors.surfaceMuted),
       _ => (label: ride.statusAr ?? 'اتلغى', fg: AppColors.dangerDark, bg: AppColors.dangerLight),
@@ -471,8 +460,20 @@ class WasalnyRideCard extends StatelessWidget {
                 ].whereType<String>().join(' • '),
               ),
               if (ride.place.isNotEmpty) line(Icons.map_outlined, ride.place),
+              if (ride.isAirport)
+                line(
+                  ride.isShared ? Icons.groups_outlined : Icons.person_pin_outlined,
+                  [
+                    ride.isShared ? 'مشتركة • ${ride.accounts} من ${ride.maxAccounts} حسابات' : 'لوحده',
+                    if (ride.preferredDate != null) providerApplicationsStamp(ride.preferredDate),
+                    if (ride.flightTime != null) 'الإقلاع ${ride.flightTime}',
+                  ].join(' • '),
+                ),
+              if (ride.needsPartnerSoon)
+                line(Icons.warning_amber_rounded, 'الإقلاع خلال 24 ساعة ومحدش انضم: حوّلها فردية أو الغيها',
+                    color: AppColors.warningDark),
               line(Icons.schedule, 'وصل ${providerApplicationsAgo(ride.createdAt)}'),
-              if (ride.isPending)
+              if (ride.isPending && ride.autoRejectAt != null)
                 line(Icons.timer_outlined, wasalnyRemaining(ride.autoRejectAt), color: AppColors.warningDark)
               else if (ride.reason != null)
                 line(Icons.info_outline, ride.reason, color: AppColors.textSecondary),
@@ -637,6 +638,76 @@ class _WasalnyRideDetailsScreenState extends State<WasalnyRideDetailsScreen> {
     if (mounted) setState(() => _busy = false);
   }
 
+  Future<void> _publish(WasalnyRide ride) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('نشر ${ride.code}'),
+        content: const Text('الرحلة هتظهر لليوزرز في نفس المحافظة عشان واحد منهم ينضم ليها.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('رجوع')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('نشر الخدمة')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await _run(() => WasalnyRidesApi.publish(ride.id), 'تعذر نشر الرحلة');
+  }
+
+  Future<void> _makePrivate(WasalnyRide ride) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('تحويل ${ride.code} لرحلة فردية؟'),
+        content: const Text('الرحلة هتتشال من الرحلات المنشورة وهتبقى لصاحبها لوحده، وهيوصله إشعار.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('رجوع')),
+          FilledButton(onPressed: () => Navigator.pop(ctx, true), child: const Text('حوّلها فردية')),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await _run(() => WasalnyRidesApi.makePrivate(ride.id), 'تعذر تحويل الرحلة');
+  }
+
+  Future<void> _removePerson(WasalnyRide ride, WasalnyRidePerson person) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('شيل ${person.name ?? 'الراكب'} من الرحلة؟'),
+        content: Text(
+          person.isOwner
+              ? 'ده صاحب الرحلة. اللي انضم هيبقى صاحبها، والرحلة هترجع تتعرض لليوزرز تاني.'
+              : 'الرحلة هترجع تتعرض لليوزرز تاني لحد ما حد ينضم.',
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('رجوع')),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.dangerDark),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('شيله'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    await _run(() => WasalnyRidesApi.removePerson(ride.id, person.userId), 'تعذر شيل الراكب');
+  }
+
+  Future<void> _run(Future<String> Function() action, String failure) async {
+    setState(() => _busy = true);
+    try {
+      final message = await action();
+      if (!mounted) return;
+      _changed = true;
+      _toast(message);
+      await _load();
+    } on Object catch (error) {
+      if (mounted) _toast(providerApplicationsServerMessage(error, failure));
+    }
+    if (mounted) setState(() => _busy = false);
+  }
+
   Future<void> _map(double? lat, double? lng) async {
     if (lat == null || lng == null) return;
     await launchUrl(Uri.parse('https://www.google.com/maps/search/?api=1&query=$lat,$lng'),
@@ -676,18 +747,39 @@ class _WasalnyRideDetailsScreenState extends State<WasalnyRideDetailsScreen> {
             ? SafeArea(
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(14, 6, 14, 10),
-                  child: FilledButton.icon(
-                    onPressed: _busy ? null : () => _cancel(ride),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.dangerDark,
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                    icon: _busy
-                        ? const SizedBox.square(
-                            dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                        : const Icon(Icons.cancel_outlined),
-                    label: const Text('إلغاء الطلب', style: TextStyle(fontWeight: FontWeight.bold)),
+                  child: Row(
+                    children: [
+                      if (ride.canPublish) ...[
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: _busy ? null : () => _publish(ride),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.ink,
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            icon: const Icon(Icons.campaign_outlined),
+                            label: const Text('نشر الخدمة', style: TextStyle(fontWeight: FontWeight.bold)),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      Expanded(
+                        child: FilledButton.icon(
+                          onPressed: _busy ? null : () => _cancel(ride),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.dangerDark,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ),
+                          icon: _busy
+                              ? const SizedBox.square(
+                                  dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                              : const Icon(Icons.cancel_outlined),
+                          label: const Text('إلغاء الطلب', style: TextStyle(fontWeight: FontWeight.bold)),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               )
@@ -704,7 +796,8 @@ class _WasalnyRideDetailsScreenState extends State<WasalnyRideDetailsScreen> {
         trailing: _Pill(look.label, look.fg, look.bg),
         rows: [
           ('وصل', providerApplicationsStamp(ride.createdAt)),
-          if (ride.isPending) ('الرفض التلقائي', wasalnyRemaining(ride.autoRejectAt)),
+          if (ride.isPending && ride.autoRejectAt != null) ('الرفض التلقائي', wasalnyRemaining(ride.autoRejectAt)),
+          if (ride.isAirport && ride.isShared) ('الحسابات', '${ride.accounts} من ${ride.maxAccounts}'),
           if (!ride.isPending) ('اتقفل', providerApplicationsStamp(ride.closedAt)),
           ('قفله', ride.closedBy),
           ('السبب', ride.reason),
@@ -757,8 +850,8 @@ class _WasalnyRideDetailsScreenState extends State<WasalnyRideDetailsScreen> {
           ('شنط', ride.luggage?.toString()),
           ('شنط كبيرة', ride.largeLuggage?.toString()),
           ('شنط صغيرة', ride.smallLuggage?.toString()),
-          ('مشوار مشترك', ride.isShared ? 'أيوه' : null),
-          ('المرافق راجع', ride.companionReturns ? 'أيوه' : null),
+          if (ride.isAirport) ('النوع', ride.isShared ? 'رحلة مشتركة' : 'رحلة لوحده')
+          else ('مشوار مشترك', ride.isShared ? 'أيوه' : null),
           ('ملاحظات العميل', ride.description),
         ],
         actions: [
@@ -776,6 +869,68 @@ class _WasalnyRideDetailsScreenState extends State<WasalnyRideDetailsScreen> {
             ),
         ],
       ),
+      // مشتركة ومحدش انضملها: تتحول فردية (وفيه تنبيه لو الإقلاع خلال 24 ساعة).
+      if (ride.isPending && ride.canMakePrivate)
+        _Section(
+          title: ride.needsPartnerSoon ? 'الإقلاع خلال 24 ساعة ومحدش انضم' : 'محدش انضم للرحلة لسه',
+          rows: const [('الحل', 'حوّلها رحلة فردية لصاحبها، أو الغيها من تحت')],
+          actions: [
+            OutlinedButton.icon(
+              onPressed: _busy ? null : () => _makePrivate(ride),
+              icon: const Icon(Icons.person_pin_outlined, size: 17),
+              label: const Text('حوّلها فردية'),
+            ),
+          ],
+        ),
+      // مشوار المطار المشترك: كل حساب في الرحلة ببياناته كاملة.
+      if (ride.isAirport && ride.isShared)
+        for (final person in ride.people)
+          _Section(
+            title: person.isOwner ? 'صاحب الرحلة' : 'انضم للرحلة',
+            rows: [
+              ('الاسم', person.name),
+              ('الموبايل', person.phone),
+              ('الإيميل', person.email),
+              (ride.isToAirport == false ? 'رايح على' : 'هيركب من', person.address),
+              ('الأفراد والشنط', person.partyText),
+              ('ميعاد الطيارة', person.flightTime),
+              ('انضم', person.isOwner ? null : providerApplicationsStamp(person.joinedAt)),
+            ],
+            actions: [
+              if (person.phone != null)
+                OutlinedButton.icon(
+                  onPressed: () => callPhone(context, person.phone!),
+                  icon: const Icon(Icons.call_outlined, size: 17),
+                  label: const Text('اتصال'),
+                ),
+              if (person.userId > 0)
+                OutlinedButton.icon(
+                  onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                    builder: (_) => AdOwnerChatScreen(
+                      adId: 0,
+                      openPath: ApiEndpoints.wasalnyUserChat(person.userId),
+                      title: person.name ?? 'الراكب',
+                      subtitle: 'راكب ${ride.code}',
+                    ),
+                  )),
+                  icon: const Icon(Icons.chat_outlined, size: 17),
+                  label: const Text('محادثة'),
+                ),
+              if (person.latitude != null && person.longitude != null)
+                OutlinedButton.icon(
+                  onPressed: () => _map(person.latitude, person.longitude),
+                  icon: const Icon(Icons.map_outlined, size: 17),
+                  label: const Text('الخريطة'),
+                ),
+              if (ride.canRemovePeople)
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : () => _removePerson(ride, person),
+                  style: OutlinedButton.styleFrom(foregroundColor: AppColors.dangerDark),
+                  icon: const Icon(Icons.person_remove_outlined, size: 17),
+                  label: const Text('شيله من الرحلة'),
+                ),
+            ],
+          ),
       if (ride.attachmentUrl != null)
         Padding(
           padding: const EdgeInsets.only(top: 4),

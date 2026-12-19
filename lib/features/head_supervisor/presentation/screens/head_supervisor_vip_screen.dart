@@ -90,8 +90,8 @@ class _HeadSupervisorVipScreenState extends State<HeadSupervisorVipScreen> {
       await _api.saveVipLimit(_draft);
       await _load();
       if (!mounted) return;
-      _toast(_t('تم حفظ الحد الافتراضي: $_draft',
-          'Default limit saved: $_draft'));
+      _toast(
+          _t('تم حفظ الحد الافتراضي: $_draft', 'Default limit saved: $_draft'));
     } catch (error, stackTrace) {
       FlutterError.reportError(FlutterErrorDetails(
         exception: error,
@@ -128,7 +128,7 @@ class _HeadSupervisorVipScreenState extends State<HeadSupervisorVipScreen> {
   List<VipGovernorateCount> get _visible {
     final query = _search.text.trim();
     return _governorates.where((g) {
-      if (_onlyBusy && g.waiting + g.pendingRequests == 0) return false;
+      if (_onlyBusy && !g.needsAttention) return false;
       return query.isEmpty || g.name.contains(query);
     }).toList();
   }
@@ -193,7 +193,8 @@ class _HeadSupervisorVipScreenState extends State<HeadSupervisorVipScreen> {
                   child: Text(
                     _t('مفيش محافظات بالشكل ده.', 'No governorates match.'),
                     textAlign: TextAlign.center,
-                    style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+                    style:
+                        TextStyle(color: AppColors.textSecondary, fontSize: 12),
                   ),
                 ),
             ],
@@ -216,8 +217,7 @@ class _HeadSupervisorVipScreenState extends State<HeadSupervisorVipScreen> {
         ),
         const SizedBox(height: 4),
         Text(
-          _t(
-              'بيتطبق على أي محافظة ملهاش حد خاص. كل محافظة ليها بنر لوحدها، والإعلان المنتظر مدته بتبدأ لما يدخل البنر.',
+          _t('بيتطبق على أي محافظة ملهاش حد خاص. كل محافظة ليها بنر لوحدها، والإعلان المنتظر مدته بتبدأ لما يدخل البنر.',
               'Applies to every governorate without its own limit. Each governorate has its own banner; a waiting ad\'s days start when it enters.'),
           style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
         ),
@@ -280,14 +280,113 @@ class _HeadSupervisorVipScreenState extends State<HeadSupervisorVipScreen> {
             ]),
           ),
         );
-    return Row(children: [
-      tile('$_running', _t('منشور الآن', 'Shown now'), AppColors.primaryDark),
-      const SizedBox(width: 8),
-      tile('$_waiting', _t('مستني مكان', 'Waiting'), AppColors.warningDark),
-      const SizedBox(width: 8),
-      tile('$_pending', _t('طلبات بدون قرار', 'Awaiting decision'),
-          AppColors.infoDark),
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      Row(children: [
+        Expanded(
+          child: Text(
+            _t('كل المحافظات مع بعض', 'All governorates together'),
+            style: TextStyle(
+                color: AppColors.ink,
+                fontSize: 13,
+                fontWeight: FontWeight.bold),
+          ),
+        ),
+        TextButton.icon(
+          onPressed: _showHelp,
+          icon: const Icon(Icons.help_outline, size: 18),
+          label: Text(_t('معنى الأرقام', 'What these mean'),
+              style: const TextStyle(fontSize: 12)),
+        ),
+      ]),
+      Row(children: [
+        tile('$_running', _t('منشور في البنرات', 'In the banners'),
+            AppColors.primaryDark),
+        const SizedBox(width: 8),
+        tile('$_waiting', _t('في الطابور (مدفوع)', 'Queued (paid)'),
+            AppColors.warningDark),
+        const SizedBox(width: 8),
+        tile('$_pending', _t('طلبات لسه متراجعتش', 'Not reviewed yet'),
+            AppColors.infoDark),
+      ]),
     ]);
+  }
+
+  void _showHelp() {
+    Widget item(Color color, String title, String body) => Padding(
+          padding: const EdgeInsets.only(top: 12),
+          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Icon(Icons.circle, size: 10, color: color),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title,
+                        style: TextStyle(
+                            color: AppColors.ink,
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 2),
+                    Text(body,
+                        style: TextStyle(
+                            color: AppColors.textSecondary, fontSize: 12)),
+                  ]),
+            ),
+          ]),
+        );
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (_) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(
+              _t('إزاي تقرا الصفحة دي', 'How to read this page'),
+              style: TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              _t('كل محافظة ليها بنر VIP لوحدها في الرئيسية، وعدد أماكنه محدود.',
+                  'Each governorate has its own VIP banner on the home page, with a limited number of places.'),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 12),
+            ),
+            item(
+                AppColors.primaryDark,
+                _t('منشور في البنرات («3 من 5 أماكن»)',
+                    'In the banners ("3 of 5 places")'),
+                _t('إعلانات ظاهرة في البنر دلوقتي ومدتها شغالة، من عدد الأماكن المسموح بيها في المحافظة.',
+                    'Ads shown in the banner now with their days running, out of the places the governorate allows.')),
+            item(
+                AppColors.warningDark,
+                _t('في الطابور (مدفوع)', 'Queued (paid)'),
+                _t('إعلانات اتوافق عليها واتدفع تمنها بس البنر مليان. مدتها مبتبدأش غير لما مكان يفضى، والأقدم بيدخل الأول. لو الرقم ده كبير زوّد أماكن المحافظة.',
+                    'Approved, paid ads waiting because the banner is full. Their days start only when a place frees up, oldest first. If this is high, add places.')),
+            item(
+                AppColors.infoDark,
+                _t('طلبات لسه متراجعتش', 'Not reviewed yet'),
+                _t('طلبات ترقية لـ VIP محدش وافق عليها أو رفضها لسه. لو الرقم ده كبير يبقى المسئول عن المحافظة متأخر.',
+                    'VIP requests nobody has approved or rejected yet. If this is high, whoever handles the governorate is behind.')),
+            item(
+                AppColors.dangerDark,
+                _t('المسئول', 'Who handles it'),
+                _t('مين بيستلم طلبات المحافظة فعلًا حسب نطاق المشرفين: مشرف المنطقة، ولو مفيش فالمشرف العام، ولو مفيش فمدير الحركة العام وبعده انت. البرتقالي والأحمر معناهم إن المحافظة محتاجة مشرف.',
+                    'Who really receives the governorate\'s requests by the supervisors\' areas: the area supervisor, else the general supervisor, else the general traffic manager and then you. Orange and red mean the governorate needs a supervisor.')),
+          ]),
+        ),
+      ),
+    );
   }
 
   Widget _buildListHeader() {
@@ -309,7 +408,7 @@ class _HeadSupervisorVipScreenState extends State<HeadSupervisorVipScreen> {
       ),
       chip(_t('الكل', 'All'), !_onlyBusy,
           () => setState(() => _onlyBusy = false)),
-      chip(_t('فيها انتظار', 'With waiting'), _onlyBusy,
+      chip(_t('محتاجة تدخل', 'Needs action'), _onlyBusy,
           () => setState(() => _onlyBusy = true)),
     ]);
   }
@@ -380,17 +479,71 @@ class _HeadSupervisorVipScreenState extends State<HeadSupervisorVipScreen> {
   }
 }
 
-String _supervisorsLabel(
-    VipGovernorateCount g, String Function(String, String) t) {
-  if (g.supervisors.isEmpty) {
-    return g.governorateId == 0
-        ? t('كل المشرفين', 'All supervisors')
-        : t('بدون مشرف', 'No supervisor');
-  }
-  final names = g.supervisors.map((s) => s.name).toList();
+String _kindLabel(VipSupervisorKind kind, String Function(String, String) t) =>
+    switch (kind) {
+      VipSupervisorKind.both => t('منتجات', 'Products'),
+      VipSupervisorKind.used => t('مستعمل', 'Used'),
+      VipSupervisorKind.newGoods => t('جديد', 'New'),
+    };
+
+String _names(List<VipSupervisor> list) {
+  final names = list.map((s) => s.name).where((n) => n.isNotEmpty).toList();
+  if (names.isEmpty) return '';
   return names.length <= 2
       ? names.join('، ')
       : '${names.take(2).join('، ')} +${names.length - 2}';
+}
+
+/// سطر «المسئول» في كارت المحافظة: النص ولونه وأيقونته.
+({String text, Color color, IconData icon}) _responsibleLine(
+    VipResponsibility r, String Function(String, String) t) {
+  final area = _names(r.supervisors);
+  final general = _names(r.fallback);
+  switch (r.coverage) {
+    case VipCoverage.full:
+      return (
+        text: t('المسئول: $area', 'Handled by: $area'),
+        color: AppColors.textSecondary,
+        icon: Icons.verified_user_outlined,
+      );
+    case VipCoverage.partial:
+      return (
+        text: general.isEmpty
+            ? t('$area بيغطي بعض المدن بس، والباقي مالوش حد',
+                '$area covers some cities only; the rest has nobody')
+            : t('$area بيغطي بعض المدن بس، والباقي للمشرف العام $general',
+                '$area covers some cities; the rest goes to $general'),
+        color: AppColors.warningDark,
+        icon: Icons.warning_amber_rounded,
+      );
+    case VipCoverage.general:
+      return (
+        text: t('مفيش مشرف للمحافظة: الطلبات بتروح للمشرف العام $general',
+            'No area supervisor: requests go to the general supervisor $general'),
+        color: AppColors.warningDark,
+        icon: Icons.warning_amber_rounded,
+      );
+    case VipCoverage.none:
+      return (
+        text: t('مفيش أي مشرف: الطلبات بتروح لمدير الحركة العام وبعده ليك',
+            'No supervisor at all: requests go to the general traffic manager, then you'),
+        color: AppColors.dangerDark,
+        icon: Icons.error_outline,
+      );
+    case VipCoverage.owner:
+      return (
+        text: t('كل إعلان بيروح لمشرف مكان صاحبه',
+            'Each ad goes to the supervisor of its owner\'s place'),
+        color: AppColors.textSecondary,
+        icon: Icons.person_pin_circle_outlined,
+      );
+    case VipCoverage.unknown:
+      return (
+        text: t('المسئول غير معروف', 'Unknown'),
+        color: AppColors.textSecondary,
+        icon: Icons.help_outline,
+      );
+  }
 }
 
 class _GovernorateCard extends StatelessWidget {
@@ -409,6 +562,7 @@ class _GovernorateCard extends StatelessWidget {
     final g = governorate;
     final progress =
         g.limit <= 0 ? 0.0 : (g.running / g.limit).clamp(0.0, 1.0).toDouble();
+    final who = _responsibleLine(g.responsibility, t);
     return Material(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(15),
@@ -437,50 +591,70 @@ class _GovernorateCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 _Tag(
-                  label: g.isCustom ? t('حد خاص', 'Own limit') : t('افتراضي', 'Default'),
+                  label: g.isCustom
+                      ? t('حد خاص', 'Own limit')
+                      : t('افتراضي', 'Default'),
                   highlighted: g.isCustom,
                 ),
                 const Spacer(),
-                Text(
-                  '${g.running} / ${g.limit}',
-                  style: TextStyle(
-                      color: AppColors.ink,
-                      fontSize: 13,
-                      fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(width: 4),
                 Icon(Icons.chevron_left,
                     size: 18, color: AppColors.textSecondary),
               ]),
               const SizedBox(height: 8),
+              Row(children: [
+                Text(
+                  t('${g.running} من ${g.limit} أماكن مليانة',
+                      '${g.running} of ${g.limit} places taken'),
+                  style: TextStyle(
+                      color: g.isFull ? AppColors.warningDark : AppColors.ink,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600),
+                ),
+                if (g.isFull) ...[
+                  const SizedBox(width: 6),
+                  _Tag(label: t('البنر مليان', 'Full'), highlighted: false),
+                ],
+              ]),
+              const SizedBox(height: 6),
               ClipRRect(
                 borderRadius: BorderRadius.circular(3),
                 child: LinearProgressIndicator(
                   value: progress,
                   minHeight: 6,
                   backgroundColor: AppColors.cardBorder,
-                  color: g.isFull ? AppColors.warningDark : AppColors.primaryDark,
+                  color:
+                      g.isFull ? AppColors.warningDark : AppColors.primaryDark,
                 ),
               ),
+              if (g.waiting > 0 || g.pendingRequests > 0) ...[
+                const SizedBox(height: 8),
+                Wrap(spacing: 6, runSpacing: 6, children: [
+                  if (g.waiting > 0)
+                    _CountChip(
+                      icon: Icons.hourglass_bottom,
+                      text: t('في الطابور: ${g.waiting} (مدفوع)',
+                          'Queued: ${g.waiting} (paid)'),
+                      color: AppColors.warningDark,
+                    ),
+                  if (g.pendingRequests > 0)
+                    _CountChip(
+                      icon: Icons.pending_actions_outlined,
+                      text: t('لسه متراجعتش: ${g.pendingRequests}',
+                          'Not reviewed: ${g.pendingRequests}'),
+                      color: AppColors.infoDark,
+                    ),
+                ]),
+              ],
               const SizedBox(height: 8),
-              Row(children: [
-                Text(
-                  t('مستني: ${g.waiting}', 'Waiting: ${g.waiting}'),
-                  style: TextStyle(color: AppColors.warningDark, fontSize: 11),
-                ),
-                const SizedBox(width: 12),
-                Text(
-                  t('بدون قرار: ${g.pendingRequests}',
-                      'Awaiting: ${g.pendingRequests}'),
-                  style: TextStyle(color: AppColors.infoDark, fontSize: 11),
-                ),
-                const Spacer(),
-                Flexible(
+              Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(who.icon, size: 15, color: who.color),
+                const SizedBox(width: 6),
+                Expanded(
                   child: Text(
-                    _supervisorsLabel(g, t),
+                    who.text,
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style:
-                        TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                    style: TextStyle(color: who.color, fontSize: 11.5),
                   ),
                 ),
               ]),
@@ -490,6 +664,31 @@ class _GovernorateCard extends StatelessWidget {
       ),
     );
   }
+}
+
+class _CountChip extends StatelessWidget {
+  const _CountChip(
+      {required this.icon, required this.text, required this.color});
+
+  final IconData icon;
+  final String text;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon, size: 13, color: color),
+          const SizedBox(width: 4),
+          Text(text,
+              style: TextStyle(
+                  color: color, fontSize: 11, fontWeight: FontWeight.w600)),
+        ]),
+      );
 }
 
 /// تعديل حد محافظة واحدة. بيرجّع رسالة النجاح لو اتحفظ.
@@ -512,9 +711,220 @@ class _GovernorateLimitSheetState extends State<_GovernorateLimitSheet> {
   late int _draft = widget.governorate.limit;
   bool _saving = false;
   String? _error;
+  VipGovernorateDetails? _details;
+  String? _detailsError;
 
   String _t(String arabic, String english) =>
       headSupervisorText(context, arabic: arabic, english: english);
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDetails();
+  }
+
+  Future<void> _loadDetails() async {
+    try {
+      final details = await widget.api
+          .loadVipGovernorateDetails(widget.governorate.governorateId);
+      if (!mounted) return;
+      setState(() {
+        _details = details;
+        _detailsError = null;
+      });
+    } catch (error, stackTrace) {
+      FlutterError.reportError(FlutterErrorDetails(
+        exception: error,
+        stack: stackTrace,
+        library: 'head supervisor vip governorate details',
+      ));
+      if (!mounted) return;
+      setState(() => _detailsError = error is StateError
+          ? error.message
+          : _t('تعذر تحميل تفاصيل البنر.',
+              'Could not load the banner details.'));
+    }
+  }
+
+  /// «من 3 أيام» / «فاضل يومين».
+  String _ago(DateTime? at) {
+    if (at == null) return '';
+    final d = DateTime.now().difference(at);
+    if (d.inDays >= 1) return _t('من ${d.inDays} يوم', '${d.inDays}d ago');
+    if (d.inHours >= 1) return _t('من ${d.inHours} ساعة', '${d.inHours}h ago');
+    return _t('من ${d.inMinutes.clamp(1, 59)} دقيقة',
+        '${d.inMinutes.clamp(1, 59)}m ago');
+  }
+
+  String _left(DateTime? at) {
+    if (at == null) return '';
+    final d = at.difference(DateTime.now());
+    if (d.inDays >= 1) return _t('فاضل ${d.inDays} يوم', '${d.inDays}d left');
+    if (d.inHours >= 1) {
+      return _t('فاضل ${d.inHours} ساعة', '${d.inHours}h left');
+    }
+    return _t('بيخلص خلال ساعة', 'Ends within the hour');
+  }
+
+  Widget _section(
+      String title, String hint, Color color, List<Widget> rows, String empty) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(title,
+            style: TextStyle(
+                color: color, fontSize: 13, fontWeight: FontWeight.bold)),
+        Text(hint,
+            style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+        const SizedBox(height: 6),
+        if (rows.isEmpty)
+          Text(empty,
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 11.5))
+        else
+          ...rows,
+      ]),
+    );
+  }
+
+  Widget _row(String leading, String title, String subtitle, String trailing) =>
+      Container(
+        margin: const EdgeInsets.only(bottom: 6),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppColors.scaffold,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(children: [
+          if (leading.isNotEmpty) ...[
+            Text(leading,
+                style: TextStyle(
+                    color: AppColors.ink,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800)),
+            const SizedBox(width: 10),
+          ],
+          Expanded(
+            child:
+                Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w600)),
+              if (subtitle.isNotEmpty)
+                Text(subtitle,
+                    style: TextStyle(
+                        color: AppColors.textSecondary, fontSize: 11)),
+            ]),
+          ),
+          Text(trailing,
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+        ]),
+      );
+
+  List<Widget> _buildDetails() {
+    final d = _details;
+    if (d == null) {
+      return [
+        Padding(
+          padding: const EdgeInsets.only(top: 14),
+          child: _detailsError != null
+              ? Text(_detailsError!,
+                  style: TextStyle(color: AppColors.dangerDark, fontSize: 12))
+              : const Center(
+                  child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2))),
+        ),
+      ];
+    }
+    return [
+      _section(
+        _t('في الطابور (${d.waiting.length})', 'Queue (${d.waiting.length})'),
+        _t('مدفوعين ومستنيين مكان، بالترتيب اللي هيدخلوا بيه.',
+            'Paid and waiting for a place, in the order they enter.'),
+        AppColors.warningDark,
+        [
+          for (var i = 0; i < d.waiting.length; i++)
+            _row('${i + 1}', d.waiting[i].title, d.waiting[i].owner,
+                _ago(d.waiting[i].since)),
+        ],
+        _t('مفيش حد مستني.', 'Nobody is waiting.'),
+      ),
+      _section(
+        _t('طلبات لسه متراجعتش (${d.pending.length})',
+            'Not reviewed yet (${d.pending.length})'),
+        _t('محدش وافق عليها أو رفضها لسه، الأقدم الأول.',
+            'Nobody approved or rejected them yet, oldest first.'),
+        AppColors.infoDark,
+        [
+          for (final r in d.pending)
+            _row('', r.title, r.owner, _ago(r.createdAt)),
+        ],
+        _t('مفيش طلبات متأخرة.', 'No requests waiting.'),
+      ),
+      _section(
+        _t('منشور في البنر (${d.running.length})',
+            'In the banner (${d.running.length})'),
+        _t('الأقرب يخلص الأول، ومكانه بيروح لأول واحد في الطابور.',
+            'Soonest to end first; its place goes to the first in the queue.'),
+        AppColors.primaryDark,
+        [
+          for (final a in d.running)
+            _row('', a.title, a.owner, _left(a.endsAt)),
+        ],
+        _t('البنر فاضي.', 'The banner is empty.'),
+      ),
+    ];
+  }
+
+  Widget _buildResponsibility(VipGovernorateCount g) {
+    final r = g.responsibility;
+    final who = _responsibleLine(r, _t);
+    Widget tag(VipSupervisor s) => _Tag(
+          label: [
+            s.name,
+            _kindLabel(s.kind, _t),
+            if (s.cities > 0) _t('${s.cities} مدن', '${s.cities} cities'),
+          ].join(' · '),
+          highlighted: false,
+        );
+    return Padding(
+      padding: const EdgeInsets.only(top: 14),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(
+          _t('مين بيستلم طلبات المحافظة', 'Who handles this governorate'),
+          style: TextStyle(
+              color: AppColors.ink, fontSize: 13, fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 6),
+        _Note(text: who.text, warning: r.needsAttention),
+        if (r.supervisors.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(_t('مشرفين المنطقة', 'Area supervisors'),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+          const SizedBox(height: 4),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final s in r.supervisors) tag(s),
+          ]),
+        ],
+        if (r.fallback.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(
+              _t('المشرفين العامين (لأي مكان مالوش مشرف)',
+                  'General supervisors (for places with none)'),
+              style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+          const SizedBox(height: 4),
+          Wrap(spacing: 6, runSpacing: 6, children: [
+            for (final s in r.fallback) tag(s),
+          ]),
+        ],
+      ]),
+    );
+  }
 
   Future<void> _save(int? limit) async {
     setState(() {
@@ -551,160 +961,156 @@ class _GovernorateLimitSheetState extends State<_GovernorateLimitSheet> {
     final g = widget.governorate;
     final freed = _draft - g.running;
     final entering = freed > 0 ? (freed < g.waiting ? freed : g.waiting) : 0;
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-          16, 10, 16, 24 + MediaQuery.of(context).viewInsets.bottom),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.cardBorder,
-                borderRadius: BorderRadius.circular(2),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(children: [
-            Flexible(
-              child: Text(
-                g.name,
-                style: TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800),
-              ),
-            ),
-            const SizedBox(width: 8),
-            _Tag(
-              label: g.isCustom ? _t('حد خاص', 'Own limit') : _t('افتراضي', 'Default'),
-              highlighted: g.isCustom,
-            ),
-          ]),
-          const SizedBox(height: 14),
-          Row(children: [
-            _MiniStat(value: '${g.running}', label: _t('منشور', 'Shown'), color: AppColors.primaryDark),
-            const SizedBox(width: 8),
-            _MiniStat(value: '${g.waiting}', label: _t('مستني مكان', 'Waiting'), color: AppColors.warningDark),
-            const SizedBox(width: 8),
-            _MiniStat(value: '${g.pendingRequests}', label: _t('بدون قرار', 'Awaiting'), color: AppColors.infoDark),
-          ]),
-          const SizedBox(height: 16),
-          Text(
-            _t('عدد أماكن بنر VIP في ${g.name}', 'VIP banner places in ${g.name}'),
-            style: TextStyle(
-                color: AppColors.ink, fontSize: 13, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 8),
-          Row(children: [
-            IconButton.outlined(
-              tooltip: _t('تقليل', 'Decrease'),
-              onPressed:
-                  _saving || _draft <= 0 ? null : () => setState(() => _draft--),
-              icon: const Icon(Icons.remove),
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              child: Text(
-                '$_draft',
-                style: TextStyle(
-                    color: AppColors.ink,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800),
-              ),
-            ),
-            IconButton.outlined(
-              tooltip: _t('زيادة', 'Increase'),
-              onPressed: _saving || _draft >= 100
-                  ? null
-                  : () => setState(() => _draft++),
-              icon: const Icon(Icons.add),
-            ),
-          ]),
-          if (entering > 0) ...[
-            const SizedBox(height: 8),
-            _Note(
-              text: _t(
-                  'لما تحفظ، أقدم $entering من الإعلانات المنتظرة هتدخل البنر على طول وتبدأ مدتها.',
-                  'On save, the $entering oldest waiting ads enter the banner at once.'),
-              warning: false,
-            ),
-          ] else if (_draft < g.running) ...[
-            const SizedBox(height: 8),
-            _Note(
-              text: _t(
-                  'الحد أقل من المنشور دلوقتي (${g.running}): الإعلانات الجارية تكمل مدتها، ومفيش إعلان جديد هيدخل لحد ما العدد يقل.',
-                  'Below the ads shown now (${g.running}): they finish their days and no new ad enters until the count drops.'),
-              warning: true,
-            ),
-          ],
-          const SizedBox(height: 14),
-          Text(
-            _t('المشرفين المسئولين عن المحافظة', 'Supervisors of this governorate'),
-            style: TextStyle(
-                color: AppColors.ink, fontSize: 13, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 6),
-          if (g.supervisors.isEmpty)
-            Text(
-              g.governorateId == 0
-                  ? _t('كل المشرفين بيشوفوا الإعلانات اللي ملهاش محافظة.',
-                      'Every supervisor sees ads with no governorate.')
-                  : _t('مفيش مشرف نطاقه المحافظة دي. طلباتها بتظهر للمشرفين اللي ملهمش نطاق.',
-                      'No supervisor has this area; its requests show to supervisors with no area.'),
-              style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
-            )
-          else
-            Wrap(spacing: 6, runSpacing: 6, children: [
-              for (final s in g.supervisors)
-                _Tag(
-                  label:
-                      '${s.name} · ${s.used ? _t('وصلني', 'Wasalny') : _t('منتجات', 'Products')}',
-                  highlighted: false,
+    return ConstrainedBox(
+      constraints:
+          BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.88),
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+            16, 10, 16, 24 + MediaQuery.of(context).viewInsets.bottom),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: AppColors.cardBorder,
+                  borderRadius: BorderRadius.circular(2),
                 ),
-            ]),
-          if (_error != null) ...[
-            const SizedBox(height: 10),
-            Text(_error!,
-                style: TextStyle(color: AppColors.dangerDark, fontSize: 12)),
-          ],
-          const SizedBox(height: 16),
-          Row(children: [
-            Expanded(
-              child: FilledButton(
-                onPressed: _saving || (g.isCustom && _draft == g.limit)
-                    ? null
-                    : () => _save(_draft),
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.primaryDark,
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                child: _saving
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                            strokeWidth: 2, color: Colors.white),
-                      )
-                    : Text(_t('حفظ الحد', 'Save limit')),
               ),
             ),
-            if (g.isCustom) ...[
+            const SizedBox(height: 14),
+            Row(children: [
+              Flexible(
+                child: Text(
+                  g.name,
+                  style: TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800),
+                ),
+              ),
               const SizedBox(width: 8),
-              OutlinedButton(
-                onPressed: _saving ? null : () => _save(null),
-                style: OutlinedButton.styleFrom(
-                    minimumSize: const Size(0, 48)),
-                child: Text(_t('رجّعها للافتراضي (${widget.defaultLimit})',
-                    'Back to default (${widget.defaultLimit})')),
+              _Tag(
+                label: g.isCustom
+                    ? _t('حد خاص', 'Own limit')
+                    : _t('افتراضي', 'Default'),
+                highlighted: g.isCustom,
+              ),
+            ]),
+            const SizedBox(height: 14),
+            Row(children: [
+              _MiniStat(
+                  value: '${g.running} / ${g.limit}',
+                  label: _t('أماكن مليانة', 'Places taken'),
+                  color: AppColors.primaryDark),
+              const SizedBox(width: 8),
+              _MiniStat(
+                  value: '${g.waiting}',
+                  label: _t('في الطابور', 'Queued'),
+                  color: AppColors.warningDark),
+              const SizedBox(width: 8),
+              _MiniStat(
+                  value: '${g.pendingRequests}',
+                  label: _t('لسه متراجعتش', 'Not reviewed'),
+                  color: AppColors.infoDark),
+            ]),
+            _buildResponsibility(g),
+            const SizedBox(height: 16),
+            Text(
+              _t('عدد أماكن بنر VIP في ${g.name}',
+                  'VIP banner places in ${g.name}'),
+              style: TextStyle(
+                  color: AppColors.ink,
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 8),
+            Row(children: [
+              IconButton.outlined(
+                tooltip: _t('تقليل', 'Decrease'),
+                onPressed: _saving || _draft <= 0
+                    ? null
+                    : () => setState(() => _draft--),
+                icon: const Icon(Icons.remove),
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 18),
+                child: Text(
+                  '$_draft',
+                  style: TextStyle(
+                      color: AppColors.ink,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w800),
+                ),
+              ),
+              IconButton.outlined(
+                tooltip: _t('زيادة', 'Increase'),
+                onPressed: _saving || _draft >= 100
+                    ? null
+                    : () => setState(() => _draft++),
+                icon: const Icon(Icons.add),
+              ),
+            ]),
+            if (entering > 0) ...[
+              const SizedBox(height: 8),
+              _Note(
+                text: _t(
+                    'لما تحفظ، أقدم $entering من الإعلانات المنتظرة هتدخل البنر على طول وتبدأ مدتها.',
+                    'On save, the $entering oldest waiting ads enter the banner at once.'),
+                warning: false,
+              ),
+            ] else if (_draft < g.running) ...[
+              const SizedBox(height: 8),
+              _Note(
+                text: _t(
+                    'الحد أقل من المنشور دلوقتي (${g.running}): الإعلانات الجارية تكمل مدتها، ومفيش إعلان جديد هيدخل لحد ما العدد يقل.',
+                    'Below the ads shown now (${g.running}): they finish their days and no new ad enters until the count drops.'),
+                warning: true,
               ),
             ],
-          ]),
-        ],
+            ..._buildDetails(),
+            if (_error != null) ...[
+              const SizedBox(height: 10),
+              Text(_error!,
+                  style: TextStyle(color: AppColors.dangerDark, fontSize: 12)),
+            ],
+            const SizedBox(height: 16),
+            Row(children: [
+              Expanded(
+                child: FilledButton(
+                  onPressed: _saving || (g.isCustom && _draft == g.limit)
+                      ? null
+                      : () => _save(_draft),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.primaryDark,
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  child: _saving
+                      ? const SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                              strokeWidth: 2, color: Colors.white),
+                        )
+                      : Text(_t('حفظ الحد', 'Save limit')),
+                ),
+              ),
+              if (g.isCustom) ...[
+                const SizedBox(width: 8),
+                OutlinedButton(
+                  onPressed: _saving ? null : () => _save(null),
+                  style:
+                      OutlinedButton.styleFrom(minimumSize: const Size(0, 48)),
+                  child: Text(_t('رجّعها للافتراضي (${widget.defaultLimit})',
+                      'Back to default (${widget.defaultLimit})')),
+                ),
+              ],
+            ]),
+          ],
+        ),
       ),
     );
   }
@@ -779,7 +1185,8 @@ class _Tag extends StatelessWidget {
         child: Text(
           label,
           style: TextStyle(
-            color: highlighted ? AppColors.primaryDark : AppColors.textSecondary,
+            color:
+                highlighted ? AppColors.primaryDark : AppColors.textSecondary,
             fontSize: 10,
             fontWeight: FontWeight.w600,
           ),

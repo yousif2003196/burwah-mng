@@ -4,6 +4,8 @@ import 'package:barwah_app/core/network/api_consumer.dart';
 import 'package:barwah_app/core/network/api_endpoints.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/provider_applications_screen.dart';
+import 'package:barwah_app/core/network/service_department.dart';
+import 'package:barwah_app/features/wasalny_rides/presentation/screens/wasalny_providers_screen.dart';
 
 ApiConsumer get providerApplicationsApi => sl<ApiConsumer>(instanceName: 'berwah');
 
@@ -168,7 +170,16 @@ class ProviderApplicationsProviderApplicationsEntryState extends State<ProviderA
   }
 
   Future<void> _open() async {
-    await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const ProviderApplicationsScreen()));
+    // قسم وصلني: طلبات انضمام كباتن وصلني ليها شاشتها (بيانات المركبة والرخص).
+    await Navigator.of(context).push(MaterialPageRoute<void>(
+      builder: (_) => ServiceDepartment.isRides
+          ? Scaffold(
+              backgroundColor: AppColors.scaffold,
+              appBar: AppBar(title: const Text('طلبات انضمام وصلني')),
+              body: const WasalnyProvidersScreen(),
+            )
+          : const ProviderApplicationsScreen(),
+    ));
     if (!mounted) return;
     await _load();
     widget.onChanged?.call();
@@ -202,7 +213,7 @@ class ProviderApplicationsProviderApplicationsEntryState extends State<ProviderA
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('طلبات مقدمي الخدمة',
+                    Text(ServiceDepartment.isRides ? 'طلبات انضمام كباتن وصلني' : 'طلبات مقدمي الخدمة',
                         style: TextStyle(color: AppColors.ink, fontSize: 14, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 2),
                     Text(

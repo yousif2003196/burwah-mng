@@ -88,12 +88,6 @@ class ApiEndpoints {
 
   static const _supervisorForSr = 'api/SupervisorForSR';
 
-  // رحلات المطار (مشوار المطار): مراجعة وتسعير وترتيب العربية.
-  static const airportTrips = 'api/AirportTrips/supervisor';
-  static String airportTrip(int id) => 'api/AirportTrips/supervisor/$id';
-  static String airportTripAction(int id, String action) =>
-      'api/AirportTrips/supervisor/$id/$action';
-  static const airportExecutors = 'api/AirportTrips/supervisor/executors';
 
   static const serviceStats = '$_supervisorForSr/stats';
   static const servicePending = '$_supervisorForSr/pending';
@@ -216,9 +210,9 @@ class ApiEndpoints {
   static const wasalnyRidesStats = '$_wasalnyRides/rides/stats';
   static String wasalnyRide(int id) => '$_wasalnyRides/rides/$id';
   static String wasalnyRideCancel(int id) => '$_wasalnyRides/rides/$id/cancel';
-  static const wasalnySharedGroups = '$_wasalnyRides/shared-groups';
-  static const wasalnySharedMatch = '$_wasalnyRides/shared-groups/match';
-  static String wasalnySharedRemove(int id) => '$_wasalnyRides/shared-groups/$id/remove';
+  static String wasalnyRidePublish(int id) => '$_wasalnyRides/rides/$id/publish';
+  static String wasalnyRideMakePrivate(int id) => '$_wasalnyRides/rides/$id/make-private';
+  static String wasalnyRideRemovePerson(int id) => '$_wasalnyRides/rides/$id/remove-person';
   static const wasalnyProviderApplications = '$_wasalnyRides/provider-applications';
   static String wasalnyProviderApplication(int id) => '$_wasalnyRides/provider-applications/$id';
   static String wasalnyProviderDecision(int id) => '$_wasalnyRides/provider-applications/$id/decision';
@@ -333,6 +327,10 @@ class ApiEndpoints {
   static const merchantLocationPendingCount = 'api/MerchantLocationChange/pending-count';
   static String approveMerchantLocation(int id) => 'api/MerchantLocationChange/requests/$id/approve';
   static String rejectMerchantLocation(int id) => 'api/MerchantLocationChange/requests/$id/reject';
+  static const merchantStoreNameRequests = 'api/MerchantStoreNameChange/requests';
+  static const merchantStoreNamePendingCount = 'api/MerchantStoreNameChange/pending-count';
+  static String approveMerchantStoreName(int id) => 'api/MerchantStoreNameChange/requests/$id/approve';
+  static String rejectMerchantStoreName(int id) => 'api/MerchantStoreNameChange/requests/$id/reject';
 
   static const supervisorEscalations = 'api/SupervisorEscalations';
   static const mySupervisorEscalations = 'api/SupervisorEscalations/mine';

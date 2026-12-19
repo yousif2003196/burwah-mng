@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/widgets/supervisor_areas_view.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/state/remote_cubit.dart';
@@ -151,7 +152,7 @@ class _TeamSupervisorsState extends State<_TeamSupervisors> {
                 title: s.str('name'),
                 subtitle: [
                   s.str('typeAr'),
-                  s.str('areasText', s.str('governorate')),
+                  s.str('areasText').isNotEmpty ? supervisorAreasShort(s.str('areasText')) : s.str('governorate'),
                   adminText(context, ar: 'متعلّق ${s.integer('pending')}', en: '${s.integer('pending')} waiting'),
                   if (s.integer('over24h') > 0)
                     adminText(context, ar: 'متأخر ${s.integer('over24h')}', en: '${s.integer('over24h')} late'),

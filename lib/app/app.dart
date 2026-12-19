@@ -10,7 +10,6 @@ import 'package:barwah_app/app/navigation/product_supervisor_tabs_shell.dart';
 import 'package:barwah_app/app/navigation/products_tabs_shell.dart';
 import 'package:barwah_app/app/navigation/services_supervisor_tabs_shell.dart';
 import 'package:barwah_app/app/navigation/wasalny_supervisor_tabs_shell.dart';
-import 'package:barwah_app/app/navigation/wasalny_rides_tabs_shell.dart';
 import 'package:barwah_app/core/auth/account_suspended_dialog.dart';
 import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
@@ -202,9 +201,12 @@ class _BarwahAppState extends State<BarwahApp> {
           onLogout: _logout,
           onSwitchSection: onSwitchSection,
         ),
-      AppSection.wasalnyRides => WasalnyRidesTabsShell(
+      // مشرف وصلني: نفس واجهة مشرف الخدمات وصلاحياته، على وصلني والمطار بس.
+      AppSection.wasalnyRides => ServicesSupervisorTabsShell(
+          key: const ValueKey('wasalny-section'),
           onLogout: _logout,
           onSwitchSection: onSwitchSection,
+          wasalny: true,
         ),
       AppSection.productsUnified => ProductsTabsShell(onLogout: _logout),
     };

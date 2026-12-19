@@ -52,7 +52,25 @@ class WasalnyRide {
   final int? largeLuggage;
   final int? smallLuggage;
   final bool isShared;
-  final bool companionReturns;
+
+  /// مشوار المطار: new | awaiting_publish | published | full | expired | cancelled.
+  final String? stage;
+  final String? stageAr;
+
+  /// المشتركة: الحسابات اللي فيها (صاحبها + اللي انضم)، من أقصى [maxAccounts].
+  final int accounts;
+  final int maxAccounts;
+  final bool canPublish;
+  final bool canRemovePeople;
+
+  /// مشتركة ومحدش انضملها: المشرف يقدر يحولها فردية.
+  final bool canMakePrivate;
+
+  /// مشتركة ومحدش انضملها والإقلاع خلال 24 ساعة.
+  final bool needsPartnerSoon;
+
+  /// صاحب الرحلة واللي انضموا ببياناتهم كاملة (في التفاصيل بس).
+  final List<WasalnyRidePerson> people;
 
   /// pending | auto_rejected | cancelled | cancelled_by_customer | ...
   final String status;
@@ -97,7 +115,15 @@ class WasalnyRide {
     this.largeLuggage,
     this.smallLuggage,
     this.isShared = false,
-    this.companionReturns = false,
+    this.stage,
+    this.stageAr,
+    this.accounts = 1,
+    this.maxAccounts = 1,
+    this.canPublish = false,
+    this.canRemovePeople = false,
+    this.canMakePrivate = false,
+    this.needsPartnerSoon = false,
+    this.people = const [],
     required this.status,
     this.statusAr,
     this.reason,
@@ -141,7 +167,18 @@ class WasalnyRide {
         largeLuggage: _ni(json['largeLuggage']),
         smallLuggage: _ni(json['smallLuggage']),
         isShared: _b(json['isShared']),
-        companionReturns: _b(json['companionReturns']),
+        stage: _s(json['stage']),
+        stageAr: _s(json['stageAr']),
+        accounts: json['accounts'] == null ? 1 : _i(json['accounts']),
+        maxAccounts: json['maxAccounts'] == null ? 1 : _i(json['maxAccounts']),
+        canPublish: _b(json['canPublish']),
+        canRemovePeople: _b(json['canRemovePeople']),
+        canMakePrivate: _b(json['canMakePrivate']),
+        needsPartnerSoon: _b(json['needsPartnerSoon']),
+        people: [
+          for (final p in json['people'] is List ? json['people'] as List : const [])
+            if (p is Map) WasalnyRidePerson.fromJson(p),
+        ],
         status: _s(json['status']) ?? 'pending',
         statusAr: _s(json['statusAr']),
         reason: _s(json['reason']),
@@ -156,74 +193,70 @@ class WasalnyRide {
   String get title => service ?? (isAirport ? 'مشوار المطار' : 'وصلني');
 }
 
-/// عميل عايز شريك في مشوار المطار.
-class SharedRideRequest {
-  final int id;
-  final String code;
-  final int customerId;
-  final String customerName;
-  final String? customerPhone;
-  final String? address;
-  final String? flightTime;
+/// واحد في مشوار مطار: صاحب الرحلة أو اللي انضم، ببياناته كاملة (المشرف بس اللي بيشوفها).
+class WasalnyRidePerson {
+  final int userId;
+  final bool isOwner;
+  final String? name;
+  final String? phone;
+  final String? email;
+  final String? image;
   final int passengers;
   final int luggage;
-  final bool companionReturns;
+  final int? largeLuggage;
+  final int? smallLuggage;
+  final String? flightTime;
+  final DateTime? joinedAt;
 
-  SharedRideRequest.fromJson(Map json)
-      : id = _i(json['id']),
-        code = _s(json['code']) ?? 'SRV-${json['id']}',
-        customerId = _i(json['customerId']),
-        customerName = _s(json['customerName']) ?? 'العميل',
-        customerPhone = _s(json['customerPhone']),
-        address = _s(json['address']),
-        flightTime = _s(json['flightTime']),
-        passengers = _ni(json['passengers']) ?? 1,
-        luggage = _i(json['luggage']),
-        companionReturns = _b(json['companionReturns']);
-}
+  /// عنوانه في الرحلة: مكان ركوبه (رايح المطار) أو مكان وصوله (جاي منه).
+  final String? address;
+  final double? latitude;
+  final double? longitude;
 
-/// اللي من مدينة واحدة جوه المجموعة؛ [sameCity] = فيها عميلين أو أكتر (الأولوية).
-class SharedRideCity {
-  final String? name;
-  final bool sameCity;
-  final List<SharedRideRequest> requests;
+  const WasalnyRidePerson({
+    required this.userId,
+    this.isOwner = false,
+    this.name,
+    this.phone,
+    this.email,
+    this.image,
+    this.passengers = 1,
+    this.luggage = 0,
+    this.largeLuggage,
+    this.smallLuggage,
+    this.flightTime,
+    this.joinedAt,
+    this.address,
+    this.latitude,
+    this.longitude,
+  });
 
-  SharedRideCity.fromJson(Map json)
-      : name = _s(json['city']),
-        sameCity = _b(json['sameCity']),
-        requests = [
-          for (final r in json['requests'] is List ? json['requests'] as List : const [])
-            if (r is Map) SharedRideRequest.fromJson(r),
-        ];
-}
+  factory WasalnyRidePerson.fromJson(Map json) => WasalnyRidePerson(
+        userId: _i(json['userId']),
+        isOwner: _b(json['isOwner']),
+        name: _s(json['name']),
+        phone: _s(json['phone']),
+        email: _s(json['email']),
+        image: _s(json['image']),
+        passengers: json['passengers'] == null ? 1 : _i(json['passengers']),
+        luggage: _i(json['luggage']),
+        largeLuggage: _ni(json['largeLuggage']),
+        smallLuggage: _ni(json['smallLuggage']),
+        flightTime: _s(json['flightTime']),
+        joinedAt: providerApplicationsDate(json['joinedAt']),
+        address: _s(json['address']),
+        latitude: (json['latitude'] as num?)?.toDouble(),
+        longitude: (json['longitude'] as num?)?.toDouble(),
+      );
 
-/// نفس المطار والاتجاه واليوم والمحافظة.
-class SharedRideGroup {
-  final String key;
-
-  /// city | governorate | waiting
-  final String level;
-  final String airportName;
-  final bool isToAirport;
-  final DateTime? date;
-  final String? governorate;
-  final int people;
-  final List<SharedRideCity> cities;
-
-  SharedRideGroup.fromJson(Map json)
-      : key = '${json['key']}',
-        level = _s(json['level']) ?? 'waiting',
-        airportName = _s(json['airportName']) ?? 'المطار',
-        isToAirport = _b(json['isToAirport']),
-        date = DateTime.tryParse('${json['preferredDate'] ?? ''}'),
-        governorate = _s(json['governorate']),
-        people = _i(json['people']),
-        cities = [
-          for (final c in json['cities'] is List ? json['cities'] as List : const [])
-            if (c is Map) SharedRideCity.fromJson(c),
-        ];
-
-  List<SharedRideRequest> get requests => [for (final c in cities) ...c.requests];
+  /// المرافقين والشنط، زي «1 مرافق • شنطة كبيرة 1 + صغيرة 1».
+  String get partyText => [
+        '${passengers - 1} مرافق',
+        if (largeLuggage != null || smallLuggage != null)
+          'شنط كبيرة ${largeLuggage ?? 0} + صغيرة ${smallLuggage ?? 0}'
+        else
+          '$luggage شنط',
+      ].join(' • ');
 }
 
 /// طلب انضمام مقدم خدمة وصلني (بيانات العربية والرخص).
@@ -465,20 +498,22 @@ abstract class WasalnyRidesApi {
     return _s(_body(r.data)['message']) ?? '';
   }
 
-  static Future<List<SharedRideGroup>> sharedGroups() async {
-    final r = await _api.get<Object>(ApiEndpoints.wasalnySharedGroups);
-    final data = _body(r.data)['data'];
-    return data is List ? data.whereType<Map>().map(SharedRideGroup.fromJson).toList() : const [];
+  /// نشر مشوار المطار المشترك لليوزرز في نفس المحافظة.
+  static Future<String> publish(int id) async {
+    final r = await _api.post<Object>(ApiEndpoints.wasalnyRidePublish(id));
+    return _s(_body(r.data)['message']) ?? 'اتنشرت الرحلة';
   }
 
-  static Future<String> matchShared(List<int> requestIds) async {
-    final r = await _api.post<Object>(ApiEndpoints.wasalnySharedMatch, data: {'requestIds': requestIds});
-    return _s(_body(r.data)['message']) ?? 'تم التوفيق';
+  /// تحويل رحلة مشتركة محدش انضملها لرحلة فردية.
+  static Future<String> makePrivate(int id) async {
+    final r = await _api.post<Object>(ApiEndpoints.wasalnyRideMakePrivate(id));
+    return _s(_body(r.data)['message']) ?? 'اتحولت رحلة فردية';
   }
 
-  static Future<String> removeShared(int requestId) async {
-    final r = await _api.post<Object>(ApiEndpoints.wasalnySharedRemove(requestId));
-    return _s(_body(r.data)['message']) ?? 'اتشال من القايمة';
+  /// شيل حد (صاحب الرحلة أو اللي انضم) من مشوار المطار المشترك، فيرجع يتعرض تاني.
+  static Future<String> removePerson(int id, int userId) async {
+    final r = await _api.post<Object>(ApiEndpoints.wasalnyRideRemovePerson(id), data: {'userId': userId});
+    return _s(_body(r.data)['message']) ?? 'اتشال من الرحلة';
   }
 
   static Future<WasalnyPage<WasalnyProviderApplication>> applications({

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/widgets/supervisor_areas_view.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/state/remote_cubit.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
@@ -125,7 +126,7 @@ class _TmCouriersSupervisorsScreenState extends State<TmCouriersSupervisorsScree
     final online = s.flag('isOnline');
     final frozen = s.flag('isFrozen');
     final cities = s.str('areasText').isNotEmpty
-        ? s.str('areasText')
+        ? supervisorAreasShort(s.str('areasText'), arabic: isArabic(context))
         : s.objs('cities').map((c) => isArabic(context) ? c.str('name') : c.str('nameEn', c.str('name'))).join('، ');
     final decisions = s.obj('decisions7d');
     final oldest = s.date('oldestPendingSince');

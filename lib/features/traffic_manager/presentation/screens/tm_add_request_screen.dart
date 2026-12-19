@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/widgets/supervisor_areas_view.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/notice_focus.dart';
@@ -9,7 +10,7 @@ import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_add_
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_sup_common.dart';
 
 /// «طلب إضافة مشرف»: مدير الحركة بيدخل بيانات المشرف كاملة (الاسم، الموبايل، الإيميل، كلمة المرور اللي
-/// بيحددها، النطاق جوه نطاقه، والصلاحيات) في [TmAddSupervisorScreen]، والطلب بيروح للمدير التنفيذي
+/// بيحددها، النطاق في أي محافظة، والصلاحيات) في [TmAddSupervisorScreen]، والطلب بيروح للمدير التنفيذي
 /// يوافق (فالحساب بيتعمل بيها على طول) أو يرفض. هنا: زرار الطلب الجديد، وطلباته اللي بعتها وحالتها.
 class TmAddRequestScreen extends StatefulWidget {
   const TmAddRequestScreen({super.key, this.focusId});
@@ -89,10 +90,10 @@ class _TmAddRequestScreenState extends State<TmAddRequestScreen> {
                       tr(
                         context,
                         'إنت ${info.kindAr.isEmpty ? 'مدير حركة' : info.kindAr}'
-                            '${info.areasText.isEmpty ? '' : ' · نطاقك: ${info.areasText}'}'
+                            '${info.areasText.isEmpty ? '' : ' · بتغطي بمشرفينك: ${supervisorAreasShort(info.areasText)}'}'
                             '. لما المدير التنفيذي يوافق، الحساب بيتعمل بالبيانات وكلمة المرور اللي حددتها ويبقى من فريقك.',
                         'You are ${info.kindAr.isEmpty ? 'a traffic manager' : info.kindAr}'
-                            '${info.areasText.isEmpty ? '' : ' · area: ${info.areasText}'}'
+                            '${info.areasText.isEmpty ? '' : ' · covering through your supervisors: ${supervisorAreasShort(info.areasText, arabic: false)}'}'
                             '. Once approved, the account is created with your data and password and joins your team.',
                       ),
                     ),

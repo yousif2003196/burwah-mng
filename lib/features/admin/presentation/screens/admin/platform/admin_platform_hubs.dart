@@ -22,7 +22,6 @@ import 'package:barwah_app/features/merchants/presentation/screens/merchant_regi
 import 'package:barwah_app/features/merchants/presentation/screens/merchants_dashboard_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/vip_banners_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/promotions_tab.dart';
-import 'package:barwah_app/features/services_supervisor/presentation/screens/airport_trips_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/provider_applications_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_complaints_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_providers_screen.dart';
@@ -30,6 +29,7 @@ import 'package:barwah_app/features/services_supervisor/presentation/screens/ser
 import 'package:barwah_app/features/wasalny_rides/presentation/screens/wasalny_providers_screen.dart';
 import 'package:barwah_app/features/wasalny_rides/presentation/screens/wasalny_rides_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_location_requests_screen.dart';
+import 'package:barwah_app/features/merchants/presentation/screens/merchant_store_name_requests_screen.dart';
 import 'package:barwah_app/features/scope_requests/presentation/screens/scope_requests_inbox_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_activity_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_all_requests_screen.dart';
@@ -359,13 +359,6 @@ AdminPlatformHub adminCouriersHub() => AdminPlatformHub(
               body: () => const WasalnyRidesScreen(),
             ),
             AdminHubEntry(
-              icon: Icons.flight_takeoff_outlined,
-              color: AppColors.purple,
-              title: (ar: 'رحلات المطار', en: 'Airport trips'),
-              hint: (ar: 'مشاوير المطار وقراراتها', en: 'Airport trips and their decisions'),
-              page: () => const AirportTripsScreen(),
-            ),
-            AdminHubEntry(
               icon: Icons.person_add_alt_outlined,
               color: AppColors.successDark,
               title: (ar: 'مقدمي خدمة وصلني', en: 'Wasalny providers'),
@@ -493,6 +486,13 @@ AdminPlatformHub adminTrafficHub() => AdminPlatformHub(
               title: (ar: 'طلبات تغيير عنوان المحلات', en: 'Shop address changes'),
               hint: (ar: 'مراجعة العنوان الجديد', en: 'Review the new address'),
               page: () => const MerchantLocationRequestsScreen(),
+            ),
+            AdminHubEntry(
+              icon: Icons.drive_file_rename_outline_rounded,
+              color: AppColors.warning,
+              title: (ar: 'طلبات تغيير اسم المتاجر', en: 'Store name changes'),
+              hint: (ar: 'مراجعة الاسم الجديد', en: 'Review the new name'),
+              page: () => const MerchantStoreNameRequestsScreen(),
             ),
             AdminHubEntry(
               icon: Icons.campaign_outlined,

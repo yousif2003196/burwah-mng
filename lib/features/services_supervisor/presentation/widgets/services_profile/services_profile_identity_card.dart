@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:barwah_app/core/network/service_department.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/l10n/app_localizations.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
@@ -81,7 +82,7 @@ class ServicesProfileIdentityCard extends StatelessWidget {
                     ServicesProfileInfoBadge(
                       icon: Icons.verified_user_outlined,
                       label: AuthSession.isSignedIn
-                          ? (setting('roleTitle') ?? 'مشرف الخدمات')
+                          ? (ServiceDepartment.isRides ? 'مشرف وصلني' : (setting('roleTitle') ?? 'مشرف الخدمات'))
                           : l10n.servicesProfileIdentity,
                     ),
                   ],

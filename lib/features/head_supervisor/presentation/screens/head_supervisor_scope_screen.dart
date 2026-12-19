@@ -76,10 +76,13 @@ class _HeadSupervisorScopeScreenState extends State<HeadSupervisorScopeScreen> {
     );
   }
 
+  /// Under the general traffic manager: nationwide, no governorate or cities.
+  bool get _general => _data.flag('isGeneral');
+
   Future<void> _save() async {
     setState(() => _saving = true);
     final ok = await runAction(context, () async {
-      final r = await OpsApi.guard(() => _api.put(_path, {
+      final r = await OpsApi.guard(() => _api.put(_path, _general ? {'permissions': _perms.toList()} : {
             'governorateId': _govId,
             'cityIds': _cities.toList(),
             'permissions': _perms.toList(),
@@ -115,6 +118,17 @@ class _HeadSupervisorScopeScreenState extends State<HeadSupervisorScopeScreen> {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(14, 10, 14, kOpsBottomGap),
                   children: [
+                    if (_general)
+                      OpsNote(
+                        tr(
+                          context,
+                          'مشرف عام على كل الجمهورية${manager.isEmpty ? '' : ' · مدير الحركة: $manager'}. '
+                              'ملوش محافظات ولا مدن: بيستلم أي حاجة ملهاش مشرف من قسمه في أي مكان. الصلاحيات بس هي اللي بتتعدّل.',
+                          'Nationwide general supervisor${manager.isEmpty ? '' : ' · traffic manager: $manager'}. '
+                              'No governorates or cities: he gets anything of his section that has no supervisor, anywhere. Only permissions can be edited.',
+                        ),
+                      ),
+                    if (!_general) ...[
                     OpsCard(
                       padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -201,6 +215,7 @@ class _HeadSupervisorScopeScreenState extends State<HeadSupervisorScopeScreen> {
                         enabled: !_saving,
                         onChanged: () => setState(() {}),
                       ),
+                    ],
                     OpsCard(
                       padding: const EdgeInsets.fromLTRB(14, 10, 14, 6),
                       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -220,7 +235,7 @@ class _HeadSupervisorScopeScreenState extends State<HeadSupervisorScopeScreen> {
                       label: tr(context, 'حفظ', 'Save'),
                       icon: Icons.check_rounded,
                       busy: _saving,
-                      onPressed: _saving || _data.intOrNull('governorateId') == null || _cities.isEmpty ? null : _save,
+                      onPressed: _saving || (!_general && (_data.intOrNull('governorateId') == null || _cities.isEmpty)) ? null : _save,
                     ),
                   ],
                 ),

@@ -42,6 +42,7 @@ import 'package:barwah_app/core/auth/device_id_store.dart';
 import 'package:barwah_app/core/realtime/realtime_hub.dart';
 import 'package:barwah_app/features/products/data/datasources/product_report_api_data_source.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
+import 'package:barwah_app/core/network/service_department.dart';
 import 'package:barwah_app/features/auth/data/datasources/auth_api_data_source.dart';
 import 'package:barwah_app/features/auth/data/datasources/session_user_store.dart';
 import 'package:barwah_app/features/products/data/datasources/product_category_api_data_source.dart';
@@ -129,6 +130,8 @@ Future<void> initDependencies() async {
       );
       // أي قرار للأدمن (POST/PUT/PATCH/DELETE) محتاج بصمة / Face ID / قفل الجهاز الأول.
       consumer.dio.interceptors.add(AdminActionInterceptor());
+      // قسم وصلني بيستخدم شاشات مشرف الخدمات: الأدمن يشوف بيانات القسم ده بس.
+      consumer.dio.interceptors.add(ServiceDepartmentInterceptor());
       consumer.dio.interceptors.add(
         AuthRefreshInterceptor(
           baseUrl: berwahApiUrl,

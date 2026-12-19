@@ -168,8 +168,8 @@ class _HeadAddTrafficManagerSheetState
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: AppColors.ink)),
                 const SizedBox(height: 6),
                 for (final line in [
-                  _t('يتابع مشرفينه ويدير نطاقاتهم جوه نطاقه، ويبعتلك «طلب إضافة مشرف» لو محتاج حد جديد',
-                      'Follows their supervisors and manages their areas within theirs, and sends you a request for a new supervisor'),
+                  _t('يتابع مشرفينه ويدير نطاقاتهم في أي محافظة (ملوش نطاق خاص بيه)، ويبعتلك «طلب إضافة مشرف» لو محتاج حد جديد',
+                      'Follows their supervisors and manages their areas in any governorate (no scope of their own), and sends you a request for a new supervisor'),
                   _t('يعلّق ويوجّه ويطلب حذف مشرفينه، ويعدّل قراراتهم',
                       'Suspends, directs and requests deletion of supervisors, and overrides their decisions'),
                   _t('يستقبل تصعيداتهم وشكاوى التجار ضدهم', 'Receives their escalations and merchant complaints against them'),

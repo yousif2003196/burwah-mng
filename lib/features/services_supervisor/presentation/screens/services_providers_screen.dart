@@ -2,6 +2,7 @@ import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/features/services_supervisor/data/datasources/services_provider_api_data_source.dart';
 import 'package:flutter/material.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/widgets/provider_applications/provider_applications_misc.dart' show ProviderApplicationsEntry;
+import 'package:barwah_app/core/network/service_department.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -192,7 +193,7 @@ class _ServicesProvidersScreenState extends State<ServicesProvidersScreen> {
         ),
         const SizedBox(height: 8),
         Text(
-          l10n.servicesProvidersTitle,
+          ServiceDepartment.isRides ? 'كباتن وصلني والمطار' : l10n.servicesProvidersTitle,
           style: TextStyle(
             color: AppColors.ink,
             fontSize: 21,
@@ -201,7 +202,9 @@ class _ServicesProvidersScreenState extends State<ServicesProvidersScreen> {
         ),
         const SizedBox(height: 3),
         Text(
-          l10n.servicesProvidersSubtitle,
+          ServiceDepartment.isRides
+              ? 'الكباتن المقبولين في منطقتك: ملفهم، إيقافهم وتفعيلهم، تصعيدهم والمحادثة معاهم'
+              : l10n.servicesProvidersSubtitle,
           style: TextStyle(
             color: AppColors.textSecondary,
             fontSize: 11,

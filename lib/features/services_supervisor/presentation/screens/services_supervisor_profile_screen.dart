@@ -20,6 +20,8 @@ import 'package:barwah_app/features/services_supervisor/presentation/widgets/ser
 import 'package:barwah_app/features/services_supervisor/presentation/widgets/services_profile/services_profile_wallet_card.dart';
 import 'package:barwah_app/core/widgets/supervisor_scope_card.dart';
 import 'package:barwah_app/core/auth/supervisor_scope.dart';
+import 'package:barwah_app/core/network/service_department.dart';
+import 'package:barwah_app/features/supervisor_wallet/presentation/withdraw_requests_screen.dart';
 
 class ServicesSupervisorProfileScreen extends StatefulWidget {
   final VoidCallback onLogout;
@@ -359,6 +361,13 @@ class _ServicesSupervisorProfileScreenState
           ScrollFx(child: ServicesProfileMetrics(l10n: l10n, metric: _metric, myAverage: _myAverage, report: _report, hostContext: context)),
           const SizedBox(height: 14),
           ScrollFx(child: ServicesProfileWalletCard(l10n: l10n, balance: _balance, dues: _dues, hostContext: context)),
+          // مشرف وصلني: نسبته من مشاوير وصلني والمطار والسحب منها (زي ما كانت في حسابه).
+          if (ServiceDepartment.isRides &&
+              AuthSession.backendRole == 'SupervisorForWasalny' &&
+              context.can(Permission.withdraw)) ...[
+            const SizedBox(height: 14),
+            const SupervisorWalletCard(),
+          ],
           const SizedBox(height: 22),
           Text(
             l10n.servicesProfileAdministrationTitle,
@@ -396,7 +405,9 @@ class _ServicesSupervisorProfileScreenState
           ),
           const SizedBox(height: 16),
           Text(
-            isArabic ? 'بوابة إدارة الخدمات · برواح' : 'Services management portal · Berwah',
+            ServiceDepartment.isRides
+                ? (isArabic ? 'بوابة إدارة وصلني والمطار · برواح' : 'Wasalny & airport portal · Berwah')
+                : (isArabic ? 'بوابة إدارة الخدمات · برواح' : 'Services management portal · Berwah'),
             textAlign: TextAlign.center,
             style: TextStyle(
               color: AppColors.textMuted,

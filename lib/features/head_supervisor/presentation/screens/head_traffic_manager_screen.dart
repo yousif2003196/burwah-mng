@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/widgets/supervisor_areas_view.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/head_supervisor_api_data_source.dart';
@@ -259,7 +260,7 @@ class _SupervisorRow extends StatelessWidget {
                 '${row['typeAr'] ?? ''}',
                 // النطاق كله (كل محافظات المشرف)، ولو السيرفر قديم: محافظته الأساسية.
                 if ('${row['areasText'] ?? ''}'.isNotEmpty)
-                  '${row['areasText']}'
+                  supervisorAreasShort('${row['areasText']}')
                 else ...[
                   row['allCities'] == true || cities.isEmpty ? t('كل المدن', 'All cities') : cities.join('، '),
                   '${row['governorate'] ?? ''}',

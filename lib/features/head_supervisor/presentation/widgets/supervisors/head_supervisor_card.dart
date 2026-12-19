@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:barwah_app/core/widgets/supervisor_areas_view.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/head_supervisor_record.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/head_supervisor_text.dart';
@@ -148,16 +149,19 @@ class HeadSupervisorCard extends StatelessWidget {
                 MotionIcon(Icons.location_on_outlined,
                     size: 17, color: AppColors.infoDark),
                 const SizedBox(width: 7),
+                // كل محافظات المشرف (أكتر من 3: شارة «نطاق واسع»)، والمدن بالتفصيل في صفحته.
                 Expanded(
-                  child: Text(
-                      supervisor.scopeText.isEmpty
-                          ? headSupervisorText(context,
-                              arabic: 'النطاق مش متحدد', english: 'No scope set')
-                          : supervisor.scopeText,
-                      style: TextStyle(
-                          fontSize: 12,
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w600)),
+                  child: SupervisorAreasSummary(
+                    supervisor.areasText,
+                    fallback: supervisor.scopeText.isEmpty
+                        ? headSupervisorText(context,
+                            arabic: 'النطاق مش متحدد', english: 'No scope set')
+                        : supervisor.scopeText,
+                    style: TextStyle(
+                        fontSize: 12,
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w600),
+                  ),
                 ),
               ]),
             ),

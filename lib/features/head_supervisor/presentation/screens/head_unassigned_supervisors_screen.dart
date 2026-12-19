@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/widgets/supervisor_areas_view.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/head_supervisor_api_data_source.dart';
@@ -248,7 +249,7 @@ class _SupervisorTile extends StatelessWidget {
                   Text(name, style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
                   Text(type, style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
                   if (areas.isNotEmpty)
-                    Text(areas, style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+                    SupervisorAreasSummary(areas),
                   if (contact.isNotEmpty)
                     Text(contact, style: TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
                 ]),

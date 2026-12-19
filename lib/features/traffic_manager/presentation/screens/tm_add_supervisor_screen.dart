@@ -77,9 +77,10 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
   /// الأدمن بيضيف مشرف جديد (على طول).
   bool get _adminAdd => widget.asAdmin && !_editing;
 
-  /// Adding for the general traffic manager: no area to pick.
-  bool get _noArea =>
-      !_editing && (_adminAdd ? _manager?.str('kind') == 'general' : widget.isGeneral);
+  /// The general traffic manager's supervisors (adding or editing): nationwide, no area to pick.
+  bool get _noArea => _editing
+      ? widget.supervisor!.flag('isGeneral')
+      : (_adminAdd ? _manager?.str('kind') == 'general' : widget.isGeneral);
 
   @override
   void initState() {
@@ -370,8 +371,8 @@ class _TmAddSupervisorScreenState extends State<TmAddSupervisorScreen> {
           ],
           if (_noArea) ...[
             const SizedBox(height: 10),
-            OpsNote(tr(context, 'مشرفين مدير الحركة العام ملهمش نطاق: بيستلموا اللي ملوش مشرف في منطقته.',
-                "The general manager's supervisors have no area: they get what has no supervisor in its area.")),
+            OpsNote(tr(context, 'مشرفين مدير الحركة العام عامين على كل الجمهورية: ملهمش محافظات ولا مدن، وبيستلموا أي حاجة ملهاش مشرف في منطقتها.',
+                "The general manager's supervisors are nationwide: no governorates or cities; they get anything with no supervisor in its area.")),
           ],
           if (!_noArea) ...[
           const SizedBox(height: 10),

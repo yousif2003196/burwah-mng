@@ -40,6 +40,7 @@ import 'package:barwah_app/features/merchants/presentation/screens/ads_managemen
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_product_promotions_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_complaints_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_location_requests_screen.dart';
+import 'package:barwah_app/features/merchants/presentation/screens/merchant_store_name_requests_screen.dart';
 import 'package:barwah_app/features/scope_requests/presentation/screens/scope_expansion_screen.dart';
 import 'package:barwah_app/features/scope_requests/presentation/screens/scope_requests_inbox_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_server_escalations_screen.dart';
@@ -52,7 +53,6 @@ import 'package:barwah_app/features/products/presentation/screens/auction_mismat
 import 'package:barwah_app/features/products/presentation/screens/product_supervisor_complaints_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_complaints_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_requests_review_screen.dart';
-import 'package:barwah_app/features/services_supervisor/presentation/screens/airport_trips_screen.dart';
 import 'package:barwah_app/features/wasalny_rides/presentation/screens/wasalny_providers_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/tm_kinds/head_add_requests_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_add_request_screen.dart';
@@ -275,6 +275,7 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         'wasalny_request_new' => Icons.handshake_outlined,
         'name_change' => Icons.badge_outlined,
         'merchant_location_change' => Icons.edit_location_alt_outlined,
+        'merchant_store_name_change' => Icons.drive_file_rename_outline_rounded,
         'scope_request' || 'scope_request_decided' => Icons.add_location_alt_outlined,
         'tm_directive' || 'tm_broadcast' => Icons.campaign_outlined,
         'tm_decision_overridden' || 'tm_decision_confirmed' => Icons.rule_outlined,
@@ -466,6 +467,7 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         case 'SupervisorForAd':
           return ProductsEscalationsScreen(focusId: id);
         case 'SupervisorForServices':
+        case 'SupervisorForWasalny':
           return ServicesEscalationsScreen(focusRef: _servicesRefOf(n));
         case 'SupervisorForMerchant':
           return MerchantServerEscalationsScreen(focusId: id);
@@ -524,13 +526,13 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     if (n.type == 'unassigned_review') return UnassignedReviewsScreen(focusId: n.refId);
     // تاجر طالب يغيّر مكان/عنوان محله: مشرفه (أو مدير الحركة/المدير التنفيذي لو ملوش مشرف) يوافق أو يرفض.
     if (n.type == 'merchant_location_change') return MerchantLocationRequestsScreen(focusId: n.refId);
+    // تاجر طالب يغيّر اسم متجره: مشرفه (أو مدير الحركة/المدير التنفيذي لو ملوش مشرف) يوافق أو يرفض.
+    if (n.type == 'merchant_store_name_change') return MerchantStoreNameRequestsScreen(focusId: n.refId);
     // مشرف طالب مدن زيادة (للمدير)، أو اتاخد قرار في طلبه (للمشرف).
     if (n.type == 'scope_request') return ScopeRequestsInboxScreen(focusId: n.refId);
     if (n.type == 'scope_request_decided') return ScopeExpansionScreen(focusId: n.refId);
-    // رحلة مطار (جديدة أو اتغير فيها حاجة): تفتح الرحلة نفسها.
-    if (n.type == 'airport_trip') return AirportTripsScreen(focusId: n.refId);
-    // طلب وصلني / مشوار مطار وصل لمشرف وصلني: تفاصيله وزرار الإلغاء.
-    if (n.type == 'ride_review') {
+    // طلب وصلني / مشوار مطار وصل لمشرف وصلني (أو إشعار قديم من رحلات المطار): تفاصيله وزرار الإلغاء.
+    if (n.type == 'ride_review' || n.type == 'airport_trip') {
       final id = n.refId;
       return id != null && id > 0 ? WasalnyRideDetailsScreen(rideId: id) : const WasalnyRidesScreen();
     }
@@ -582,9 +584,6 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         final id = n.refId;
         return id != null && id > 0 ? FinanceRequestDetailsScreen(id: id) : const HeadSettlementsScreen();
       }
-      if (AuthSession.backendRole == 'SupervisorForServices' && n.title.contains('مطار')) {
-        return const AirportTripsScreen();
-      }
       return MyFinanceDecisionsScreen(focusId: n.refId);
     }
     // تصعيد من مشرف ملوش مدير حركة، أو مزود خدمة محتاج قرار: طلبات المدير التنفيذي.
@@ -611,7 +610,8 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
       return HeadSupervisorComplaintsScreen(focusId: n.refId);
     }
     final isProduct = AuthSession.backendRole == 'SupervisorForAd';
-    if (AuthSession.backendRole == 'SupervisorForServices' && n.type == 'escalation_decision') {
+    if ((AuthSession.backendRole == 'SupervisorForServices' || AuthSession.backendRole == 'SupervisorForWasalny') &&
+        n.type == 'escalation_decision') {
       return ServicesEscalationsScreen(focusRef: _servicesRefOf(n));
     }
     if (AuthSession.backendRole == 'SupervisorForMerchant' && n.type == 'escalation_decision') {
@@ -719,7 +719,6 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         target is TmMerchantsScreen ||
         target is HeadMerchantsWithoutManagerScreen ||
         target is UnassignedReviewsScreen ||
-        target is AirportTripsScreen ||
         target is WasalnyRideDetailsScreen ||
         target is HeadAddRequestsScreen ||
         target is TmAddRequestScreen ||

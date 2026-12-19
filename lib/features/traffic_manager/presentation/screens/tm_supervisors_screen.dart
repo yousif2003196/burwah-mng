@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:barwah_app/core/widgets/supervisor_areas_view.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/state/remote_cubit.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
@@ -190,7 +191,8 @@ class _SupervisorCard extends StatelessWidget {
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(s.str('name'), style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15, color: AppColors.ink)),
-              Text(tmCities(context, s), style: TextStyle(fontSize: 12, color: AppColors.textSecondary)),
+              // كل محافظات المشرف (أكتر من 3: شارة «نطاق واسع»)، والتفاصيل في صفحته.
+              SupervisorAreasSummary(s.str('areasText'), fallback: tmCities(context, s)),
             ]),
           ),
           Column(crossAxisAlignment: CrossAxisAlignment.end, children: [

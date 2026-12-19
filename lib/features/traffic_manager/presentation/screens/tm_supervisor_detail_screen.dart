@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import 'package:barwah_app/core/widgets/supervisor_areas_view.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
 import 'package:barwah_app/core/state/remote_cubit.dart';
@@ -175,7 +176,7 @@ class _TmSupervisorDetailScreenState extends State<TmSupervisorDetailScreen> {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(s.str('name'), style: const TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.w800)),
               Text(
-                [tmCities(context, s), if (since != null) tr(context, 'من ${dateOf(since)}', 'since ${dateOf(since)}')].join(' · '),
+                [s.str('areasText').isNotEmpty ? supervisorAreasShort(s.str('areasText'), arabic: isArabic(context)) : tmCities(context, s), if (since != null) tr(context, 'من ${dateOf(since)}', 'since ${dateOf(since)}')].join(' · '),
                 style: small,
               ),
               Text(tmStatusText(context, s), style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w700, color: tmStatusColor(s))),
@@ -199,6 +200,8 @@ class _TmSupervisorDetailScreenState extends State<TmSupervisorDetailScreen> {
           Expanded(child: OpsInfo(tr(context, 'الإيميل', 'Email'), s.str('email', '—'))),
         ]),
       ),
+      // نطاق المشرف كله: كل محافظة ومدنها.
+      SupervisorAreasDetails(s.str('areasText'), fallback: tmCities(context, s), margin: const EdgeInsets.only(top: 10)),
       const SizedBox(height: 10),
       OpsSectionTitle(tr(context, 'الأداء · آخر 7 أيام', 'Performance · last 7 days')),
       OpsStatsRow(tiles: [

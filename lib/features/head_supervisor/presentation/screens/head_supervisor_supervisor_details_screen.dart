@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'package:barwah_app/core/di/injection_container.dart';
+import 'package:barwah_app/core/widgets/supervisor_areas_view.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/head_supervisor_api_data_source.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/head_supervisor_audit_store.dart';
@@ -453,11 +454,20 @@ class _HeadSupervisorSupervisorDetailsScreenState
             color: widget.supervisor.color,
             email: widget.supervisor.email,
             phone: widget.supervisor.phone,
-            area: widget.supervisor.area,
-            city: widget.supervisor.city,
-            scopeText: widget.supervisor.scopeText,
+            // مدير الحركة ملوش نطاق خاص بيه (نطاقه = نطاقات مشرفينه)؛ المشرف: ملخص محافظاته، والتفاصيل في الكارت اللي تحت.
+            area: _isTrafficManager ? '' : widget.supervisor.area,
+            city: _isTrafficManager ? '' : widget.supervisor.city,
+            scopeText: _isTrafficManager
+                ? ''
+                : widget.supervisor.areasText.isNotEmpty
+                    ? supervisorAreasShort(widget.supervisor.areasText, arabic: Directionality.of(context) == TextDirection.rtl)
+                    : widget.supervisor.scopeText,
           )),
           ),
+          if (!_isTrafficManager) ...[
+            const SizedBox(height: 12),
+            SupervisorAreasDetails(widget.supervisor.areasText, fallback: widget.supervisor.scopeText, margin: EdgeInsets.zero),
+          ],
           const SizedBox(height: 12),
           FutureBuilder<HeadSupervisorAccountInfo>(
             future: _accountFuture,
@@ -483,7 +493,7 @@ class _HeadSupervisorSupervisorDetailsScreenState
           // النطاق الفعلي (مدن محافظته) وصلاحياته — نفس اللي مدير الحركة بيحدده.
           if (_isTrafficManager) ...[
             const SizedBox(height: 12),
-            _TrafficManagerPermissionsCard(area: widget.supervisor.area),
+            const _TrafficManagerPermissionsCard(),
           ] else if (_serverId != null) ...[
             const SizedBox(height: 12),
             SizedBox(
@@ -697,12 +707,10 @@ class _HeadSupervisorSupervisorDetailsScreenState
   }
 }
 
-/// What a traffic manager can do: everything inside their governorate. Shown
+/// What a traffic manager can do (no scope of their own: their supervisors' areas). Shown
 /// instead of the city/ad permissions of a section supervisor.
 class _TrafficManagerPermissionsCard extends StatelessWidget {
-  const _TrafficManagerPermissionsCard({required this.area});
-
-  final String area;
+  const _TrafficManagerPermissionsCard();
 
   @override
   Widget build(BuildContext context) {
@@ -731,9 +739,7 @@ class _TrafficManagerPermissionsCard extends StatelessWidget {
         ]),
         const SizedBox(height: 4),
         Text(
-          area.isEmpty
-              ? t('صلاحيات كاملة على محافظته', 'Full permissions over their governorate')
-              : t('صلاحيات كاملة على محافظة $area', 'Full permissions over $area'),
+          t('ملوش نطاق خاص بيه: بيغطي بنطاقات مشرفينه', 'No scope of their own: covers their supervisors\' areas'),
           style: TextStyle(fontSize: 12, color: AppColors.textSecondary),
         ),
         const SizedBox(height: 8),

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/widgets/supervisor_areas_view.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/network/ops_api.dart';
@@ -157,7 +158,9 @@ class _AdminOnlineStaffScreenState extends State<AdminOnlineStaffScreen> {
 
   Widget _row(BuildContext context, Map<String, dynamic> r) {
     final on = r.flag('online');
-    final place = r.str('areasText', [r.str('governorate'), r.str('city')].where((x) => x.isNotEmpty).join(' · '));
+    final place = r.str('areasText').isNotEmpty
+        ? supervisorAreasShort(r.str('areasText'))
+        : [r.str('governorate'), r.str('city')].where((x) => x.isNotEmpty).join(' · ');
     final status = r.flag('frozen')
         ? adminText(context, ar: 'موقوف', en: 'Suspended')
         : on

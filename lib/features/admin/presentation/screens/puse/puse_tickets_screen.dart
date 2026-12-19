@@ -22,6 +22,7 @@ const _ticketCategories = <(String, ({String ar, String en}))>[
   ('NewProducts', (ar: 'المنتجات الجديدة', en: 'New products')),
   ('UsedProducts', (ar: 'المستعمل', en: 'Used')),
   ('Services', (ar: 'الخدمات', en: 'Services')),
+  ('Wasalny', (ar: 'وصلني والمطار', en: 'Wasalny & airport')),
   ('Merchants', (ar: 'التجار', en: 'Merchants')),
   ('Couriers', (ar: 'المناديب', en: 'Couriers')),
   ('BossOfSupervisors', (ar: 'المدير التنفيذي', en: 'Executive')),

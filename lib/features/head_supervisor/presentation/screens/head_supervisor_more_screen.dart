@@ -14,6 +14,7 @@ import 'package:barwah_app/features/head_supervisor/presentation/screens/head_su
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_merchants_without_manager_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_name_change_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_location_requests_screen.dart';
+import 'package:barwah_app/features/merchants/presentation/screens/merchant_store_name_requests_screen.dart';
 import 'package:barwah_app/features/scope_requests/presentation/screens/scope_requests_inbox_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_radius_settings_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart';
@@ -285,6 +286,18 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
               subtitle: profileText(context, 'كل طلبات التجار لتغيير مكان المحل: تقدر توافق أو ترفض أي طلب، خصوصًا اللي ملهاش مشرف',
                   'Every merchant request to move the shop: approve or reject any, especially those with no supervisor'),
               onTap: () => _open(const MerchantLocationRequestsScreen()),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ScrollFx(
+            child: _MoreEntry(
+              icon: Icons.drive_file_rename_outline_rounded,
+              tint: AppColors.infoDark,
+              background: AppColors.infoLight,
+              title: profileText(context, 'طلبات تغيير اسم المتاجر', 'Store name change requests'),
+              subtitle: profileText(context, 'كل طلبات التجار لتغيير اسم المتجر: تقدر توافق أو ترفض أي طلب، خصوصًا اللي ملهاش مشرف',
+                  'Every merchant request to rename the store: approve or reject any, especially those with no supervisor'),
+              onTap: () => _open(const MerchantStoreNameRequestsScreen()),
             ),
           ),
           const SizedBox(height: 10),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/widgets/supervisor_areas_view.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/state/remote_cubit.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
@@ -113,7 +114,7 @@ class _SupervisorPendingCard extends StatelessWidget {
             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Text(s.str('name'), style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
               Text(
-                [tmTypeLabel(context, s.str('type')), s.str('areasText', s.str('governorate'))].where((x) => x.isNotEmpty).join(' · '),
+                [tmTypeLabel(context, s.str('type')), s.str('areasText').isNotEmpty ? supervisorAreasShort(s.str('areasText'), arabic: isArabic(context)) : s.str('governorate')].where((x) => x.isNotEmpty).join(' · '),
                 style: small,
               ),
             ]),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/widgets/supervisor_areas_view.dart';
 import 'package:barwah_app/core/network/json_read.dart';
 import 'package:barwah_app/core/state/remote_cubit.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
@@ -21,6 +22,7 @@ import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cod
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart' show CourierOrderReviewScreen;
 import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_location_requests_screen.dart';
+import 'package:barwah_app/features/merchants/presentation/screens/merchant_store_name_requests_screen.dart';
 import 'package:barwah_app/features/scope_requests/presentation/screens/scope_requests_inbox_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_add_request_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_sup_common.dart' show TmKindInfo;
@@ -67,8 +69,11 @@ class _TmMoreScreenState extends State<TmMoreScreen> {
                     Text(name, style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17, color: AppColors.ink)),
                     Text(kind.kindAr.isEmpty ? tr(context, 'مدير الحركة', 'Traffic manager') : kind.kindAr,
                         style: TextStyle(fontSize: 12.5, color: AppColors.textSecondary)),
+                    // ملوش نطاق خاص بيه: اللي بيغطيه بمشرفينه (السيرفر بيحسبه من نطاقاتهم).
                     if (kind.areasText.isNotEmpty || gov.isNotEmpty)
-                      Text(tr(context, 'النطاق: ${kind.areasText.isEmpty ? gov : kind.areasText}', 'Area: ${kind.areasText.isEmpty ? gov : kind.areasText}'),
+                      Text(
+                          tr(context, 'بيغطي بمشرفينه: ${kind.areasText.isEmpty ? gov : supervisorAreasShort(kind.areasText)}',
+                              "Covers through supervisors: ${kind.areasText.isEmpty ? gov : supervisorAreasShort(kind.areasText, arabic: false)}"),
                           style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
                     Text([p.str('email'), p.str('phone')].where((s) => s.isNotEmpty).join(' · '),
                         style: TextStyle(fontSize: 11.5, color: AppColors.textMuted)),
@@ -141,6 +146,9 @@ class _TmMoreScreenState extends State<TmMoreScreen> {
               // تجار طالبين يغيّروا مكان/عنوان المحل ومشرفهم موقوف أو ملوش مشرف: مدير الحركة يوافق أو يرفض.
               OpsMenuTile(icon: Icons.edit_location_alt_outlined, title: tr(context, 'طلبات تغيير عنوان المحلات', 'Shop address change requests'),
                   onTap: () => pushPage<void>(context, const MerchantLocationRequestsScreen())),
+              // نفس الحكاية لتغيير اسم المتجر.
+              OpsMenuTile(icon: Icons.drive_file_rename_outline_rounded, title: tr(context, 'طلبات تغيير اسم المتاجر', 'Store name change requests'),
+                  onTap: () => pushPage<void>(context, const MerchantStoreNameRequestsScreen())),
               // رحلات المطار بقت عند مشرف وصلني (مش بتتنشر لمدير الحركة).
               OpsMenuTile(icon: Icons.campaign_outlined, title: tr(context, 'إشعارات ورسائل المشرفين', 'Notify supervisors'),
                   onTap: () => pushPage<void>(context, const TmBroadcastScreen())),
