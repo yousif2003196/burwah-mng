@@ -15,7 +15,7 @@ import 'package:barwah_app/features/products_unified/presentation/screens/purcha
 import 'package:barwah_app/features/products_unified/presentation/widgets/products_ui.dart';
 import 'package:barwah_app/features/products_unified/presentation/widgets/purchase_actions.dart';
 
-/// طلبات الشراء: دايمًا على منتجات مستعملة، فمفيش فلتر جديد/مستعمل.
+/// طلبات الشراء (وصلني): على إعلانات اليوزرز الجديدة والمستعملة، والشارة بتوضح الحالة.
 class PurchasesTab extends StatefulWidget {
   const PurchasesTab({super.key});
 
@@ -71,8 +71,8 @@ class _PurchasesTabState extends State<PurchasesTab> with AutomaticKeepAliveClie
           header: [
             OpsNote(tr(
               context,
-              'طلبات الشراء دايماً على منتجات مستعملة: المشتري بيطلب يشتري، ولما توافق بتتفتح محادثة بينه وبين البائع.',
-              'Purchase requests are always for used items: when you approve one, a chat opens between the buyer and the seller.',
+              'طلبات الشراء على إعلانات اليوزرز (جديد أو مستعمل): المشتري بيطلب يشتري، ولما توافق بتتفتح محادثة بينه وبين البائع.',
+              'Purchase requests cover users\' ads (new or used): when you approve one, a chat opens between the buyer and the seller.',
             )),
             OpsChips(chips: [
               for (final s in _statuses)
@@ -124,7 +124,7 @@ class _PurchaseCard extends StatelessWidget {
                   children: [
                     CardTopLine(
                       badges: [
-                        const ConditionBadge(used: true),
+                        ConditionBadge(used: r.used),
                         OpsBadge(status.label, tone: status.tone),
                         OpsBadge('#${r.number}'),
                       ],

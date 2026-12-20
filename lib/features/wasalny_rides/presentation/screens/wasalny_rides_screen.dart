@@ -10,13 +10,17 @@ import 'package:barwah_app/features/messaging/presentation/screens/ad_owner_chat
 import 'package:barwah_app/features/messaging/presentation/widgets/direct_chat.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/widgets/provider_applications/provider_applications_application_details_screen.dart';
 import 'package:barwah_app/features/wasalny_rides/data/wasalny_rides_api.dart';
+import 'package:barwah_app/features/wasalny_rides/presentation/widgets/assign_captain_sheet.dart';
 
 /// طلبات وصلني ومشوار المطار عند مشرف وصلني: بيشوف التفاصيل كاملة وعنده زرار
 /// إلغاء بس (مفيش قبول). طلب وصلني بيترفض تلقائيًا بعد ساعة وبياناته بتفضل في الأرشيف.
 /// مشوار المطار مجاني ومش بيترفض تلقائي: لوحده = إلغاء بس، والمشترك بيتنشر لليوزرز في المحافظة
 /// وبعد ما يكتمل المشرف بيشوف بيانات الاتنين ويقدر يشيل أي حد منه أو يلغيه.
 class WasalnyRidesScreen extends StatefulWidget {
-  const WasalnyRidesScreen({super.key});
+  const WasalnyRidesScreen({super.key, this.canAssignCaptain = false});
+
+  /// الأدمن: طلب وصلني المستني بيتسند لكابتن من تفاصيله.
+  final bool canAssignCaptain;
 
   @override
   State<WasalnyRidesScreen> createState() => _WasalnyRidesScreenState();
@@ -153,7 +157,7 @@ class _WasalnyRidesScreenState extends State<WasalnyRidesScreen> {
 
   Future<void> _open(WasalnyRide ride) async {
     final changed = await Navigator.of(context).push<bool>(
-      MaterialPageRoute(builder: (_) => WasalnyRideDetailsScreen(rideId: ride.id, initial: ride)),
+      MaterialPageRoute(builder: (_) => WasalnyRideDetailsScreen(rideId: ride.id, initial: ride, canAssignCaptain: widget.canAssignCaptain)),
     );
     if (changed == true && mounted) await _reload(silent: true);
   }
@@ -567,10 +571,13 @@ class _CancelReasonDialogState extends State<_CancelReasonDialog> {
 
 /// تفاصيل الطلب كاملة: العميل، المسار، العربية، السعر، بيانات المطار، والحالة.
 class WasalnyRideDetailsScreen extends StatefulWidget {
-  const WasalnyRideDetailsScreen({super.key, required this.rideId, this.initial});
+  const WasalnyRideDetailsScreen({super.key, required this.rideId, this.initial, this.canAssignCaptain = false});
 
   final int rideId;
   final WasalnyRide? initial;
+
+  /// الأدمن: زرار «إسناد لكابتن» لطلب وصلني المستني (مش مشوار المطار).
+  final bool canAssignCaptain;
 
   @override
   State<WasalnyRideDetailsScreen> createState() => _WasalnyRideDetailsScreenState();
@@ -633,6 +640,12 @@ class _WasalnyRideDetailsScreenState extends State<WasalnyRideDetailsScreen> {
       if (mounted) _toast(providerApplicationsServerMessage(error, 'تعذر إلغاء الطلب'));
     }
     if (mounted) setState(() => _busy = false);
+  }
+
+  Future<void> _assignCaptain(WasalnyRide ride) async {
+    if (!await showAssignCaptainSheet(context, rideId: ride.id) || !mounted) return;
+    _changed = true;
+    await _load();
   }
 
   Future<void> _publish(WasalnyRide ride) async {
@@ -757,6 +770,21 @@ class _WasalnyRideDetailsScreenState extends State<WasalnyRideDetailsScreen> {
                             ),
                             icon: const Icon(Icons.campaign_outlined),
                             label: const Text('نشر الخدمة', style: TextStyle(fontWeight: FontWeight.bold)),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      if (widget.canAssignCaptain && !ride.isAirport) ...[
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: _busy ? null : () => _assignCaptain(ride),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.primaryDark,
+                              padding: const EdgeInsets.symmetric(vertical: 13),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                            ),
+                            icon: const Icon(Icons.local_taxi_outlined),
+                            label: const Text('إسناد لكابتن', style: TextStyle(fontWeight: FontWeight.bold)),
                           ),
                         ),
                         const SizedBox(width: 8),

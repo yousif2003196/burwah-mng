@@ -328,6 +328,9 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
     final canCancel = o['canCancel'] == true;
     final cancelPending = o['cancelPending'] == true;
     final busy = _cancelling == (o['id'] as num?)?.toInt();
+    final prepLate = o['prepLate'] == true;
+    final prepExtensions = (o['prepExtensions'] as num?)?.toInt() ?? 0;
+    final prepNote = '${o['prepNote'] ?? ''}'.trim();
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -394,6 +397,33 @@ class _MerchantOrdersScreenState extends State<MerchantOrdersScreen> {
           if (note.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(note, style: TextStyle(fontSize: 11.5, color: AppColors.dangerDark)),
+          ],
+          // وقت التجهيز اللي التاجر حدده خلص والطلب لسه مش جاهز، والتاجر زوّد كام مرة وقال إيه للعميل.
+          if (prepLate || prepExtensions > 0) ...[
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Icon(Icons.alarm_rounded, size: 14, color: prepLate ? AppColors.dangerDark : AppColors.warningDark),
+                const SizedBox(width: 4),
+                Expanded(
+                  child: Text(
+                    [
+                      if (prepLate) 'متأخر عن وقت التجهيز',
+                      if (prepExtensions > 0) 'التاجر زوّد الوقت $prepExtensions مرة',
+                    ].join(' • '),
+                    style: TextStyle(
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                      color: prepLate ? AppColors.dangerDark : AppColors.warningDark,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          if (prepNote.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text('رسالة التاجر للعميل: $prepNote', style: TextStyle(fontSize: 11.5, color: AppColors.textSecondary)),
           ],
           if (cancelPending) ...[
             const SizedBox(height: 8),

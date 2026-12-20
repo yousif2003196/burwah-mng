@@ -22,6 +22,15 @@ class ComplaintLinkActionsApi {
   Future<String> warn(int complaintId, String party, String note) =>
       _post(ApiEndpoints.bossComplaintWarn(complaintId), {'party': party, 'note': note});
 
+  /// Order paid outside the platform: the seller gives [amount] back to the
+  /// buyer directly (no wallet refund).
+  Future<String> requestSellerRefund(int complaintId, double amount, String note) =>
+      _post(ApiEndpoints.bossComplaintSellerRefund(complaintId), {'amount': amount, 'note': note});
+
+  /// The buyer confirmed the seller refunded them: closes the complaint.
+  Future<String> confirmSellerRefund(int complaintId, String note) =>
+      _post(ApiEndpoints.bossComplaintSellerRefundConfirm(complaintId), {'note': note});
+
   Future<String> _post(String path, Map<String, Object?> body) async {
     try {
       final response = await _api.post<Object>(path, data: body);
@@ -42,13 +51,16 @@ class ComplaintActionFailure implements Exception {
   String toString() => message;
 }
 
-/// Compensation sheet: the amount (up to the order value) + the decision
-/// reason. Returns the server message when executed.
+/// Compensation sheet: the amount (up to [maxAmount]) + the decision
+/// reason. Returns the server message when executed. With [sellerRefund] the
+/// order was paid outside the platform, so the seller is told to give the
+/// amount back directly instead of a wallet refund.
 Future<String?> showComplaintCompensationSheet(
   BuildContext context, {
   required int complaintId,
   required double maxAmount,
   required bool isOrder,
+  bool sellerRefund = false,
 }) =>
     showModalBottomSheet<String>(
       context: context,
@@ -56,14 +68,21 @@ Future<String?> showComplaintCompensationSheet(
       useSafeArea: true,
       backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(22))),
-      builder: (_) => _CompensationSheet(complaintId: complaintId, maxAmount: maxAmount, isOrder: isOrder),
+      builder: (_) => _CompensationSheet(
+          complaintId: complaintId, maxAmount: maxAmount, isOrder: isOrder, sellerRefund: sellerRefund),
     );
 
 class _CompensationSheet extends StatefulWidget {
   final int complaintId;
   final double maxAmount;
   final bool isOrder;
-  const _CompensationSheet({required this.complaintId, required this.maxAmount, required this.isOrder});
+  final bool sellerRefund;
+  const _CompensationSheet({
+    required this.complaintId,
+    required this.maxAmount,
+    required this.isOrder,
+    required this.sellerRefund,
+  });
 
   @override
   State<_CompensationSheet> createState() => _CompensationSheetState();
@@ -86,11 +105,15 @@ class _CompensationSheetState extends State<_CompensationSheet> {
   Future<void> _submit() async {
     final amount = double.tryParse(_amount.text.trim().replaceAll(',', '.')) ?? 0;
     if (amount <= 0) {
-      setState(() => _error = 'اكتب مبلغ التعويض');
+      setState(() => _error = widget.sellerRefund ? 'اكتب المبلغ اللي البائع يرجّعه' : 'اكتب مبلغ التعويض');
       return;
     }
     if (widget.maxAmount > 0 && amount > widget.maxAmount) {
-      setState(() => _error = 'التعويض أكبر من قيمة الطلب (${widget.maxAmount.toStringAsFixed(0)} ج.م)');
+      setState(() => _error = 'المبلغ أكبر من المسموح (${widget.maxAmount.toStringAsFixed(0)} ج.م)');
+      return;
+    }
+    if (widget.sellerRefund && _note.text.trim().length < 3) {
+      setState(() => _error = 'اكتب سبب القرار');
       return;
     }
     setState(() {
@@ -98,9 +121,12 @@ class _CompensationSheetState extends State<_CompensationSheet> {
       _error = null;
     });
     try {
-      final message = await ComplaintLinkActionsApi().compensate(widget.complaintId, amount, _note.text.trim());
+      final api = ComplaintLinkActionsApi();
+      final message = widget.sellerRefund
+          ? await api.requestSellerRefund(widget.complaintId, amount, _note.text.trim())
+          : await api.compensate(widget.complaintId, amount, _note.text.trim());
       if (!mounted) return;
-      Navigator.of(context).pop(message.isEmpty ? 'اتبعت للمشرف المالي' : message);
+      Navigator.of(context).pop(message.isEmpty ? (widget.sellerRefund ? 'اتبلّغ البائع' : 'اتبعت للمشرف المالي') : message);
     } on ComplaintActionFailure catch (failure) {
       if (!mounted) return;
       setState(() {
@@ -112,21 +138,29 @@ class _CompensationSheetState extends State<_CompensationSheet> {
 
   @override
   Widget build(BuildContext context) {
-    final title = widget.isOrder
-        ? headSupervisorText(context, arabic: 'استرداد المبلغ لمحفظة العميل', english: 'Refund to wallet')
-        : headSupervisorText(context, arabic: 'تعويض العميل في المحفظة', english: 'Compensate in wallet');
+    final max = widget.maxAmount.toStringAsFixed(0);
+    final title = widget.sellerRefund
+        ? headSupervisorText(context, arabic: 'إلزام البائع يرجّع المبلغ للمشتري', english: 'Seller refunds the buyer')
+        : widget.isOrder
+            ? headSupervisorText(context, arabic: 'استرداد المبلغ لمحفظة العميل', english: 'Refund to wallet')
+            : headSupervisorText(context, arabic: 'تعويض العميل في المحفظة', english: 'Compensate in wallet');
+    final subtitle = widget.sellerRefund
+        ? headSupervisorText(context,
+            arabic: 'الدفع كان بين البائع والمشتري برّه المنصة، فالبائع هو اللي يرجّع المبلغ مباشرة (لحد $max ج.م). الشكوى بتفضل مفتوحة لحد ما المشتري يأكد.',
+            english: 'Paid outside the platform: the seller refunds directly (up to $max EGP). The complaint stays open until the buyer confirms.')
+        : widget.maxAmount > 0
+            ? headSupervisorText(context,
+                arabic: 'أقصى مبلغ $max ج.م، تقدر تقلله. المشرف المالي هو اللي هينفّذ.',
+                english: 'Up to $max EGP; you can lower it. Finance executes it.')
+            : headSupervisorText(context, arabic: 'المشرف المالي هو اللي هيضيف المبلغ لمحفظة العميل.', english: 'Finance adds it to the customer wallet.');
     return Padding(
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: SingleChildScrollView(
         child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           ComplaintSheetHeader(
             title: title,
-            subtitle: widget.maxAmount > 0
-                ? headSupervisorText(context,
-                    arabic: 'قيمة الطلب ${widget.maxAmount.toStringAsFixed(0)} ج.م، تقدر تقلل المبلغ. المشرف المالي هو اللي هينفّذ.',
-                    english: 'Order value ${widget.maxAmount.toStringAsFixed(0)} EGP; you can lower it.')
-                : headSupervisorText(context, arabic: 'المشرف المالي هو اللي هيضيف المبلغ لمحفظة العميل.', english: 'Finance adds it to the customer wallet.'),
-            icon: Icons.account_balance_wallet_outlined,
+            subtitle: subtitle,
+            icon: widget.sellerRefund ? Icons.handshake_outlined : Icons.account_balance_wallet_outlined,
             iconBackground: AppColors.successLight,
             enabled: !_busy,
           ),
@@ -162,7 +196,9 @@ class _CompensationSheetState extends State<_CompensationSheet> {
             ]),
           ),
           ComplaintSheetActions(
-            confirmLabel: headSupervisorText(context, arabic: 'إرسال للمشرف المالي', english: 'Send to finance'),
+            confirmLabel: widget.sellerRefund
+                ? headSupervisorText(context, arabic: 'بلّغ البائع', english: 'Notify the seller')
+                : headSupervisorText(context, arabic: 'إرسال للمشرف المالي', english: 'Send to finance'),
             confirmIcon: Icons.check_circle_outline,
             busy: _busy,
             onConfirm: _submit,

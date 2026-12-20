@@ -29,7 +29,13 @@ String? _s(Object? v) {
 ///   موافقة، والتجار اللي المدير التنفيذي سلّمهم له من محافظات مفيهاش مدير.
 /// - «كل التجار»: مشرف كل تاجر، ونقل أي تاجر لمشرف تاني.
 class TmMerchantsScreen extends StatefulWidget {
-  const TmMerchantsScreen({super.key, this.focusId});
+  const TmMerchantsScreen({super.key, this.focusId, this.startWithAll = false, this.onOpenMerchant});
+
+  /// Opens on «كل التجار» instead of the unassigned ones (the admin's merchants page).
+  final bool startWithAll;
+
+  /// The admin opens a merchant's account (freeze, delete, message) from here.
+  final void Function(BuildContext context, int merchantId, String name)? onOpenMerchant;
 
   /// The merchant a notification pointed at: it comes first and is outlined
   /// (the list switches to all merchants when it is not in the unassigned ones).
@@ -58,6 +64,7 @@ class _TmMerchantsScreenState extends State<TmMerchantsScreen> {
   @override
   void initState() {
     super.initState();
+    _all = widget.startWithAll;
     _load();
   }
 
@@ -464,6 +471,25 @@ class _TmMerchantsScreenState extends State<TmMerchantsScreen> {
               ),
             ],
           ),
+          if (_admin) ...[
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Icon(Icons.account_tree_outlined, size: 16, color: AppColors.textSecondary),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    _s(m['managerName']) == null ? 'من غير مدير حركة' : 'مدير الحركة: ${_s(m['managerName'])}',
+                    style: TextStyle(
+                      color: _s(m['managerName']) == null ? AppColors.warningDark : AppColors.ink,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
           const SizedBox(height: 9),
           if (busy)
             const Center(child: SizedBox.square(dimension: 22, child: CircularProgressIndicator(strokeWidth: 2)))
@@ -481,6 +507,19 @@ class _TmMerchantsScreenState extends State<TmMerchantsScreen> {
                     ),
                   ),
                 ),
+                if (widget.onOpenMerchant != null) ...[
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () => widget.onOpenMerchant!(context, id, '${m['storeName'] ?? ''}'),
+                      icon: const Icon(Icons.manage_accounts_outlined, size: 18),
+                      label: const Text('إدارة الحساب', style: TextStyle(fontSize: 12)),
+                      style: OutlinedButton.styleFrom(
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                      ),
+                    ),
+                  ),
+                ],
                 if (pending) ...[
                   const SizedBox(width: 8),
                   Expanded(

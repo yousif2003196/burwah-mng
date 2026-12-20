@@ -154,6 +154,16 @@ AdminPlatformHub adminServicesHub() => AdminPlatformHub(
               hint: (ar: 'شكاوى العملاء ومقدمي الخدمة وحلها', en: 'Customer and provider complaints and their resolution'),
               body: () => const ServicesComplaintsScreen(),
             ),
+            AdminHubEntry(
+              icon: Icons.swap_horiz_rounded,
+              color: AppColors.primaryDark,
+              title: (ar: 'توزيع الطلبات على المشرفين', en: 'Distribute requests to supervisors'),
+              hint: (
+                ar: 'اللي متعلّق عند كل مشرف، وإسناد أي عنصر لأي مشرف تاني من نفس القسم',
+                en: 'What waits with each supervisor; assign any item to another supervisor of the department',
+              ),
+              page: () => const TmPendingWorkScreen(initialType: 'services'),
+            ),
           ],
         ),
         AdminHubGroup(
@@ -209,6 +219,20 @@ AdminPlatformHub adminMerchantsHub() => AdminPlatformHub(
               ),
             ),
             AdminHubEntry(
+              icon: Icons.swap_horiz_rounded,
+              color: AppColors.primaryDark,
+              title: (ar: 'إسناد التجار للمشرفين', en: 'Assign merchants to supervisors'),
+              hint: (
+                ar: 'مشرف كل تاجر ومدير الحركة بتاعه، ونقل أي تاجر لأي مشرف تجار',
+                en: "Each merchant's supervisor and traffic manager; move any merchant to any merchants supervisor",
+              ),
+              page: () => TmMerchantsScreen(
+                startWithAll: true,
+                onOpenMerchant: (context, id, name) =>
+                    pushAdminPage(context, AdminUserDetailsScreen(userId: id, initialName: name)),
+              ),
+            ),
+            AdminHubEntry(
               icon: Icons.inventory_2_outlined,
               color: AppColors.successDark,
               title: (ar: 'منتجات التجار', en: 'Merchant products'),
@@ -245,6 +269,16 @@ AdminPlatformHub adminUserAdsHub() => AdminPlatformHub(
               title: (ar: 'بلاغات وشكاوى الإعلانات', en: 'Ad reports and complaints'),
               hint: (ar: 'بلاغات المشترين وشكاوى المزاد', en: 'Buyer reports and auction complaints'),
               page: () => const AdminProductsScreen(initialTab: 3),
+            ),
+            AdminHubEntry(
+              icon: Icons.swap_horiz_rounded,
+              color: AppColors.primaryDark,
+              title: (ar: 'توزيع الإعلانات على المشرفين', en: 'Distribute ads to supervisors'),
+              hint: (
+                ar: 'اللي متعلّق عند كل مشرف، وإسناد أي عنصر لأي مشرف تاني من نفس القسم',
+                en: 'What waits with each supervisor; assign any item to another supervisor of the department',
+              ),
+              page: () => const TmPendingWorkScreen(initialType: 'products'),
             ),
           ],
         ),
@@ -297,6 +331,16 @@ AdminPlatformHub adminCouriersHub() => AdminPlatformHub(
               title: (ar: 'تسجيلات المناديب', en: 'Courier registrations'),
               hint: (ar: 'قبول ورفض طلبات الانضمام والمستندات', en: 'Approve or reject join requests and documents'),
               body: () => const CourierApplicationsScreen(),
+            ),
+            AdminHubEntry(
+              icon: Icons.swap_horiz_rounded,
+              color: AppColors.primaryDark,
+              title: (ar: 'توزيع المناديب على المشرفين', en: 'Distribute couriers to supervisors'),
+              hint: (
+                ar: 'اللي متعلّق عند كل مشرف، وإسناد أي عنصر لأي مشرف تاني من نفس القسم',
+                en: 'What waits with each supervisor; assign any item to another supervisor of the department',
+              ),
+              page: () => const TmPendingWorkScreen(initialType: 'couriers'),
             ),
             AdminHubEntry(
               icon: Icons.map_outlined,
@@ -357,8 +401,8 @@ AdminPlatformHub adminCouriersHub() => AdminPlatformHub(
               icon: Icons.local_taxi_outlined,
               color: AppColors.info,
               title: (ar: 'رحلات وصلني', en: 'Wasalny rides'),
-              hint: (ar: 'كل الطلبات وحالتها والإلغاء', en: 'Every request, status and cancellation'),
-              body: () => const WasalnyRidesScreen(),
+              hint: (ar: 'كل الطلبات وحالتها، الإلغاء والإسناد لكابتن', en: 'Every request, status, cancellation and captain assignment'),
+              body: () => const WasalnyRidesScreen(canAssignCaptain: true),
             ),
             AdminHubEntry(
               icon: Icons.person_add_alt_outlined,
@@ -366,6 +410,16 @@ AdminPlatformHub adminCouriersHub() => AdminPlatformHub(
               title: (ar: 'مقدمي خدمة وصلني', en: 'Wasalny providers'),
               hint: (ar: 'طلبات الانضمام والقبول والرفض', en: 'Join requests, approve and reject'),
               body: () => const WasalnyProvidersScreen(),
+            ),
+            AdminHubEntry(
+              icon: Icons.swap_horiz_rounded,
+              color: AppColors.primaryDark,
+              title: (ar: 'توزيع طلبات وصلني على المشرفين', en: 'Distribute Wasalny to supervisors'),
+              hint: (
+                ar: 'اللي متعلّق عند كل مشرف، وإسناد أي عنصر لأي مشرف تاني من نفس القسم',
+                en: 'What waits with each supervisor; assign any item to another supervisor of the department',
+              ),
+              page: () => const TmPendingWorkScreen(initialType: 'wasalny'),
             ),
           ],
         ),

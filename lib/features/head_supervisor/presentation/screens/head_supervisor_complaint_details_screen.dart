@@ -114,7 +114,9 @@ class _ComplaintDetailsView extends StatelessWidget {
       context,
       title: captain
           ? headSupervisorText(context, arabic: 'إنذار للكابتن', english: 'Warn the captain')
-          : headSupervisorText(context, arabic: 'إنذار للتاجر', english: 'Warn the merchant'),
+          : details.link?.payment?.key == 'hand_cash'
+              ? headSupervisorText(context, arabic: 'إنذار للبائع', english: 'Warn the seller')
+              : headSupervisorText(context, arabic: 'إنذار للتاجر', english: 'Warn the merchant'),
       subtitle: headSupervisorText(context,
           arabic: 'بيوصله إشعار رسمي ويتسجل في الشكوى، والشكوى بتفضل مفتوحة.',
           english: 'Sent as an official notice; the complaint stays open.'),
@@ -137,6 +139,16 @@ class _ComplaintDetailsView extends StatelessWidget {
     final type = details.linkType;
     final isAd = type == 'ad';
     final supervisor = details.accusedSupervisor;
+    // Orders: how it was paid decides the fixes. The platform refunds to the
+    // wallet only what passed through it; money paid hand to hand is settled
+    // by the seller directly.
+    final payment = type == 'order' ? link?.payment : null;
+    final walletRefund = type == 'service' || (type == 'order' && (payment?.walletRefundAllowed ?? true));
+    final walletMax = payment?.refundable ?? link?.amount ?? 0;
+    final sellerRefundPending = details.sellerRefund;
+    final canAskSellerRefund = payment?.paidOutside == true && sellerRefundPending == null;
+    final sellerMax = ((link?.amount ?? 0) - (payment?.refundable ?? 0)).clamp(0, double.infinity).toDouble();
+    final handToHand = payment?.key == 'hand_cash';
     Widget gap([double h = 12]) => SizedBox(height: h);
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
@@ -185,7 +197,51 @@ class _ComplaintDetailsView extends StatelessWidget {
             ),
             gap(8),
           ],
-          if (type == 'service' || type == 'order') ...[
+          if (sellerRefundPending != null) ...[
+            ComplaintActionButton(
+              title: headSupervisorText(context,
+                  arabic: 'المشتري استلم ${sellerRefundPending.amount.toStringAsFixed(0)} ج.م من البائع، اقفل الشكوى',
+                  english: 'Buyer got ${sellerRefundPending.amount.toStringAsFixed(0)} EGP back, close'),
+              icon: Icons.task_alt,
+              busy: false,
+              primary: true,
+              onPressed: () => _closing(
+                context,
+                showComplaintNoteSheet(
+                  context,
+                  title: headSupervisorText(context, arabic: 'تأكيد إن البائع رجّع المبلغ', english: 'Confirm the seller refunded'),
+                  subtitle: headSupervisorText(context,
+                      arabic: 'اتأكد من المشتري الأول إن الفلوس وصلته، وبعدها الشكوى هتتقفل.',
+                      english: 'Check with the buyer first; the complaint will be closed.'),
+                  hint: headSupervisorText(context, arabic: 'إزاي اتأكدت (مثلاً: كلمت المشتري)', english: 'How you confirmed it'),
+                  confirmLabel: headSupervisorText(context, arabic: 'تأكيد وقفل الشكوى', english: 'Confirm and close'),
+                  icon: Icons.task_alt,
+                  iconBackground: AppColors.successLight,
+                  action: (note) => ComplaintLinkActionsApi().confirmSellerRefund(details.complaintId, note),
+                ),
+              ),
+            ),
+            gap(8),
+          ],
+          if (canAskSellerRefund) ...[
+            ComplaintActionButton(
+              title: headSupervisorText(context,
+                  arabic: 'إلزام البائع يرجّع المبلغ للمشتري مباشرة',
+                  english: 'Seller refunds the buyer directly'),
+              icon: Icons.handshake_outlined,
+              busy: false,
+              primary: true,
+              onPressed: () => _closing(
+                  context,
+                  showComplaintCompensationSheet(context,
+                      complaintId: details.complaintId,
+                      maxAmount: sellerMax,
+                      isOrder: true,
+                      sellerRefund: true)),
+            ),
+            gap(8),
+          ],
+          if (walletRefund) ...[
             ComplaintActionButton(
               title: type == 'order'
                   ? headSupervisorText(context, arabic: 'استرداد المبلغ لمحفظة العميل', english: 'Refund to the customer wallet')
@@ -197,7 +253,7 @@ class _ComplaintDetailsView extends StatelessWidget {
                   context,
                   showComplaintCompensationSheet(context,
                       complaintId: details.complaintId,
-                      maxAmount: link?.amount ?? 0,
+                      maxAmount: type == 'order' ? walletMax : link?.amount ?? 0,
                       isOrder: type == 'order')),
             ),
             gap(8),
@@ -227,7 +283,9 @@ class _ComplaintDetailsView extends StatelessWidget {
           ],
           if (type == 'order' && (link?.merchants.isNotEmpty ?? false)) ...[
             ComplaintToneButton(
-              title: headSupervisorText(context, arabic: 'إنذار للتاجر', english: 'Warn the merchant'),
+              title: handToHand
+                  ? headSupervisorText(context, arabic: 'إنذار للبائع', english: 'Warn the seller')
+                  : headSupervisorText(context, arabic: 'إنذار للتاجر', english: 'Warn the merchant'),
               icon: Icons.storefront_outlined,
               color: AppColors.warningDark,
               onPressed: () => _warn(context, details, 'merchant'),

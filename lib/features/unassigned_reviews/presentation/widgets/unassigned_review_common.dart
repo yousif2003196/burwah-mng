@@ -8,8 +8,6 @@ import 'package:barwah_app/features/unassigned_reviews/data/unassigned_reviews_a
 
 UnassignedReviewsApi get urApi => sl<UnassignedReviewsApi>();
 
-/// Item kinds as the server names them.
-const urKinds = ['products', 'used', 'services', 'wasalny', 'rides', 'provider_services', 'provider_wasalny'];
 
 String urKindLabel(BuildContext context, String kind) => switch (kind) {
       'products' => tr(context, 'إعلان منتجات', 'Product ad'),

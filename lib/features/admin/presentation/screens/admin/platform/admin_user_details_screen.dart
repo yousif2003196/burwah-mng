@@ -9,9 +9,12 @@ import 'package:barwah_app/core/state/remote_cubit.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/admin/data/admin_users_api.dart';
+import 'package:barwah_app/features/admin/presentation/widgets/admin_merchant_store_actions.dart';
 import 'package:barwah_app/features/admin/presentation/widgets/admin_user_account_actions.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/courier_supervisor_assign.dart';
 import 'package:barwah_app/features/messaging/presentation/widgets/direct_chat.dart';
 import 'package:barwah_app/features/products_unified/presentation/widgets/products_ui.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_merchants_screen.dart';
 
 /// صفحة مستخدم كاملة للأدمن (`api/Admin/users/{id}`): البيانات والتواصل (اتصال، واتساب، إيميل،
 /// محادثة مباشرة، إشعار)، الأدوار، بروفايل التاجر/المندوب/مقدم الخدمة، الكاش، المحفظة، النشاط،
@@ -63,6 +66,11 @@ class _AdminUserDetailsScreenState extends State<AdminUserDetailsScreen> {
   Future<void> _delete(String name) async {
     final done = await adminDeleteUser(context, userId: widget.userId, name: name.isEmpty ? '#${widget.userId}' : name);
     if (done && mounted) await _cubit.load();
+  }
+
+  /// أي إجراء بيرجع true لو اتنفّذ: الصفحة بتتحدّث.
+  Future<void> _then(Future<bool> action) async {
+    if (await action && mounted) await _cubit.load();
   }
 
   Future<void> _email(String email) async {
@@ -274,9 +282,49 @@ class _AdminUserDetailsScreenState extends State<AdminUserDetailsScreen> {
           (tr(context, 'أقل طلب', 'Minimum order'),
               merchant.dblOrNull('minimumOrder') == null ? '' : egp(context, merchant.dbl('minimumOrder'))),
           (tr(context, 'موقوف مؤقتًا لحد', 'Paused until'), dateOf(merchant.date('pausedUntil'))),
+          (tr(context, 'المشرف المسئول', 'Supervisor'), merchant.str('supervisorName', tr(context, 'من غير مشرف', 'None'))),
+          (tr(context, 'مدير الحركة', 'Traffic manager'), merchant.str('managerName', tr(context, 'من غير مدير حركة', 'None'))),
+          (tr(context, 'حالة المتجر', 'Store'),
+              merchant.flag('storeSuspended')
+                  ? [tr(context, 'موقوف', 'Suspended'), merchant.str('violationType'), dateOf(merchant.date('storeSuspendedUntil'))]
+                      .where((x) => x.isNotEmpty)
+                      .join(' · ')
+                  : tr(context, 'شغال', 'Active')),
         ]),
         if (merchant.str('description').isNotEmpty)
           OpsCard(child: Text(merchant.str('description'), style: TextStyle(fontSize: 13, height: 1.7, color: AppColors.textPrimary))),
+        if (!deleted)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Wrap(spacing: 8, runSpacing: 8, children: [
+              ProductAction(
+                label: tr(context, 'تعديل بيانات المتجر', 'Edit store'),
+                icon: Icons.edit_outlined,
+                onPressed: () => _then(showEditMerchantStoreSheet(context, merchantId: widget.userId, merchant: merchant)),
+              ),
+              merchant.flag('storeSuspended')
+                  ? ProductAction(
+                      label: tr(context, 'رفع إيقاف المتجر', 'Lift suspension'),
+                      icon: Icons.play_circle_outline,
+                      tone: OpsTone.success,
+                      onPressed: () => _then(reactivateMerchantStore(context, merchantId: widget.userId)),
+                    )
+                  : ProductAction(
+                      label: tr(context, 'إيقاف المتجر', 'Suspend store'),
+                      icon: Icons.pause_circle_outline,
+                      tone: OpsTone.danger,
+                      onPressed: () => _then(showSuspendMerchantStoreSheet(context, merchantId: widget.userId)),
+                    ),
+              ProductAction(
+                label: tr(context, 'نقل لمشرف تاني', 'Move to another supervisor'),
+                icon: Icons.swap_horiz_rounded,
+                onPressed: () => _then(pushPage<bool>(
+                  context,
+                  TmMerchantsScreen(focusId: widget.userId, startWithAll: true),
+                ).then((_) => true)),
+              ),
+            ]),
+          ),
       ],
 
       // ── المندوب ──
@@ -292,7 +340,18 @@ class _AdminUserDetailsScreenState extends State<AdminUserDetailsScreen> {
               courier.flag('suspended') ? [tr(context, 'أيوه', 'Yes'), dateOf(courier.date('suspendedUntil'))].where((s) => s.isNotEmpty).join(' · ') : ''),
           (tr(context, 'سبب التعليق', 'Suspension reason'), courier.str('suspensionReason')),
           (tr(context, 'الرخصة بتخلص', 'License expiry'), dateOf(courier.date('licenseExpiry'))),
+          (tr(context, 'مشرف المناديب', 'Couriers supervisor'),
+              courier.str('assignedSupervisorName', tr(context, 'حسب منطقته', 'By area'))),
         ]),
+        if (!deleted)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: ProductAction(
+              label: tr(context, 'إسناد لمشرف مناديب تاني', 'Assign to another couriers supervisor'),
+              icon: Icons.swap_horiz_rounded,
+              onPressed: () => _then(showAssignCourierSupervisorSheet(context, courierId: widget.userId)),
+            ),
+          ),
       ],
 
       // ── مقدم الخدمة ──

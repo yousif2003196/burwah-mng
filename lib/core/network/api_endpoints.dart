@@ -270,6 +270,10 @@ class ApiEndpoints {
   static String bossComplaintSuspendProvider(int id) =>
       '$_boss/complaints/$id/suspend-provider';
   static String bossComplaintWarn(int id) => '$_boss/complaints/$id/warn';
+  // Order paid outside the platform: the seller refunds the buyer directly.
+  static String bossComplaintSellerRefund(int id) => '$_boss/complaints/$id/seller-refund';
+  static String bossComplaintSellerRefundConfirm(int id) =>
+      '$_boss/complaints/$id/seller-refund/confirm';
 
   // Payout requests from the executive manager, executed by the finance
   // supervisor.

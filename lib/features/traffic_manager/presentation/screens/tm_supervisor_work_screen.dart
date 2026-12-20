@@ -9,10 +9,14 @@ import 'package:barwah_app/core/widgets/full_data_view.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/couriers_supervisor/data/models/couriers_models.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_applicant_screen.dart';
+import 'package:barwah_app/features/couriers_supervisor/presentation/widgets/courier_supervisor_assign.dart';
 import 'package:barwah_app/features/traffic_manager/data/traffic_manager_api.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_activity_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_pending_work_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_merchants_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_sup_common.dart' show TmKindInfo;
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_supervisor_detail_screen.dart';
+import 'package:barwah_app/features/traffic_manager/presentation/widgets/admin_review_reassign.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart';
 
 /// One supervisor's work report: what waits for his decision now, and what he
@@ -48,9 +52,15 @@ class _TmSupervisorWorkScreenState extends State<TmSupervisorWorkScreen> {
   String? _error;
   int _request = 0;
 
+  /// الأدمن: كل عنصر متعلّق ليه زرار «إسناد لمشرف تاني».
+  bool _admin = false;
+
   @override
   void initState() {
     super.initState();
+    TmKindInfo.load().then((info) {
+      if (mounted && info.isAdmin) setState(() => _admin = true);
+    }, onError: (_) {});
     _load(reset: true);
   }
 
@@ -215,7 +225,9 @@ class _TmSupervisorWorkScreenState extends State<TmSupervisorWorkScreen> {
                       : tr(context, 'مفيش قرارات في الفترة دي', 'No decisions in this period'),
                 ),
               for (final item in _items)
-                _status == 'pending' ? _PendingCard(item: item) : TmActivityCard(item: item, showSupervisor: false),
+                _status == 'pending'
+                    ? _PendingCard(item: item, admin: _admin, onReassigned: () => _load(reset: true))
+                    : TmActivityCard(item: item, showSupervisor: false),
               if (_loading) const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator())),
               if (head != null) ...[
                 const SizedBox(height: 8),
@@ -238,8 +250,31 @@ class _TmSupervisorWorkScreenState extends State<TmSupervisorWorkScreen> {
 /// how long it has waited. Couriers open the join request, ads and service
 /// requests open their full data (view only; the decision stays his).
 class _PendingCard extends StatelessWidget {
-  const _PendingCard({required this.item});
+  const _PendingCard({required this.item, this.admin = false, this.onReassigned});
   final Json item;
+
+  /// الأدمن يقدر يسند العنصر لمشرف تاني من نفس القسم.
+  final bool admin;
+  final VoidCallback? onReassigned;
+
+  /// زرار الإسناد للأدمن حسب نوع العنصر، أو null لو النوع ملوش إسناد من هنا.
+  Future<bool> Function(BuildContext)? _reassign() {
+    final id = item.integer('id');
+    final sub = item.str('sub');
+    if (adminReassignableSubs.contains(sub)) {
+      return (context) => showAdminReviewReassignSheet(context, sub: sub, id: id);
+    }
+    if (sub == 'courier' || sub == 'courier_docs') {
+      return (context) => showAssignCourierSupervisorSheet(context, courierId: id);
+    }
+    if (sub == 'merchant') {
+      return (context) async {
+        await pushPage<void>(context, TmMerchantsScreen(focusId: id, startWithAll: true));
+        return true;
+      };
+    }
+    return null;
+  }
 
   /// The full-data screen for ads / service requests, or null.
   ({FullDataKind kind, String path, String label})? _fullData(BuildContext context) {
@@ -305,6 +340,19 @@ class _PendingCard extends StatelessWidget {
           const SizedBox(height: 4),
           Text(item.str('note'),
               maxLines: 2, overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 12, color: AppColors.textMuted)),
+        ],
+        if (admin && _reassign() != null) ...[
+          const SizedBox(height: 8),
+          OpsButton(
+            label: item.str('sub') == 'merchant'
+                ? tr(context, 'نقل التاجر لمشرف تاني', 'Move merchant to another supervisor')
+                : tr(context, 'إسناد لمشرف تاني', 'Assign to another supervisor'),
+            icon: Icons.swap_horiz_rounded,
+            kind: OpsButtonKind.outline,
+            onPressed: () async {
+              if (await _reassign()!(context)) onReassigned?.call();
+            },
+          ),
         ],
         if (courier || full != null) ...[
           const SizedBox(height: 6),

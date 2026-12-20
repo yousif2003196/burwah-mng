@@ -432,17 +432,30 @@ class ComplaintDetails {
   final bool hasSaleChat;
   final List<SaleMessage> saleMessages;
 
+  /// How the order was paid (empty when the complaint is not on an order).
+  final String paymentLabel;
+  final String paymentNote;
+
+  /// Paid between buyer and seller outside the platform: no wallet refund.
+  final bool paidOutside;
+
   const ComplaintDetails({
     required this.complaint,
     this.timeline = const [],
     this.hasSaleChat = false,
     this.saleMessages = const [],
+    this.paymentLabel = '',
+    this.paymentNote = '',
+    this.paidOutside = false,
   });
 
   factory ComplaintDetails.fromJson(Map<String, dynamic> j) => ComplaintDetails(
         complaint: ProductComplaint.fromJson(j.obj('complaint')),
         timeline: j.objs('timeline').map(DecisionEntry.fromJson).toList(),
         hasSaleChat: j.flag('hasSaleChat'),
+        paymentLabel: j.obj('payment').str('label'),
+        paymentNote: j.obj('payment').str('note'),
+        paidOutside: j.obj('payment').flag('paidOutside'),
         saleMessages: [
           for (final m in j.objs('saleMessages'))
             (
@@ -465,6 +478,9 @@ class PurchaseRequest {
   final double? agreedPrice;
   final String imageUrl;
 
+  /// حالة المنتج (جديد/مستعمل) للشارة بس: الاتنين بيمشوا بنظام وصلني.
+  final bool used;
+
   /// under_review / approved / rejected / frozen.
   final String status;
   final String reason;
@@ -482,6 +498,7 @@ class PurchaseRequest {
     this.price = 0,
     this.agreedPrice,
     this.imageUrl = '',
+    this.used = true,
     this.status = 'under_review',
     this.reason = '',
     this.buyerNote = '',
@@ -504,6 +521,10 @@ class PurchaseRequest {
     };
   }
 
+  /// سيرفر قديم مبيبعتش الحالة: كانت طلبات الشراء كلها مستعمل.
+  static bool _usedOf(Object? condition) =>
+      '${condition ?? ''}'.trim().isEmpty || isUsedCondition(condition);
+
   factory PurchaseRequest.fromJson(Map<String, dynamic> j) => PurchaseRequest(
         id: j.integer('id'),
         adId: j.integer('adId'),
@@ -511,6 +532,7 @@ class PurchaseRequest {
         price: j.dbl('adPrice'),
         agreedPrice: j.dblOrNull('agreedPrice'),
         imageUrl: j.str('imageUrl'),
+        used: _usedOf(j['condition']),
         status: statusKey(j.str('status')),
         reason: j.str('reason'),
         buyerNote: j.str('buyerNote'),
@@ -530,6 +552,7 @@ class PurchaseRequest {
       adId: ad.integer('id'),
       title: ad.str('title'),
       price: ad.dbl('price'),
+      used: _usedOf(ad['condition']),
       imageUrl: images.isEmpty ? '' : images.first,
       status: statusKey(j.str('status')),
       reason: j.str('reason'),

@@ -62,6 +62,10 @@ class ComplaintLinkPanel extends StatelessWidget {
           icon: link.type == 'order' ? Icons.inventory_2_outlined : Icons.description_outlined,
           title: link.title,
         ),
+        if (link.payment != null) ...[
+          ComplaintPaymentBanner(payment: link.payment!),
+          const SizedBox(height: 10),
+        ],
         if (link.items.isNotEmpty) ...[
           for (final item in link.items)
             Padding(
@@ -91,6 +95,40 @@ class ComplaintLinkPanel extends StatelessWidget {
             ]),
           ),
         ],
+      ]),
+    );
+  }
+}
+
+/// How the order was paid and who holds the money: decides which fixes the
+/// complaint can get (no wallet refund for money paid outside the platform).
+class ComplaintPaymentBanner extends StatelessWidget {
+  final ComplaintPayment payment;
+  const ComplaintPaymentBanner({super.key, required this.payment});
+
+  @override
+  Widget build(BuildContext context) {
+    final outside = payment.paidOutside;
+    final color = outside ? AppColors.warningDark : AppColors.successDark;
+    final background = outside ? AppColors.warningLight : AppColors.successLight;
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(color: background, borderRadius: BorderRadius.circular(12)),
+      child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        MotionIcon(outside ? Icons.handshake_outlined : Icons.account_balance_wallet_outlined, size: 18, color: color),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(
+              headSupervisorText(context, arabic: 'طريقة الدفع: ${payment.label}', english: 'Payment: ${payment.label}'),
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.bold, color: color),
+            ),
+            if (payment.note.isNotEmpty) ...[
+              const SizedBox(height: 3),
+              Text(payment.note, style: TextStyle(fontSize: 11.5, height: 1.5, color: AppColors.ink)),
+            ],
+          ]),
+        ),
       ]),
     );
   }

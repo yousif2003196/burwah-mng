@@ -87,7 +87,7 @@ class _PurchaseDetailsScreenState extends State<PurchaseDetailsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Wrap(spacing: 6, runSpacing: 4, children: [
-                    const ConditionBadge(used: true),
+                    ConditionBadge(used: r.used),
                     OpsBadge(status.label, tone: status.tone),
                   ]),
                   const SizedBox(height: 5),

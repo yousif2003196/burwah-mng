@@ -45,6 +45,40 @@ class ComplaintLinkItem {
   const ComplaintLinkItem({required this.name, required this.quantity, required this.price});
 }
 
+/// How the complaint's order was paid. The platform refunds to the wallet
+/// only what passed through it; money paid hand to hand stays between the
+/// buyer and the seller.
+class ComplaintPayment {
+  /// hand_cash / store_cash / courier_cash / card / wallet.
+  final String key;
+  final String label;
+  final String note;
+
+  /// The most the platform can refund to the wallet (0 = nothing).
+  final double refundable;
+
+  /// The money (or most of it) went to the seller outside the platform.
+  final bool paidOutside;
+
+  bool get walletRefundAllowed => refundable > 0;
+
+  const ComplaintPayment({
+    required this.key,
+    required this.label,
+    required this.note,
+    required this.refundable,
+    required this.paidOutside,
+  });
+}
+
+/// The seller was told to refund the buyer directly (order paid outside the
+/// platform); the complaint closes once the buyer confirms.
+class ComplaintSellerRefund {
+  final double amount;
+  final DateTime? requestedAt;
+  const ComplaintSellerRefund({required this.amount, required this.requestedAt});
+}
+
 /// What the complaint is about: a service request or an order.
 class ComplaintLink {
   final String type;
@@ -63,6 +97,9 @@ class ComplaintLink {
   /// Order value (the maximum compensation).
   final double amount;
 
+  /// Orders only: how it was paid, which decides the available fixes.
+  final ComplaintPayment? payment;
+
   const ComplaintLink({
     required this.type,
     required this.id,
@@ -77,6 +114,7 @@ class ComplaintLink {
     required this.merchants,
     required this.captain,
     required this.amount,
+    this.payment,
   });
 }
 
@@ -164,6 +202,7 @@ class MerchantComplaintDetails {
   /// ad / service / order / auction / none.
   final String linkType;
   final ComplaintLink? link;
+  final ComplaintSellerRefund? sellerRefund;
 
   /// Open / InProgress / Closed.
   final String status;
@@ -173,6 +212,7 @@ class MerchantComplaintDetails {
   const MerchantComplaintDetails({
     this.linkType = 'none',
     this.link,
+    this.sellerRefund,
     this.status = '',
     required this.complaintId,
     required this.code,

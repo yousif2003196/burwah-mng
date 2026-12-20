@@ -71,6 +71,14 @@ class _ComplaintDetailsScreenState extends State<ComplaintDetailsScreen> {
     final escalation = c.escalation;
     return [
       _Subject(complaint: c),
+      if (details.paymentLabel.isNotEmpty)
+        OpsNote(
+          [
+            tr(context, 'طريقة الدفع: ${details.paymentLabel}', 'Payment: ${details.paymentLabel}'),
+            if (details.paymentNote.isNotEmpty) details.paymentNote,
+          ].join('\n'),
+          tone: details.paidOutside ? OpsTone.warning : OpsTone.success,
+        ),
       if (escalation != null)
         OpsNote(
           [

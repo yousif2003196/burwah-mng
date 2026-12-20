@@ -45,6 +45,7 @@ import 'package:barwah_app/features/merchants/presentation/screens/merchant_stor
 import 'package:barwah_app/features/scope_requests/presentation/screens/scope_expansion_screen.dart';
 import 'package:barwah_app/features/scope_requests/presentation/screens/scope_requests_inbox_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_server_escalations_screen.dart';
+import 'package:barwah_app/features/merchants/presentation/screens/merchant_orders_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/merchant_registration_review_screen.dart';
 import 'package:barwah_app/features/merchants/presentation/screens/supervised_merchants_screen.dart';
 import 'package:barwah_app/features/finance/presentation/screens/finance_gate_screen.dart';
@@ -264,6 +265,7 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
 
   IconData _iconFor(String type) => switch (_baseType(type)) {
         'merchant_pending' => Icons.how_to_reg_outlined,
+        'merchant_order_late' => Icons.alarm_rounded,
         'merchant_withdrawal' => Icons.account_balance_wallet_outlined,
         'product_review' || 'ad_review' => Icons.inventory_2_outlined,
         'product_promotion' => Icons.workspace_premium_outlined,
@@ -603,6 +605,13 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
     // تاجر اتوزع على مشرف التجار (مش مستني مراجعة): قائمة تجاره والتاجر ده أولها.
     if (AuthSession.backendRole == 'SupervisorForMerchant' && n.type == 'merchant_assigned') {
       return SupervisedMerchantsScreen(focusId: n.refId);
+    }
+    // طلب عدّى وقت التجهيز اللي التاجر حدده: طلبات التاجر نفسه (المتأخر عليه علامة حمرا).
+    if (AuthSession.backendRole == 'SupervisorForMerchant' && n.type == 'merchant_order_late') {
+      final id = n.refId;
+      if (id == null || id <= 0) return null;
+      final store = n.title.replaceFirst('طلب متأخر عند ', '').trim();
+      return MerchantOrdersScreen(merchantId: id, merchantName: store);
     }
     if (AuthSession.backendRole == 'Accountant') return _financeTarget(n);
     if (AuthSession.backendRole == 'SupervisorUsed') return _wasalnyTarget(n);

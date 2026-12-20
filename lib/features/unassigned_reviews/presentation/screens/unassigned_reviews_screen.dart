@@ -34,6 +34,11 @@ class _UnassignedReviewsScreenState extends State<UnassignedReviewsScreen> {
   String? _kind;
   UrJson _counts = const {};
 
+  /// Kinds whose filter chips show, as the server sends them: a traffic
+  /// manager gets his own sections only (none for the merchants one), the
+  /// general manager and the executive get all. Empty until the first load.
+  List<String> _kinds = const [];
+
   /// For the executive: the general traffic manager who handles the items still
   /// waiting for assignment (they are hidden from him while one exists).
   UrJson? _generalManager;
@@ -45,6 +50,7 @@ class _UnassignedReviewsScreenState extends State<UnassignedReviewsScreen> {
       if (mounted) {
         setState(() {
           _counts = data.obj('counts');
+          _kinds = data.strs('kinds');
           _generalManager = data.objOrNull('generalManager');
         });
       }
@@ -133,12 +139,15 @@ class _UnassignedReviewsScreenState extends State<UnassignedReviewsScreen> {
             index: statuses.indexOf(_status),
             onChanged: (i) => _setStatus(statuses[i]),
           ),
-          const SizedBox(height: 12),
-          OpsChips(chips: [
-            OpsChipData(tr(context, 'الكل', 'All'), selected: _kind == null, onTap: () => _setKind(null)),
-            for (final k in urKinds)
-              OpsChipData(urKindFilterLabel(context, k), selected: _kind == k, onTap: () => _setKind(k)),
-          ]),
+          // فلاتر الأقسام اللي تخص الحساب بس؛ قسم واحد أو مفيش (مدير حركة التجار) = من غير فلاتر.
+          if (_kinds.length > 1) ...[
+            const SizedBox(height: 12),
+            OpsChips(chips: [
+              OpsChipData(tr(context, 'الكل', 'All'), selected: _kind == null, onTap: () => _setKind(null)),
+              for (final k in _kinds)
+                OpsChipData(urKindFilterLabel(context, k), selected: _kind == k, onTap: () => _setKind(k)),
+            ]),
+          ],
         ],
         builder: (context, data) {
           final items = _ordered(data.objs('items'));

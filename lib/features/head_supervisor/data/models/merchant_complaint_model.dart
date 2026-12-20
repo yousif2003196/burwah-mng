@@ -49,6 +49,7 @@ class MerchantComplaintDetailsModel extends MerchantComplaintDetails {
     required super.evidences,
     super.linkType,
     super.link,
+    super.sellerRefund,
     super.status,
   });
 
@@ -60,9 +61,16 @@ class MerchantComplaintDetailsModel extends MerchantComplaintDetails {
     final id = BossJson.integer(json['complaintId']);
     final code = BossJson.text(json['code']);
     final linkJson = BossJson.map(json['link']);
+    final sellerRefund = BossJson.map(json['sellerRefund']);
     return MerchantComplaintDetailsModel(
       linkType: BossJson.text(json['linkType']).isEmpty ? 'none' : BossJson.text(json['linkType']),
       link: linkJson.isEmpty ? null : _link(linkJson),
+      sellerRefund: sellerRefund.isEmpty
+          ? null
+          : ComplaintSellerRefund(
+              amount: _number(sellerRefund['amount']),
+              requestedAt: BossJson.date(sellerRefund['requestedAt']),
+            ),
       status: BossJson.text(json['status']),
       complaintId: id,
       code: code.isEmpty ? '#$id' : code,
@@ -139,6 +147,18 @@ class MerchantComplaintDetailsModel extends MerchantComplaintDetails {
       ],
       captain: party(j['captain']),
       amount: _number(j['amount']),
+      payment: _payment(BossJson.map(j['payment'])),
+    );
+  }
+
+  static ComplaintPayment? _payment(Map<String, dynamic> j) {
+    if (j.isEmpty) return null;
+    return ComplaintPayment(
+      key: BossJson.text(j['key']),
+      label: BossJson.text(j['label']),
+      note: BossJson.text(j['note']),
+      refundable: _number(j['refundable']),
+      paidOutside: j['paidOutside'] == true,
     );
   }
 }
