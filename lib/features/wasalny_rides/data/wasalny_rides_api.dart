@@ -49,8 +49,6 @@ class WasalnyRide {
   final String? flightTime;
   final int? passengers;
   final int? luggage;
-  final int? largeLuggage;
-  final int? smallLuggage;
   final bool isShared;
 
   /// مشوار المطار: new | awaiting_publish | published | full | expired | cancelled.
@@ -112,8 +110,6 @@ class WasalnyRide {
     this.flightTime,
     this.passengers,
     this.luggage,
-    this.largeLuggage,
-    this.smallLuggage,
     this.isShared = false,
     this.stage,
     this.stageAr,
@@ -164,8 +160,6 @@ class WasalnyRide {
         flightTime: _s(json['flightTime']),
         passengers: _ni(json['passengers']),
         luggage: _ni(json['luggage']),
-        largeLuggage: _ni(json['largeLuggage']),
-        smallLuggage: _ni(json['smallLuggage']),
         isShared: _b(json['isShared']),
         stage: _s(json['stage']),
         stageAr: _s(json['stageAr']),
@@ -203,8 +197,6 @@ class WasalnyRidePerson {
   final String? image;
   final int passengers;
   final int luggage;
-  final int? largeLuggage;
-  final int? smallLuggage;
   final String? flightTime;
   final DateTime? joinedAt;
 
@@ -222,8 +214,6 @@ class WasalnyRidePerson {
     this.image,
     this.passengers = 1,
     this.luggage = 0,
-    this.largeLuggage,
-    this.smallLuggage,
     this.flightTime,
     this.joinedAt,
     this.address,
@@ -240,8 +230,6 @@ class WasalnyRidePerson {
         image: _s(json['image']),
         passengers: json['passengers'] == null ? 1 : _i(json['passengers']),
         luggage: _i(json['luggage']),
-        largeLuggage: _ni(json['largeLuggage']),
-        smallLuggage: _ni(json['smallLuggage']),
         flightTime: _s(json['flightTime']),
         joinedAt: providerApplicationsDate(json['joinedAt']),
         address: _s(json['address']),
@@ -249,14 +237,8 @@ class WasalnyRidePerson {
         longitude: (json['longitude'] as num?)?.toDouble(),
       );
 
-  /// المرافقين والشنط، زي «1 مرافق • شنطة كبيرة 1 + صغيرة 1».
-  String get partyText => [
-        '${passengers - 1} مرافق',
-        if (largeLuggage != null || smallLuggage != null)
-          'شنط كبيرة ${largeLuggage ?? 0} + صغيرة ${smallLuggage ?? 0}'
-        else
-          '$luggage شنط',
-      ].join(' • ');
+  /// المرافقين والشنط، زي «1 مرافق • 1 شنط».
+  String get partyText => '${passengers - 1} مرافق • $luggage شنط';
 }
 
 /// طلب انضمام مقدم خدمة وصلني (بيانات العربية والرخص).

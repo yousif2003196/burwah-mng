@@ -231,6 +231,8 @@ class ProductPromotionApiDataSource {
       paymentConfirmedByFinance: true,
       status: _statusFrom(json),
       adWaiting: json['adWaiting'] == true,
+      queuePosition: (json['queuePosition'] as num?)?.toInt(),
+      sellerUserId: (json['userId'] as num?)?.toInt(),
       adPendingReview: json['adPendingReview'] == true,
       governorate: () {
         final g = '${json['governorate'] ?? ''}'.trim();

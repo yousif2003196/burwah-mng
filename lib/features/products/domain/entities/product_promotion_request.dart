@@ -54,6 +54,12 @@ class ProductPromotionRequest {
   /// hasn't started yet).
   final bool adWaiting;
 
+  /// مكان الإعلان في طابور VIP بتاع محافظته (1 = اللي عليه الدور)، لو [adWaiting].
+  final int? queuePosition;
+
+  /// رقم حساب صاحب الإعلان (اللي طلب الترويج).
+  final int? sellerUserId;
+
   /// الإعلان نفسه لسه مستني المراجعة: قبول الترويج بينشره كمان.
   final bool adPendingReview;
 
@@ -121,6 +127,8 @@ class ProductPromotionRequest {
     this.decisionNote,
     this.paymentNote,
     this.adWaiting = false,
+    this.queuePosition,
+    this.sellerUserId,
     this.adPendingReview = false,
     this.offer,
     this.exactAmount,
@@ -163,6 +171,8 @@ class ProductPromotionRequest {
       decisionNote: decisionNote ?? this.decisionNote,
       paymentNote: paymentNote,
       adWaiting: adWaiting,
+      queuePosition: queuePosition,
+      sellerUserId: sellerUserId,
       adPendingReview: adPendingReview,
       offer: offer,
       exactAmount: exactAmount,

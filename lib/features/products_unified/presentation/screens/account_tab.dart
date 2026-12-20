@@ -14,6 +14,7 @@ import 'package:barwah_app/features/products_unified/presentation/controllers/pr
 import 'package:barwah_app/features/products_unified/presentation/screens/audit_log_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/change_password_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/deal_review_screen.dart';
+import 'package:barwah_app/features/products_unified/presentation/screens/used_orders_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/escalations_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/permissions_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/products_chats_screen.dart';
@@ -201,6 +202,12 @@ class _AccountTabState extends State<AccountTab> with AutomaticKeepAliveClientMi
       );
 
   List<Widget> _links() => [
+        OpsMenuTile(
+          icon: Icons.recycling_outlined,
+          title: tr(context, 'طلبات المستعمل', 'Used-goods orders'),
+          hint: tr(context, 'وافق أو ارفض طلبات منطقتك خلال 24 ساعة', 'Approve or reject your area’s orders within 24 hours'),
+          onTap: () => _open(const UsedOrdersScreen()),
+        ),
         OpsMenuTile(
           icon: Icons.photo_camera_outlined,
           title: tr(context, 'مراجعة البيع بين المستخدمين', 'User deals review'),

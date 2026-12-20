@@ -30,6 +30,7 @@ import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cod
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_settlements_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/deal_review_screen.dart';
+import 'package:barwah_app/features/products_unified/presentation/screens/used_orders_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_orders_monitor_screen.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/screens/tm_decisions_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_complaints_screen.dart';
@@ -512,6 +513,8 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
           ? CourierOrderReviewDetailsScreen(orderId: id, canSupervise: !finance, canFinance: finance || admin)
           : CourierOrderReviewScreen(canSupervise: !finance, canFinance: finance || admin);
     }
+    // طلب فيه منتجات مستعملة مستني موافقة مشرف المستعمل.
+    if (n.type == 'used_order') return UsedOrdersScreen(focusOrderId: n.refId);
     // بيع بين مستخدمين: مراجعة الصور (مشرف المنتجات) أو إيداع مستحقات البائع (المدير المالي).
     if (n.type == 'deal_review') {
       final role = AuthSession.backendRole;

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -21,7 +23,13 @@ import 'package:barwah_app/features/products_unified/presentation/widgets/promot
 
 /// تاب الترويج: الطلبات (جديد ومستعمل) وطلبات حذف إعلانات VIP.
 class PromotionsTab extends StatefulWidget {
-  const PromotionsTab({super.key, this.initialDeletions = false, this.focusOfferId, this.focusAdId});
+  const PromotionsTab({
+    super.key,
+    this.initialDeletions = false,
+    this.focusOfferId,
+    this.focusAdId,
+    this.ownerProfile,
+  });
 
   /// يفتح على طلبات حذف VIP (من الإشعار).
   final bool initialDeletions;
@@ -31,6 +39,9 @@ class PromotionsTab extends StatefulWidget {
 
   /// إشعار طلب حذف VIP: طلب الإعلان ده بيطلع أول القايمة ومتعلّم.
   final int? focusAdId;
+
+  /// صفحة حساب صاحب الإعلان (الإدارة بس بتبعتها): بتظهر زرار «ملف المعلن» في التفاصيل.
+  final OwnerProfileBuilder? ownerProfile;
 
   @override
   State<PromotionsTab> createState() => _PromotionsTabState();
@@ -47,18 +58,35 @@ class _PromotionsTabState extends State<PromotionsTab> with AutomaticKeepAliveCl
   @override
   bool get wantKeepAlive => true;
 
+  /// متابعة أول بأول: الشاشة بتتحدث لوحدها طول ما هي قدامك.
+  static const _liveEvery = Duration(seconds: 30);
+  Timer? _live;
+
   @override
   void initState() {
     super.initState();
     productsRevision.addListener(_cubit.load);
+    _live = Timer.periodic(_liveEvery, (_) => _refreshIfVisible());
+  }
+
+  /// مبيحدثش وهي مستخبية (تاب تاني أو صفحة فوقها) ولا وهو بيحمّل أصلًا.
+  void _refreshIfVisible() {
+    if (!mounted || !TickerMode.valuesOf(context).enabled) return;
+    if (ModalRoute.of(context)?.isCurrent == false) return;
+    final state = _cubit.state;
+    if (state is RemoteLoaded<PromotionsData> && !state.refreshing) _cubit.load();
   }
 
   @override
   void dispose() {
+    _live?.cancel();
     productsRevision.removeListener(_cubit.load);
     _cubit.close();
     super.dispose();
   }
+
+  void _open(ProductPromotionRequest r) =>
+      pushPage<void>(context, PromotionDetailsScreen(request: r, ownerProfile: widget.ownerProfile));
 
   /// The request the offer notification is about: its stage is shown and its details open.
   void _openFocusedOffer(PromotionsData data) {
@@ -68,7 +96,7 @@ class _PromotionsTabState extends State<PromotionsTab> with AutomaticKeepAliveCl
       (r) => int.tryParse(r.offer?.id ?? ''),
       (r) {
         setState(() => _stage = stageOf(r));
-        pushPage<void>(context, PromotionDetailsScreen(request: r));
+        _open(r);
       },
     );
   }
@@ -102,21 +130,28 @@ class _PromotionsTabState extends State<PromotionsTab> with AutomaticKeepAliveCl
   List<Widget> _header(PromotionsData? data) {
     final waiting = data == null ? null : _inStage(data, PromotionStage.needsDecision);
     final active = data == null ? null : _inStage(data, PromotionStage.active);
+    final queued = data == null ? null : _inStage(data, PromotionStage.queued);
     return [
       ProductsStatsRow(tiles: [
         ProductsStatTile(
           dark: true,
           value: waiting == null ? '—' : '${waiting.length}',
-          label: tr(context, 'مستني قرارك', 'Your decision'),
+          label: tr(context, 'مستني قرار', 'Awaiting decision'),
           detail: waiting == null ? '' : splitText(context, SplitCount.of(waiting.map((r) => r.used))),
           onTap: () => setState(() => _stage = PromotionStage.needsDecision),
         ),
         ProductsStatTile(
+          value: queued == null ? '—' : '${queued.length}',
+          label: tr(context, 'في الطابور', 'In queue'),
+          valueColor: (queued?.isNotEmpty ?? false) ? AppColors.warning : null,
+          onTap: () => setState(() => _stage = PromotionStage.queued),
+        ),
+        ProductsStatTile(
           value: active == null ? '—' : '${active.length}',
-          label: tr(context, 'ترويج نشط', 'Active'),
+          label: tr(context, 'شغال دلوقتي', 'Running'),
           detail: data == null || data.vipLimit == 0
               ? ''
-              : tr(context, 'VIP: ${data.vipRunning} من ${data.vipLimit}', 'VIP: ${data.vipRunning} of ${data.vipLimit}'),
+              : tr(context, 'VIP ${data.vipRunning}/${data.vipLimit}', 'VIP ${data.vipRunning}/${data.vipLimit}'),
           onTap: () => setState(() => _stage = PromotionStage.active),
         ),
         ProductsStatTile(
@@ -152,19 +187,34 @@ class _PromotionsTabState extends State<PromotionsTab> with AutomaticKeepAliveCl
   String _stageLabel(PromotionStage stage) => switch (stage) {
         PromotionStage.needsDecision => tr(context, 'مستني قرارك', 'Your decision'),
         PromotionStage.negotiating => tr(context, 'في تفاوض', 'Negotiating'),
-        PromotionStage.active => tr(context, 'نشط', 'Active'),
+        PromotionStage.queued => tr(context, 'في الطابور', 'In queue'),
+        PromotionStage.active => tr(context, 'شغال', 'Running'),
         PromotionStage.archive => tr(context, 'الأرشيف', 'Archive'),
       };
 
   List<Widget> _requests(PromotionsData data, PromotionStage stage) {
     final rows = _inStage(data, stage).where((r) => _condition.matches(r.used)).toList();
+    if (stage == PromotionStage.queued) rows.sort(_queueOrder);
     return [
-      if (stage == PromotionStage.active)
-        for (final area in data.vipAreas) _VipCapacity(area: area),
+      if (stage == PromotionStage.queued)
+        OpsNote(
+          tr(context, 'إعلانات VIP اتوافق عليها ومستنية مكان يفضى في بنر محافظتها. مدتها بتبدأ من أول ما تظهر، والطابور بيمشي لوحده بالترتيب.',
+              'Approved VIP ads waiting for a free place in their governorate banner. Their days start once they show; the queue moves by itself.'),
+        ),
+      if (stage == PromotionStage.active || stage == PromotionStage.queued)
+        for (final area in data.vipAreas)
+          if (stage == PromotionStage.active || area.waiting > 0) _VipCapacity(area: area),
       if (rows.isEmpty)
         OpsEmpty(icon: Icons.workspace_premium_outlined, text: tr(context, 'مفيش طلبات ترويج هنا', 'No promotions here')),
-      for (final r in rows) _PromotionCard(request: r),
+      for (final r in rows) _PromotionCard(request: r, onOpen: () => _open(r)),
     ];
+  }
+
+  /// الطابور بالمحافظة وبعدين بالدور جواها.
+  static int _queueOrder(ProductPromotionRequest a, ProductPromotionRequest b) {
+    final byArea = (a.governorate ?? '').compareTo(b.governorate ?? '');
+    if (byArea != 0) return byArea;
+    return (a.queuePosition ?? 1 << 30).compareTo(b.queuePosition ?? 1 << 30);
   }
 
   List<Widget> _deletions(PromotionsData data) {
@@ -189,14 +239,16 @@ class _VipCapacity extends StatelessWidget {
 }
 
 class _PromotionCard extends StatelessWidget {
-  const _PromotionCard({required this.request});
+  const _PromotionCard({required this.request, required this.onOpen});
   final ProductPromotionRequest request;
+  final VoidCallback onOpen;
 
   @override
   Widget build(BuildContext context) {
     final r = request;
     final offer = r.offer;
-    void open() => pushPage<void>(context, PromotionDetailsScreen(request: r));
+    final open = onOpen;
+    final timing = promotionTimingText(context, r);
     return OpsCard(
       padding: const EdgeInsets.all(12),
       onTap: open,
@@ -236,6 +288,14 @@ class _PromotionCard extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: cardMetaStyle,
                     ),
+                    if (timing.isNotEmpty)
+                      Text(
+                        timing,
+                        style: cardMetaStyle.copyWith(
+                          color: r.adWaiting ? AppColors.warning : AppColors.success,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
                   ],
                 ),
               ),

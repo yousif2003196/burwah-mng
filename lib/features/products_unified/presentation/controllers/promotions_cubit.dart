@@ -19,14 +19,15 @@ class PromotionsData {
   int get vipLimit => vipAreas.fold(0, (sum, g) => sum + g.limit);
 }
 
-enum PromotionStage { needsDecision, negotiating, active, archive }
+enum PromotionStage { needsDecision, negotiating, queued, active, archive }
 
 /// العرض اللي بعته المشرف ولسه البائع مردّش = في تفاوض. رد البائع بسعر تاني = محتاج قرار.
+/// VIP اتوافق عليه ومستني مكان في بنر محافظته = في الطابور (مدته لسه مابدأتش).
 PromotionStage stageOf(ProductPromotionRequest r) {
   final waitingSeller = r.offer != null && r.offer!.isPending && !r.offer!.fromUser;
   return switch (r.status) {
     ProductPromotionStatus.pending => waitingSeller ? PromotionStage.negotiating : PromotionStage.needsDecision,
-    ProductPromotionStatus.active => PromotionStage.active,
+    ProductPromotionStatus.active => r.adWaiting ? PromotionStage.queued : PromotionStage.active,
     _ => PromotionStage.archive,
   };
 }

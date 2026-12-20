@@ -17,6 +17,28 @@ extension PromotionPlan on ProductPromotionRequest {
   bool get isVip => packageKey == 'premium';
 }
 
+/// صفحة حساب صاحب الإعلان (userId، الاسم). الإدارة بس بتبعتها، فالمشرفين مايشوفوهاش.
+typedef OwnerProfileBuilder = Widget Function(int userId, String name);
+
+/// سطر التوقيت للمتابعة: دوره في طابور VIP، أو فاضل قد إيه على الترويج الشغال.
+String promotionTimingText(BuildContext context, ProductPromotionRequest r) {
+  if (r.status != ProductPromotionStatus.active) return '';
+  final area = (r.governorate ?? '').isEmpty ? tr(context, 'من غير محافظة', 'no governorate') : r.governorate!;
+  if (r.adWaiting) {
+    final place = r.queuePosition;
+    return place == null
+        ? tr(context, 'في طابور VIP · $area', 'In the VIP queue · $area')
+        : place == 1
+            ? tr(context, 'عليه الدور في طابور $area', 'Next in the $area queue')
+            : tr(context, 'رقم $place في طابور $area', 'No. $place in the $area queue');
+  }
+  final left = r.endsAt?.difference(DateTime.now());
+  if (left == null || left.isNegative) return '';
+  if (left.inDays >= 1) return tr(context, 'شغال · فاضل ${daysText(context, left.inDays)}', 'Running · ${left.inDays} d left');
+  if (left.inHours >= 1) return tr(context, 'شغال · فاضل ${left.inHours} ساعة', 'Running · ${left.inHours} h left');
+  return tr(context, 'شغال · فاضل ${left.inMinutes} دقيقة', 'Running · ${left.inMinutes} min left');
+}
+
 String daysText(BuildContext context, int days) => switch (days) {
       1 => tr(context, 'يوم', '1 day'),
       2 => tr(context, 'يومين', '2 days'),

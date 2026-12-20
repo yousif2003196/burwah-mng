@@ -16,6 +16,7 @@ import 'package:barwah_app/features/products_unified/presentation/screens/ad_det
 import 'package:barwah_app/features/products_unified/presentation/screens/complaint_details_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/complaints_tab.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/deal_review_screen.dart';
+import 'package:barwah_app/features/products_unified/presentation/screens/used_orders_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/escalations_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/promotions_tab.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/purchase_details_screen.dart';
@@ -41,6 +42,7 @@ Widget? productsNoticeTarget(BuildContext context, ProductsNotice notice) {
     'tm_decision_overridden' ||
     'tm_decision_confirmed' =>
       id > 0 ? AdDetailsScreen(adId: id) : null,
+    'used_order' => UsedOrdersScreen(focusOrderId: notice.refId),
     'deal_review' => id > 0
         ? DealReviewDetailsScreen(orderId: id, canSupervise: true, canFinance: false)
         : const DealReviewScreen(),

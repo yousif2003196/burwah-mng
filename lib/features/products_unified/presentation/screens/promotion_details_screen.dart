@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:barwah_app/core/auth/supervisor_scope.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
@@ -17,9 +19,12 @@ import 'package:barwah_app/features/products_unified/presentation/widgets/promot
 
 /// تفاصيل طلب الترويج: الدفع، مكان VIP، والتفاوض على المدة والسعر.
 class PromotionDetailsScreen extends StatefulWidget {
-  const PromotionDetailsScreen({super.key, required this.request});
+  const PromotionDetailsScreen({super.key, required this.request, this.ownerProfile});
 
   final ProductPromotionRequest request;
+
+  /// الإدارة: زرار «ملف المعلن» بيفتح حسابه.
+  final OwnerProfileBuilder? ownerProfile;
 
   @override
   State<PromotionDetailsScreen> createState() => _PromotionDetailsScreenState();
@@ -50,7 +55,7 @@ class _PromotionDetailsScreenState extends State<PromotionDetailsScreen> {
       body: OpsRemoteList<OfferThread>(
         cubit: _thread,
         padding: kProductsPagePadding,
-        header: [_Summary(request: r)],
+        header: [_Summary(request: r), _Advertiser(request: r, profile: widget.ownerProfile)],
         builder: (context, thread) => [
           _Negotiation(thread: thread, request: r, onChanged: _thread.load),
         ],
@@ -141,11 +146,13 @@ class _Summary extends StatelessWidget {
           (tr(context, 'المبلغ', 'Amount'), egp(context, r.amount)),
           (tr(context, 'المدة', 'Duration'), daysText(context, r.durationDays)),
           (tr(context, 'طريقة الدفع', 'Payment'), (r.paymentNote ?? '').trim()),
-          (tr(context, 'البائع', 'Seller'), r.merchantNameAr),
+          (tr(context, 'اتطلب', 'Requested'), '${dateOf(r.requestedAt)} · ${ago(context, r.requestedAt)}'),
           (tr(context, 'المكان', 'Location'), [r.governorate ?? '', r.adCity].where((s) => s.isNotEmpty).join(' · ')),
           (tr(context, 'القسم', 'Category'), r.adCategory),
           (tr(context, 'ينتهي', 'Ends'), dateOf(r.endsAt)),
         ]),
+        if (promotionTimingText(context, r).isNotEmpty)
+          OpsNote(promotionTimingText(context, r), tone: r.adWaiting ? OpsTone.warning : OpsTone.success),
         if (r.isVip && r.vipLimitHere != null)
           OpsCard(
             padding: const EdgeInsets.all(12),
@@ -156,18 +163,94 @@ class _Summary extends StatelessWidget {
               waiting: r.vipWaitingHere ?? 0,
             ),
           ),
-        if (adId != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 12),
-            child: ProductAction(
-              label: tr(context, 'محادثة البائع', 'Chat with the seller'),
-              icon: Icons.forum_outlined,
-              onPressed: () => pushPage<void>(
-                context,
-                AdOwnerChatScreen(adId: adId, adTitle: r.merchantNameAr, subtitle: r.productNameAr),
+      ],
+    );
+  }
+}
+
+/// المعلن: صاحب الإعلان اللي طلب الترويج، وطرق الوصول له.
+class _Advertiser extends StatelessWidget {
+  const _Advertiser({required this.request, this.profile});
+  final ProductPromotionRequest request;
+  final OwnerProfileBuilder? profile;
+
+  Future<void> _call(BuildContext context, String phone) async {
+    final ok = await launchUrl(Uri(scheme: 'tel', path: phone));
+    if (ok || !context.mounted) return;
+    await Clipboard.setData(ClipboardData(text: phone));
+    if (context.mounted) showProductsMessage(context, tr(context, 'اتنسخ الرقم', 'Number copied'), ok: true);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final r = request;
+    final adId = r.adId;
+    final userId = r.sellerUserId;
+    final phone = r.sellerPhone;
+    final openProfile = profile;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        OpsSectionTitle(tr(context, 'المعلن', 'Advertiser')),
+        OpsCard(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  CircleAvatar(
+                    radius: 20,
+                    backgroundColor: AppColors.infoLight,
+                    child: Icon(Icons.person_outline, color: AppColors.primaryDark),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(r.merchantNameAr, style: cardTitleStyle),
+                        Text(
+                          [
+                            if (phone.isNotEmpty) phone,
+                            if (userId != null) tr(context, 'حساب #$userId', 'Account #$userId'),
+                            r.used ? tr(context, 'إعلان مستعمل', 'Used ad') : tr(context, 'منتج جديد', 'New product'),
+                          ].join(' · '),
+                          style: cardMetaStyle,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ),
+              const SizedBox(height: 10),
+              OpsButtonRow(children: [
+                if (phone.isNotEmpty)
+                  ProductAction(
+                    label: tr(context, 'اتصال', 'Call'),
+                    icon: Icons.call_outlined,
+                    onPressed: () => _call(context, phone),
+                  ),
+                if (adId != null)
+                  ProductAction(
+                    label: tr(context, 'محادثة', 'Chat'),
+                    icon: Icons.forum_outlined,
+                    onPressed: () => pushPage<void>(
+                      context,
+                      AdOwnerChatScreen(adId: adId, adTitle: r.merchantNameAr, subtitle: r.productNameAr),
+                    ),
+                  ),
+                if (openProfile != null && userId != null)
+                  ProductAction(
+                    label: tr(context, 'ملف المعلن', 'Profile'),
+                    icon: Icons.badge_outlined,
+                    solid: true,
+                    onPressed: () => pushPage<void>(context, openProfile(userId, r.merchantNameAr)),
+                  ),
+              ]),
+            ],
           ),
+        ),
       ],
     );
   }

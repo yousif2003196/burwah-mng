@@ -22,6 +22,7 @@ import 'package:barwah_app/features/merchants/presentation/screens/merchant_regi
 import 'package:barwah_app/features/merchants/presentation/screens/merchants_dashboard_screen.dart';
 import 'package:barwah_app/features/products/presentation/screens/vip_banners_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/promotions_tab.dart';
+import 'package:barwah_app/features/admin/presentation/screens/admin/platform/admin_user_details_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/provider_applications_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_complaints_screen.dart';
 import 'package:barwah_app/features/services_supervisor/presentation/screens/services_providers_screen.dart';
@@ -255,15 +256,16 @@ AdminPlatformHub adminUserAdsHub() => AdminPlatformHub(
               icon: Icons.workspace_premium_outlined,
               color: AppColors.warning,
               title: (ar: 'الإعلانات الممولة', en: 'Paid promotions'),
-              hint: (ar: 'طلبات VIP والمميز والعروض', en: 'VIP and featured requests and offers'),
-              body: () => const PromotionsTab(),
+              hint: (ar: 'المستني قرار والطابور والشغال دلوقتي، وتفاصيل كل إعلان ومعلنه',
+                  en: 'Awaiting, queued and running, with each ad and its advertiser'),
+              body: () => const PromotionsTab(ownerProfile: _advertiserProfile),
             ),
             AdminHubEntry(
               icon: Icons.delete_sweep_outlined,
               color: AppColors.danger,
               title: (ar: 'طلبات حذف إعلانات VIP', en: 'VIP deletion requests'),
               hint: (ar: 'الموافقة مع رد الفلوس أو الرفض', en: 'Approve with refund or reject'),
-              body: () => const PromotionsTab(initialDeletions: true),
+              body: () => const PromotionsTab(initialDeletions: true, ownerProfile: _advertiserProfile),
             ),
             AdminHubEntry(
               icon: Icons.view_carousel_outlined,
@@ -505,3 +507,6 @@ AdminPlatformHub adminTrafficHub() => AdminPlatformHub(
         ),
       ],
     );
+
+/// ملف المعلن من شاشة الإعلانات الممولة.
+Widget _advertiserProfile(int userId, String name) => AdminUserDetailsScreen(userId: userId, initialName: name);

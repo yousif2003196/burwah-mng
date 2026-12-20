@@ -325,13 +325,10 @@ class _StatsStrip extends StatelessWidget {
           tile('طلبات النهارده', s.todayRequests, AppColors.textPrimary),
           const SizedBox(width: 6),
           tile('اتلغت النهارده', s.cancelledToday, AppColors.dangerDark),
-          const SizedBox(width: 6),
-          tile('رفض تلقائي', s.autoRejectedToday, AppColors.warningDark),
         ]),
         const SizedBox(height: 6),
         Text(
-          'طلب وصلني اللي مش بيتلغي بيترفض تلقائيًا بعد ${s.autoRejectMinutes} دقيقة من وصوله، وبياناته بتفضل في الأرشيف. '
-          'مشوار المطار مش بيترفض تلقائي.',
+          'طلبات وصلني والمطار مش بتترفض تلقائي: بتفضل مستنية لحد ما المشرف يلغيها، وبياناتها بتفضل في الأرشيف.',
           style: TextStyle(fontSize: 11, color: AppColors.textMuted),
         ),
       ],
@@ -848,8 +845,6 @@ class _WasalnyRideDetailsScreenState extends State<WasalnyRideDetailsScreen> {
           ('الوقت', ride.preferredTime),
           ('عدد الركاب', ride.passengers?.toString()),
           ('شنط', ride.luggage?.toString()),
-          ('شنط كبيرة', ride.largeLuggage?.toString()),
-          ('شنط صغيرة', ride.smallLuggage?.toString()),
           if (ride.isAirport) ('النوع', ride.isShared ? 'رحلة مشتركة' : 'رحلة لوحده')
           else ('مشوار مشترك', ride.isShared ? 'أيوه' : null),
           ('ملاحظات العميل', ride.description),

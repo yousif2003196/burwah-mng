@@ -19,6 +19,7 @@ import 'package:barwah_app/features/scope_requests/presentation/screens/scope_re
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_radius_settings_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/deal_review_screen.dart';
+import 'package:barwah_app/features/products_unified/presentation/screens/used_orders_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_vip_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_settlements_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/stale_orders_screen.dart' show StaleOrdersScreen;
@@ -41,10 +42,47 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
   /// The current ranges from the server (shown under the ranges settings card).
   String? _ranges;
 
+  /// What is waiting on the three "without a supervisor" queues (null = unknown).
+  /// They only fill when a section has no general supervisor (and, for couriers
+  /// and items, no general traffic manager), so the count says if there is work.
+  int? _couriersWaiting;
+  int? _itemsWaiting;
+  int? _merchantsWaiting;
+
   @override
   void initState() {
     super.initState();
     _loadRanges();
+    _loadWaiting();
+  }
+
+  ApiConsumer get _api => sl<ApiConsumer>(instanceName: 'berwah');
+
+  static Object? _data(Object? body) => body is Map ? body['data'] : null;
+
+  static int? _int(Object? v) => v is num ? v.toInt() : null;
+
+  /// Each count loads on its own; one failing leaves just that card without a number.
+  Future<void> _loadWaiting() async {
+    await Future.wait([
+      _count(ApiEndpoints.bossCourierPending, null, (d) => d is List ? d.length : null,
+          (n) => _couriersWaiting = n),
+      _count('api/UnassignedReviews', {'status': 'open', 'countsOnly': true},
+          (d) => d is Map && d['counts'] is Map ? _int((d['counts'] as Map)['open']) : null, (n) => _itemsWaiting = n),
+      _count('api/BossOfSupervisor/traffic-managers/merchants-without-manager', {'countOnly': true},
+          (d) => d is Map ? _int(d['total']) : null, (n) => _merchantsWaiting = n),
+    ]);
+  }
+
+  Future<void> _count(String path, Map<String, dynamic>? query, int? Function(Object?) read,
+      void Function(int?) apply) async {
+    try {
+      final response = await _api.get<Object>(path, queryParameters: query);
+      final n = read(_data(response.data));
+      if (mounted) setState(() => apply(n));
+    } on Object catch (e) {
+      debugPrint('More tab count for $path failed: $e');
+    }
   }
 
   static String _km(Object? v) {
@@ -72,7 +110,9 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
 
   Future<void> _open(Widget page) async {
     await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
-    if (mounted) _loadRanges();
+    if (!mounted) return;
+    _loadRanges();
+    _loadWaiting();
   }
 
   Future<void> _showSupervisorBroadcast() async {
@@ -177,6 +217,18 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
           const SizedBox(height: 10),
           ScrollFx(
             child: _MoreEntry(
+              icon: Icons.recycling_outlined,
+              tint: AppColors.primaryDark,
+              background: AppColors.infoLight,
+              title: profileText(context, 'طلبات المستعمل', 'Used-goods orders'),
+              subtitle: profileText(context, 'طلبات المستعمل في المناطق اللي ملهاش مشرف، قبل ما توصل للبائع',
+                  'Used-goods orders with no supervisor in charge, before the seller gets them'),
+              onTap: () => _open(const UsedOrdersScreen()),
+            ),
+          ),
+          const SizedBox(height: 10),
+          ScrollFx(
+            child: _MoreEntry(
               icon: Icons.payments_outlined,
               tint: AppColors.warning,
               background: AppColors.infoLight,
@@ -229,6 +281,7 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
               tint: AppColors.infoDark,
               background: AppColors.infoLight,
               title: profileText(context, 'طلبات مناديب من غير مشرف', 'Courier requests without a supervisor'),
+              count: _couriersWaiting,
               subtitle: profileText(context, 'مناديب جداد مكانهم مفيهوش مشرف مناديب (أو ملهمش مكان): إنت اللي بتقرر أو بتوزّع',
                   'New couriers whose place has no couriers supervisor (or no place): you decide or distribute'),
               // الشاشة معمولة كتاب جوه شاشة مشرف المناديب (من غير Scaffold)، فكانت
@@ -246,6 +299,7 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
               tint: AppColors.warningDark,
               background: AppColors.warningLight,
               title: profileText(context, 'عناصر بدون مشرف', 'Items without a supervisor'),
+              count: _itemsWaiting,
               subtitle: profileText(context, 'إعلانات وطلبات وطلبات انضمام مقدمي خدمة ووصلني في مناطق مفيهاش مشرف من قسمها: اسندها لمشرف أو راجعها',
                   'Ads, requests and provider/Wasalny join applications in areas with no supervisor of their section: assign or review them'),
               onTap: () => _open(const UnassignedReviewsScreen()),
@@ -258,9 +312,10 @@ class _HeadSupervisorMoreScreenState extends State<HeadSupervisorMoreScreen> {
               icon: Icons.hub_outlined,
               tint: AppColors.warningDark,
               background: AppColors.warningLight,
-              title: profileText(context, 'تجار محافظات بدون مدير حركة', 'Merchants without a traffic manager'),
-              subtitle: profileText(context, 'التوزيع على المشرفين بقى عند مديرين الحركة؛ هنا بتسلّم تجار المحافظات اللي مفيهاش مدير لمدير متاح',
-                  'Traffic managers assign merchants now; here you hand merchants of governorates without a manager to one'),
+              title: profileText(context, 'تجار من غير مشرف', 'Merchants without a supervisor'),
+              count: _merchantsWaiting,
+              subtitle: profileText(context, 'تجار ملهمش مشرف تجار ولا مشرف تجار عام ولا مدير حركة: سلّمهم لمدير حركة يوزّعهم على مشرفينه',
+                  'Merchants with no merchants supervisor, general one or traffic manager: hand them to a traffic manager to assign'),
               onTap: () => _open(const HeadMerchantsWithoutManagerScreen()),
             ),
           ),
@@ -344,6 +399,9 @@ class _MoreEntry extends StatelessWidget {
   final String subtitle;
   final VoidCallback onTap;
 
+  /// Waiting items shown as a badge; 0 shows a muted "nothing waiting", null nothing.
+  final int? count;
+
   const _MoreEntry({
     required this.icon,
     required this.tint,
@@ -351,6 +409,7 @@ class _MoreEntry extends StatelessWidget {
     required this.title,
     required this.subtitle,
     required this.onTap,
+    this.count,
   });
 
   @override
@@ -389,10 +448,40 @@ class _MoreEntry extends StatelessWidget {
                       style: TextStyle(fontSize: 9, color: AppColors.textSecondary)),
                 ]),
               ),
+              if (count != null) ...[
+                const SizedBox(width: 7),
+                _CountBadge(count: count!),
+              ],
               const SizedBox(width: 7),
               MotionIcon(Icons.arrow_back_ios_new, size: 13, color: AppColors.textSecondary),
             ]),
           ),
         ),
       );
+}
+
+class _CountBadge extends StatelessWidget {
+  const _CountBadge({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final empty = count == 0;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: empty ? AppColors.surfaceHighlight : AppColors.danger,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        empty ? profileText(context, 'مفيش', 'None') : '$count',
+        style: TextStyle(
+          fontSize: 10,
+          fontWeight: FontWeight.bold,
+          color: empty ? AppColors.textSecondary : Colors.white,
+        ),
+      ),
+    );
+  }
 }

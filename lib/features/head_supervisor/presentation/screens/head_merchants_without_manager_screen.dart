@@ -191,7 +191,7 @@ class _HeadMerchantsWithoutManagerScreenState extends State<HeadMerchantsWithout
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         foregroundColor: AppColors.ink,
-        title: Text(_t('تجار محافظات بدون مدير حركة', 'Merchants without a traffic manager'),
+        title: Text(_t('تجار من غير مشرف', 'Merchants without a supervisor'),
             style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
       ),
       bottomNavigationBar: _selected.isEmpty

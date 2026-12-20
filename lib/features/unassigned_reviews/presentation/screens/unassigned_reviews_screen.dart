@@ -33,12 +33,21 @@ class _UnassignedReviewsScreenState extends State<UnassignedReviewsScreen> {
   String _status = 'open';
   String? _kind;
   UrJson _counts = const {};
+
+  /// For the executive: the general traffic manager who handles the items still
+  /// waiting for assignment (they are hidden from him while one exists).
+  UrJson? _generalManager;
   late final RemoteCubit<UrJson> _cubit = RemoteCubit<UrJson>(_loader)..load();
 
   UrResult<UrJson> _loader() async {
     final result = await urApi.list(status: _status, kind: _kind);
     result.fold((_) {}, (data) {
-      if (mounted) setState(() => _counts = data.obj('counts'));
+      if (mounted) {
+        setState(() {
+          _counts = data.obj('counts');
+          _generalManager = data.objOrNull('generalManager');
+        });
+      }
     });
     return result;
   }
@@ -110,6 +119,12 @@ class _UnassignedReviewsScreenState extends State<UnassignedReviewsScreen> {
             'وزّع المراجعة على مشرف من نفس القسم (اللي من نفس المحافظة الأول) لحد ما يتوفر مشرف للمنطقة. لو القسم مفيهوش ولا مشرف، راجعها بنفسك. أول ما مشرف يتضاف للمنطقة العنصر بيرجعله لوحده.',
             'Assign the review to a supervisor of the same section (same governorate first) until the area has one. If the section has no supervisor at all, review it yourself. Once a supervisor is added to the area, the item goes back to them by itself.',
           )),
+          if (!_isManager && _generalManager != null)
+            OpsNote(tr(
+              context,
+              'العناصر اللي مستنية إسناد عند مدير الحركة العام (${_generalManager!.str('name')})، هو اللي بيوزّعها أو يقرر فيها. هنا بتتابع اللي اتسند بس.',
+              'Items waiting for assignment are with the general traffic manager (${_generalManager!.str('name')}), who assigns or decides them. Here you follow the assigned ones.',
+            )),
           OpsSegmented(
             labels: [
               withCount(tr(context, 'مستني إسناد', 'Waiting'), 'open'),
