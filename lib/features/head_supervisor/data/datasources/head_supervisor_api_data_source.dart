@@ -584,8 +584,12 @@ class HeadSupervisorApiDataSource {
           ? _text(manager['governorate'])
           : governorate,
       city: city,
-      areasText: _text(row['areasText']),
+      // مدير الحركة ملوش نطاق خاص بيه: بنعرض اللي بيغطيه بمشرفينه.
+      areasText: _text(row['areasText']).isEmpty && manager != null
+          ? _text(manager['managerAreas'])
+          : _text(row['areasText']),
       accountId: accountForRole(role),
+      managerKind: _text(manager?['kind']),
     );
   }
 

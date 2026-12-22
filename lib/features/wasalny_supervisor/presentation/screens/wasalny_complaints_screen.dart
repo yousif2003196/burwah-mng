@@ -189,7 +189,7 @@ class _WasalnyComplaintsScreenState extends State<WasalnyComplaintsScreen> {
             };
         final filters = [
           ('follow', isArabic ? 'تحتاج قرارك' : 'Needs you'),
-          ('head', isArabic ? 'عند الرئيس' : 'With head'),
+          ('head', isArabic ? 'متصعّدة' : 'Escalated'),
           ('mine', isArabic ? 'تصعيداتي' : 'My escalations'),
           ('done', isArabic ? 'اتحسمت' : 'Resolved'),
           ('all', isArabic ? 'الكل' : 'All'),
@@ -229,7 +229,7 @@ class _WasalnyComplaintsScreenState extends State<WasalnyComplaintsScreen> {
           } else if (_mine.isEmpty) {
             children.add(WasalnyComplaintsEmptyNote(
               text: isArabic
-                  ? 'لسه ما صعّدتش حاجة للمدير التنفيذي'
+                  ? 'لسه ما صعّدتش حاجة'
                   : 'You have not escalated anything yet',
             ));
           } else {
@@ -250,7 +250,7 @@ class _WasalnyComplaintsScreenState extends State<WasalnyComplaintsScreen> {
             children.add(WasalnyComplaintsEmptyNote(
               text: switch (_filter) {
                 'follow' => isArabic ? 'مفيش شكاوى محتاجة قرارك دلوقتي' : 'Nothing needs you right now',
-                'head' => isArabic ? 'مفيش شكاوى عند المدير التنفيذي' : 'Nothing is with the head',
+                'head' => isArabic ? 'مفيش شكاوى متصعّدة' : 'Nothing is escalated',
                 'done' => isArabic ? 'مفيش شكاوى اتحسمت' : 'No resolved complaints',
                 _ => l10n.wasalnyRequestsEmpty,
               },

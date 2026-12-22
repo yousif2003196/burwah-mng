@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/messaging/presentation/widgets/ad_owner_chat/chat_message.dart';
@@ -30,7 +31,10 @@ class ChatMessageBubble extends StatelessWidget {
     final fg = m.mine ? Colors.white : AppColors.textPrimary;
     final hasMedia = m.imageUrl != null || m.videoUrl != null;
     final Widget content;
-    if (m.audioUrl != null) {
+    if (m.isLocation) {
+      content = _LocationCard(
+          latitude: m.latitude!, longitude: m.longitude!, mine: m.mine);
+    } else if (m.audioUrl != null) {
       content =
           VoiceMessageView(url: m.audioUrl!, seconds: m.seconds, mine: m.mine);
     } else if (m.imageUrl != null) {
@@ -178,6 +182,73 @@ class ChatMessageBubble extends StatelessWidget {
                 ],
               ),
             ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// A location a user shared once in the chat: tap to open it in the maps app.
+class _LocationCard extends StatelessWidget {
+  const _LocationCard(
+      {required this.latitude, required this.longitude, required this.mine});
+
+  final double latitude;
+  final double longitude;
+  final bool mine;
+
+  Future<void> _open(BuildContext context) async {
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    final messenger = ScaffoldMessenger.of(context);
+    final web = Uri.parse(
+        'https://www.google.com/maps/search/?api=1&query=$latitude,$longitude');
+    var opened = false;
+    try {
+      opened = await launchUrl(web, mode: LaunchMode.externalApplication);
+    } catch (_) {
+      opened = false;
+    }
+    if (!opened) {
+      messenger.showSnackBar(SnackBar(
+          content: Text(arabic ? 'معرفناش نفتح الخريطة' : "Couldn't open the map")));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final arabic = Localizations.localeOf(context).languageCode == 'ar';
+    final fg = mine ? Colors.white : AppColors.textPrimary;
+    final sub = mine ? Colors.white70 : AppColors.textSecondary;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => _open(context),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 2),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.location_on_rounded,
+                color: mine ? Colors.white : Colors.redAccent, size: 30),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(arabic ? '📍 موقع حالي' : '📍 Current location',
+                      style: TextStyle(color: fg, fontWeight: FontWeight.w800)),
+                  const SizedBox(height: 2),
+                  Text(
+                      arabic
+                          ? 'اضغط عشان تفتحه على الخريطة'
+                          : 'Tap to open it on the map',
+                      style: TextStyle(color: sub, fontSize: 12)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 6),
+            Icon(Icons.open_in_new_rounded, size: 16, color: sub),
           ],
         ),
       ),

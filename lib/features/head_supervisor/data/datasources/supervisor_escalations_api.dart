@@ -149,6 +149,7 @@ class SupervisorEscalationsApi {
     'SupervisorForMerchant',
     'SupervisorForServices',
     'SupervisorUsed',
+    'SupervisorForWasalny',
   };
 
   /// The supervisor is signed in with a real server account (not the local demo

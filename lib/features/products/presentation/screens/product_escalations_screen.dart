@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 import 'package:barwah_app/core/widgets/brand_refresh_indicator.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/messaging/data/datasources/local_event_store.dart';
@@ -83,7 +84,7 @@ class _ProductEscalationsScreenState extends State<ProductEscalationsScreen> {
     }).toList();
     const filters = <(String, String)>[
       ('all', 'الكل'),
-      ('pending', 'عند الرئيس'),
+      ('pending', 'مستنية قرار'),
       ('returned', 'أُعيدت'),
       ('admin', 'عند الأدمن'),
       ('overdue', 'متأخرة'),
@@ -109,9 +110,9 @@ class _ProductEscalationsScreenState extends State<ProductEscalationsScreen> {
                           color: AppColors.infoLight,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Text(
-                          'مسار التصعيد: مشرف المنتجات ← المدير التنفيذي ← الأدمن (بقرار الرئيس فقط)',
-                          style: TextStyle(
+                        child: Text(
+                          SupervisorScope.pathAr,
+                          style: const TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),

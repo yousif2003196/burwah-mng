@@ -56,6 +56,7 @@ class HeadSupervisorCard extends StatelessWidget {
       'قسم المالية' => headSupervisorText(context, arabic: supervisor.department, english: 'Finance'),
       _ => supervisor.department,
     };
+    final managerKind = headManagerKindLabel(context, supervisor.managerKind);
     final tagBg = supervisor.deletionPending
         ? AppColors.dangerLight
         : supervisor.suspended
@@ -102,7 +103,7 @@ class HeadSupervisorCard extends StatelessWidget {
                             fontWeight: FontWeight.w800,
                             color: AppColors.ink)),
                     const SizedBox(height: 2),
-                    Text('${supervisor.id} • $department',
+                    Text('${supervisor.id} • ${managerKind.isEmpty ? department : managerKind}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
@@ -136,6 +137,10 @@ class HeadSupervisorCard extends StatelessWidget {
                           fontWeight: FontWeight.w700)),
                 ]),
               ),
+              if (managerKind.isNotEmpty) ...[
+                const SizedBox(width: 6),
+                Flexible(child: HeadManagerKindBadge(supervisor.managerKind)),
+              ],
             ]),
             const SizedBox(height: 10),
             Container(
@@ -285,6 +290,47 @@ class HeadSupervisorCard extends StatelessWidget {
               onTap: () { Navigator.pop(context); onDelete(); }),
         ]))),
       );
+}
+
+/// اسم نوع مدير الحركة (تجار / تشغيلي / عام). فاضي = مش مدير حركة أو نوعه ما وصلش.
+String headManagerKindLabel(BuildContext context, String kind) => switch (kind) {
+      'merchants' => headSupervisorText(context,
+          arabic: 'مدير حركة التجار', english: 'Merchants traffic manager'),
+      'operations' => headSupervisorText(context,
+          arabic: 'مدير حركة تشغيلي', english: 'Operations traffic manager'),
+      'general' => headSupervisorText(context,
+          arabic: 'مدير حركة عام', english: 'General traffic manager'),
+      _ => '',
+    };
+
+/// شارة نوع مدير الحركة، لكل نوع لونه وأيقونته.
+class HeadManagerKindBadge extends StatelessWidget {
+  const HeadManagerKindBadge(this.kind, {super.key});
+
+  final String kind;
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, bg, fg) = switch (kind) {
+      'merchants' => (Icons.storefront_outlined, AppColors.warningLight, AppColors.warningDark),
+      'general' => (Icons.public, AppColors.primaryDark, Colors.white),
+      _ => (Icons.hub_outlined, AppColors.infoLight, AppColors.infoDark),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(color: bg, borderRadius: BorderRadius.circular(10)),
+      child: Row(mainAxisSize: MainAxisSize.min, children: [
+        MotionIcon(icon, size: 13, color: fg),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(headManagerKindLabel(context, kind),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 11, color: fg, fontWeight: FontWeight.w700)),
+        ),
+      ]),
+    );
+  }
 }
 
 class _ActionButton extends StatelessWidget {

@@ -9,6 +9,8 @@ class ChatMessage {
     this.videoUrl,
     this.audioUrl,
     this.seconds = 0,
+    this.latitude,
+    this.longitude,
   });
   final int id;
   final String text;
@@ -18,4 +20,10 @@ class ChatMessage {
   final String? videoUrl;
   final String? audioUrl;
   final int seconds;
+
+  /// A location the sender shared once ("موقعي الحالي"); both null for any other message.
+  final double? latitude;
+  final double? longitude;
+
+  bool get isLocation => latitude != null && longitude != null;
 }

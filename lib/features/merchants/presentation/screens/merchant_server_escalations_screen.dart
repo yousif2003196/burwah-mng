@@ -111,7 +111,7 @@ class _MerchantServerEscalationsScreenState extends State<MerchantServerEscalati
           backgroundColor: AppColors.surface,
           foregroundColor: AppColors.ink,
           centerTitle: true,
-          title: const Text('تصعيداتي للمدير التنفيذي', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
+          title: const Text('تصعيداتي', style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
         ),
         floatingActionButton: FloatingActionButton.extended(
           onPressed: _create,
@@ -132,7 +132,7 @@ class _MerchantServerEscalationsScreenState extends State<MerchantServerEscalati
                       child: ChoiceChip(
                         label: Text('${switch (f) {
                           _Filter.all => 'الكل',
-                          _Filter.pending => 'عند الرئيس',
+                          _Filter.pending => 'مستنية قرار',
                           _Filter.returned => 'رجعتلي',
                           _Filter.decided => 'اتحسمت',
                         }} (${count(f)})'),
@@ -160,7 +160,7 @@ class _MerchantServerEscalationsScreenState extends State<MerchantServerEscalati
                         child: Column(children: [
                           Icon(Icons.inbox_outlined, size: 42, color: AppColors.textMuted),
                           const SizedBox(height: 8),
-                          Text(_rows.isEmpty ? 'لسه مصعّدتش حاجة للمدير التنفيذي' : 'مفيش تصعيدات هنا',
+                          Text(_rows.isEmpty ? 'لسه مصعّدتش حاجة' : 'مفيش تصعيدات هنا',
                               style: TextStyle(color: AppColors.textSecondary)),
                         ]),
                       )

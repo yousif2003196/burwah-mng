@@ -25,9 +25,9 @@ enum ServicesEscalationKind {
 
 enum ServicesEscalationStatus {
   pendingHead('بانتظار القرار'),
-  returned('أعادها الرئيس للمراجعة'),
-  escalatedToAdmin('رفعها الرئيس للأدمن'),
-  decided('حسمها الرئيس');
+  returned('رجعت لك للمراجعة'),
+  escalatedToAdmin('اترفعت للأدمن'),
+  decided('اتحسمت');
 
   final String labelAr;
   const ServicesEscalationStatus(this.labelAr);
@@ -273,15 +273,15 @@ class ServicesEscalationStore {
   }
 
   static const _requestDecisions = {
-    'srv_approved': 'اعتمد الرئيس الطلب',
-    'srv_updated_approved': 'عدّل الرئيس الطلب واعتمده',
-    'srv_rejected': 'رفض الرئيس الطلب',
-    'srv_suspended': 'علّق الرئيس الطلب',
+    'srv_approved': 'اتعتمد الطلب',
+    'srv_updated_approved': 'اتعدّل الطلب واتعتمد',
+    'srv_rejected': 'اترفض الطلب',
+    'srv_suspended': 'اتعلّق الطلب',
   };
   static const _providerDecisions = {
     'srv_provider_suspended': 'تم إيقاف المزود',
     'srv_provider_reactivated': 'أُعيد تفعيل المزود',
-    'srv_provider_escalation_closed': 'أغلق الرئيس التصعيد',
+    'srv_provider_escalation_closed': 'اتقفل التصعيد',
   };
 
   /// Built from the server audit trail: an escalation starts with the
@@ -300,12 +300,14 @@ class ServicesEscalationStore {
     for (final e in entries) {
       final kind = kindOf(e.subject);
       if (kind == null) continue;
+      // إجراءات مشرف وصلني هي نفس مفاتيح مشرف الخدمات بس ببادئة ride_.
+      final action = e.action.startsWith('ride_') ? 'srv_${e.action.substring(5)}' : e.action;
       final refId = _numberOf(e.subject).toString();
       final key = ServicesEscalation.keyOf(kind, refId);
       final existing = all[key];
-      final isStart = e.action == 'srv_escalated' ||
-          e.action == 'srv_complaint_escalated' ||
-          e.action == 'srv_provider_escalated';
+      final isStart = action == 'srv_escalated' ||
+          action == 'srv_complaint_escalated' ||
+          action == 'srv_provider_escalated';
       if (isStart) {
         all[key] = ServicesEscalation(
           kind: kind,
@@ -330,14 +332,14 @@ class ServicesEscalationStore {
       String? text;
       var status = ServicesEscalationStatus.decided;
       if (kind == ServicesEscalationKind.request) {
-        if (e.action == 'srv_returned') {
+        if (action == 'srv_returned') {
           status = ServicesEscalationStatus.returned;
-          text = 'أعاد الرئيس الطلب للمراجعة';
+          text = 'رجع الطلب للمراجعة';
         } else {
-          text = _requestDecisions[e.action];
+          text = _requestDecisions[action];
         }
       } else if (kind == ServicesEscalationKind.provider) {
-        text = _providerDecisions[e.action];
+        text = _providerDecisions[action];
       }
       if (text == null) continue;
       all[key] = existing.copyWith(
@@ -355,8 +357,9 @@ class ServicesEscalationStore {
     return all;
   }
 
-  /// Complaint escalations are resolved from the executive manager' unified
-  /// escalations panel: their status, decision and note come from there.
+  /// The status, decision and note of every escalation come from the unified
+  /// escalations record (the traffic manager's or the executive's decision).
+  /// A request / provider decision already in the audit trail isn't repeated.
   Future<void> _applyUnified(Map<String, ServicesEscalation> all) async {
     if (!SupervisorEscalationsApi.supervisorCanUse) return;
     final List<SupervisorEscalationRecord> mine;
@@ -369,10 +372,18 @@ class ServicesEscalationStore {
     // Oldest first so the latest escalation for each complaint wins.
     final sorted = [...mine]..sort((a, b) =>
         (a.createdAt ?? DateTime(2000)).compareTo(b.createdAt ?? DateTime(2000)));
+    final latestByRef = {for (final r in sorted) r.refKey: r.id};
     for (final r in sorted) {
-      if (!r.refKey.startsWith('TCK-')) continue;
+      final kind = switch (r.refKey.split('-').first) {
+        'TCK' => ServicesEscalationKind.complaint,
+        'SRV' => ServicesEscalationKind.request,
+        'PRV' => ServicesEscalationKind.provider,
+        _ => null,
+      };
+      if (kind == null) continue;
+      if (kind != ServicesEscalationKind.complaint && latestByRef[r.refKey] != r.id) continue;
       final refId = _numberOf(r.refKey).toString();
-      final key = ServicesEscalation.keyOf(ServicesEscalationKind.complaint, refId);
+      final key = ServicesEscalation.keyOf(kind, refId);
       final status = switch (r.status) {
         1 => ServicesEscalationStatus.decided,
         2 => ServicesEscalationStatus.returned,
@@ -381,6 +392,11 @@ class ServicesEscalationStore {
       };
       final at = r.createdAt ?? DateTime.now();
       final existing = all[key];
+      if (kind != ServicesEscalationKind.complaint &&
+          existing != null &&
+          existing.status != ServicesEscalationStatus.pendingHead) {
+        continue;
+      }
       final timeline = <ServicesEscalationNote>[
         ...?existing?.timeline,
         if (existing == null) ServicesEscalationNote(at, 'تم الرفع ل${SupervisorScope.targetAr} — ${r.reason}'),
@@ -391,7 +407,7 @@ class ServicesEscalationStore {
           ),
       ];
       all[key] = ServicesEscalation(
-        kind: ServicesEscalationKind.complaint,
+        kind: kind,
         refId: refId,
         title: r.title.isEmpty ? (existing?.title ?? r.refKey) : r.title,
         status: status,

@@ -195,6 +195,8 @@ class _AdOwnerChatScreenState extends State<AdOwnerChatScreen> {
                 audioUrl: _str(m['audioUrl']),
                 seconds: ((m['videoSeconds'] ?? m['audioSeconds'] ?? 0) as num)
                     .toInt(),
+                latitude: (m['latitude'] as num?)?.toDouble(),
+                longitude: (m['longitude'] as num?)?.toDouble(),
               ),
       ];
       if (!mounted) return;

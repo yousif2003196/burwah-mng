@@ -117,6 +117,7 @@ class HeadSupervisorRosterStore {
       areasText: server.areasText,
       marketScope: local.marketScope,
       accountId: server.accountId,
+      managerKind: server.managerKind,
     );
   }
 

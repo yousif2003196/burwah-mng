@@ -436,7 +436,7 @@ class _ServicesComplaintsScreenState extends State<ServicesComplaintsScreen> {
       l10n.servicesComplaintFilterInvestigating,
       l10n.servicesComplaintFilterWaiting,
       l10n.servicesComplaintFilterClosed,
-      l10n.localeName.startsWith('ar') ? 'عند الرئيس' : 'With head',
+      l10n.localeName.startsWith('ar') ? 'متصعّدة' : 'Escalated',
       l10n.localeName.startsWith('ar') ? 'متأخرة' : 'Overdue',
     ];
     final counts = [

@@ -7,6 +7,7 @@ import 'package:barwah_app/core/widgets/notice_focus.dart';
 import 'package:barwah_app/core/widgets/ops_ui.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cod_approvals_screen.dart' show CodOrderDetailsScreen;
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart' show CourierOrderReviewDetailsScreen;
+import 'package:barwah_app/features/head_supervisor/presentation/screens/escalation_details_screen.dart';
 import 'package:barwah_app/features/traffic_manager/data/traffic_manager_api.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_common.dart';
 import 'package:barwah_app/features/traffic_manager/presentation/widgets/tm_requests_common.dart';
@@ -132,7 +133,33 @@ class _TmComplaintsScreenState extends State<TmComplaintsScreen> {
     if (mounted) _cubit.load();
   }
 
-  Future<void> _escalation(Json e, String action) async {
+  /// صفحة التصعيد نفسه: الموضوع بصوره وبياناته وأطرافه وخط سيره، وقرارات مدير الحركة تحته.
+  Future<void> _openDetails(Json e) async {
+    final changed = await pushPage<bool>(
+      context,
+      EscalationDetailsScreen(
+        id: e.integer('id'),
+        actions: [
+          if (e.str('state') == 'pending') ...[
+            // الكاش ومراجعة طلب المندوب بيتقرر فيهم من صفحة الطلب، مش بـ«حل».
+            if (_orderPage(e) == null)
+              EscalationAction(label: tr(context, 'حل', 'Resolve'), run: () => _escalation(e, 'resolve')),
+            EscalationAction(
+                label: tr(context, 'إرجاع للمشرف', 'Return to the supervisor'),
+                kind: OpsButtonKind.outline,
+                run: () => _escalation(e, 'return')),
+            EscalationAction(
+                label: tr(context, 'تصعيد للمدير التنفيذي', 'Escalate to the head supervisor'),
+                kind: OpsButtonKind.warning,
+                run: () => _escalation(e, 'forward')),
+          ],
+        ],
+      ),
+    );
+    if (changed == true && mounted) _cubit.load();
+  }
+
+  Future<bool> _escalation(Json e, String action) async {
     final (title, label, confirm, min, kind) = switch (action) {
       'reply' => (
           tr(context, 'رد على المشرف', 'Reply to the supervisor'),
@@ -165,9 +192,10 @@ class _TmComplaintsScreenState extends State<TmComplaintsScreen> {
     };
     final text = await askTmText(context,
         title: title, subtitle: e.str('title'), label: label, confirm: confirm, minLength: min, kind: kind);
-    if (text == null || !mounted) return;
+    if (text == null || !mounted) return false;
     final ok = await tmRun(context, () => tmApi.escalationAction(e.integer('id'), action, text));
     if (ok) _cubit.load();
+    return ok;
   }
 
   @override
@@ -314,8 +342,18 @@ class _TmComplaintsScreenState extends State<TmComplaintsScreen> {
           const SizedBox(height: 6),
           TmReasonBox(who: tr(context, 'القرار', 'Decision'), reason: e.str('decisionNote')),
         ],
+        const SizedBox(height: 10),
+        SizedBox(
+          width: double.infinity,
+          child: OpsButton(
+            label: tr(context, 'عرض التفاصيل وخط السير', 'View details and path'),
+            icon: Icons.description_outlined,
+            kind: OpsButtonKind.outline,
+            onPressed: () => _openDetails(e),
+          ),
+        ),
         if (pending) ...[
-          const SizedBox(height: 10),
+          const SizedBox(height: 8),
           OpsButtonRow(children: [
             OpsButton(label: tr(context, 'رد على المشرف', 'Reply'), kind: OpsButtonKind.tonal, onPressed: () => _escalation(e, 'reply')),
             order != null

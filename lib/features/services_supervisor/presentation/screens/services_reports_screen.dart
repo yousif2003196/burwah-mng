@@ -225,17 +225,17 @@ class _ServicesReportsScreenState extends State<ServicesReportsScreen> {
         ('متوسط زمن مراجعتي (من الفتح للقرار)', '${_minutes(m.myAverageMinutes)}${m.myMeasuredDecisions > 0 ? ' • ${m.myMeasuredDecisions} قرار' : ''}'),
         ('متوسط زمن المراجعة (القسم)', _minutes(m.averageMinutes)),
         ('طلبات معلقة', '${m.suspended}'),
-        ('طلبات أُحيلت للرئيس', '${m.escalated}'),
-        ('طلبات أعادها الرئيس', '${m.returned}'),
+        ('طلبات اتصعّدت', '${m.escalated}'),
+        ('طلبات رجعت من التصعيد', '${m.returned}'),
         ('طلبات توضيح أُرسلت', '${m.infoRequests}'),
         ('تعديلات التصنيف', '${m.categoryChanges}'),
         ('إعادات إسناد', '${m.reassigned}'),
         ('إجراءات على المزودين', '${m.providerActions}'),
-        ('شكاوى رُفعت للرئيس', '${m.complaintsEscalated}'),
+        ('شكاوى اتصعّدت', '${m.complaintsEscalated}'),
         ('تعويضات مُلزمة', '${m.compensations}'),
         ('بانتظار المراجعة الآن', '${m.pending}'),
         ('متأخرة أكثر من 24 ساعة', '${m.overdue}'),
-        ('عند الرئيس الآن', '${m.escalatedOpen}'),
+        ('متصعّدة دلوقتي', '${m.escalatedOpen}'),
       ];
 
   Widget _row(String label, String value) => Container(

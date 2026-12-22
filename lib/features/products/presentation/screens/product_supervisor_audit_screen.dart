@@ -217,7 +217,7 @@ class _ProductSupervisorAuditScreenState
         'complaint_closed' =>
           _bilingual(l10n, 'إغلاق شكوى', 'Complaint closed'),
         'product_escalated_to_head' =>
-          _bilingual(l10n, 'رفع للمدير التنفيذي', 'Sent to the head'),
+          _bilingual(l10n, 'تصعيد منتج', 'Product escalated'),
         'complaint_newCase' => _bilingual(l10n, 'استعادة شكوى', 'Complaint restored'),
         'complaint_inProgress' =>
           _bilingual(l10n, 'متابعة شكوى', 'Complaint in progress'),
@@ -230,9 +230,9 @@ class _ProductSupervisorAuditScreenState
         'wasalny_request_marked_sold' =>
           _bilingual(l10n, 'تأكيد إتمام بيع', 'Sale confirmed'),
         'wasalny_request_flagged' =>
-          _bilingual(l10n, 'رفع طلب للمدير التنفيذي', 'Request flagged to the head'),
+          _bilingual(l10n, 'تصعيد طلب', 'Request escalated'),
         'wasalny_ad_appeal' =>
-          _bilingual(l10n, 'رفع إعلان للمدير التنفيذي', 'Ad sent to the head'),
+          _bilingual(l10n, 'تصعيد إعلان', 'Ad escalated'),
         _ => l10n.productAuditActionOther,
       };
 

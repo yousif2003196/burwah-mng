@@ -398,14 +398,14 @@ class _MerchantSupervisorAccountScreenState extends State<MerchantSupervisorAcco
           supervisorAccountRow(
             push ? Icons.notifications_active_outlined : Icons.notifications_off_outlined,
             'الإشعارات',
-            push ? 'مفعّلة: بيوصلك إشعار بالتجار الجداد والسحوبات وقرارات الرئيس' : 'متوقفة: مش هيوصلك إشعارات على الموبايل',
+            push ? 'مفعّلة: بيوصلك إشعار بالتجار الجداد والسحوبات وقرارات تصعيداتك' : 'متوقفة: مش هيوصلك إشعارات على الموبايل',
             () => _togglePush(!push),
             trailing: _savingPush
                 ? const SizedBox.square(dimension: 18, child: CircularProgressIndicator(strokeWidth: 2))
                 : Switch.adaptive(value: push, onChanged: _togglePush),
           ),
           divider,
-          supervisorAccountRow(Icons.campaign_outlined, 'تصعيداتي للمدير التنفيذي', 'المشاكل اللي صعّدتها وقرار الرئيس عليها',
+          supervisorAccountRow(Icons.campaign_outlined, 'تصعيداتي', 'المشاكل اللي صعّدتها والقرار اللي اتاخد فيها',
               () => Navigator.of(context).push(
                     MaterialPageRoute<void>(builder: (_) => const MerchantServerEscalationsScreen()),
                   )),

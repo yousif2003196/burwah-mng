@@ -45,7 +45,7 @@ class WasalnyMyEscalationCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (Color color, String label) = switch (record.status) {
-      0 => (AppColors.warningDark, isArabic ? 'عند المدير التنفيذي' : 'With the head'),
+      0 => (AppColors.warningDark, record.statusText.isNotEmpty ? record.statusText : isArabic ? 'مستني قرار' : 'Awaiting a decision'),
       1 => (AppColors.successDark, isArabic ? 'اتحسم' : 'Resolved'),
       2 => (AppColors.info, isArabic ? 'رجع لك' : 'Returned to you'),
       3 => (AppColors.danger, isArabic ? 'اترفع للأدمن' : 'Raised to admin'),
@@ -115,7 +115,7 @@ class WasalnyMyEscalationCard extends StatelessWidget {
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: Text(
-                    '${isArabic ? 'رد المدير التنفيذي' : 'Head\'s note'}: ${record.decisionNote}',
+                    '${isArabic ? 'القرار' : 'Decision'}: ${record.decisionNote}',
                     style: TextStyle(color: AppColors.textPrimary, fontSize: 12),
                   ),
                 ),
@@ -297,13 +297,13 @@ class WasalnyComplaintStatusBadge extends StatelessWidget {
         ),
       WasalnyComplaintStatus.returnedByHead => (
           l10n.localeName.startsWith('ar')
-              ? 'أُعيدت من الرئيس'
-              : 'Returned by head',
+              ? 'رجعت لك للمراجعة'
+              : 'Returned to you',
           AppColors.warningDark
         ),
       WasalnyComplaintStatus.escalatedToAdmin => (
           l10n.localeName.startsWith('ar')
-              ? 'عند الأدمن (عبر الرئيس)'
+              ? 'عند الأدمن (عبر المدير التنفيذي)'
               : 'With admin (via head)',
           AppColors.dangerDark
         ),

@@ -166,6 +166,11 @@ class SupervisorScope {
   static String get targetAr => escalatesToManager ? 'مدير الحركة' : 'المدير التنفيذي';
   static String get targetEn => escalatesToManager ? 'traffic manager' : 'head supervisor';
 
+  /// خط سير التصعيد من عند المشرف، لملاحظات الشاشات.
+  static String get pathAr => current.value == null || escalatesToManager
+      ? 'مسار التصعيد: أنت ← مدير الحركة ← المدير التنفيذي ← الأدمن'
+      : 'مسار التصعيد: أنت ← المدير التنفيذي ← الأدمن (مفيش مدير حركة ليك دلوقتي)';
+
   /// "Follows: traffic manager · governorate" line for profiles.
   String followsLine(bool arabic) {
     final role = switch (managerRole) {

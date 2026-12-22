@@ -27,6 +27,7 @@ import 'package:barwah_app/features/finance/presentation/screens/wallet_topups_s
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/delivery_disputes_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/stale_orders_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cod_approvals_screen.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/escalation_details_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_settlements_screen.dart';
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart';
 import 'package:barwah_app/features/products_unified/presentation/screens/deal_review_screen.dart';
@@ -389,6 +390,10 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
         return TmComplaintsScreen(focusId: n.refId);
       case 'supervisor_escalation':
         return TmComplaintsScreen(focusEscalation: true, focusId: n.refId);
+      // قرار المدير التنفيذي أو الأدمن على تصعيد هو رفعه: صفحة التصعيد بخط سيره.
+      case 'escalation_decision':
+        final id = n.refId;
+        return id != null && id > 0 ? EscalationDetailsScreen(id: id) : const TmComplaintsScreen(focusEscalation: true);
       // نزاع توصيل عليه الدور (بعد 24 ساعة عند مشرف المناديب).
       case 'delivery_dispute_turn':
         return DeliveryDisputesScreen(asManager: true, focusOrderId: n.refId);
@@ -474,6 +479,10 @@ class _ServerNotificationsScreenState extends State<ServerNotificationsScreen> {
           return ServicesEscalationsScreen(focusRef: _servicesRefOf(n));
         case 'SupervisorForMerchant':
           return MerchantServerEscalationsScreen(focusId: id);
+        // مشرف المستعمل ومشرف المناديب ملهمش شاشة تصعيدات لوحدها: صفحة التصعيد نفسه.
+        case 'SupervisorUsed':
+        case 'SupervisorForDelivery':
+          return id != null && id > 0 ? EscalationDetailsScreen(id: id) : null;
       }
     }
     return null;

@@ -28,6 +28,9 @@ class HeadSupervisorRecord {
   final String marketScope;
   final String accountId;
 
+  /// نوع مدير الحركة: merchants / operations / general. فاضي لأي مشرف تاني.
+  final String managerKind;
+
   const HeadSupervisorRecord({
     required this.id,
     required this.name,
@@ -53,6 +56,7 @@ class HeadSupervisorRecord {
     this.areasText = '',
     this.marketScope = 'متاجر الإلكترونيات والأجهزة المعتمدة',
     required this.accountId,
+    this.managerKind = '',
   });
 
   /// النطاق المعروض: كله لو السيرفر بعته، وإلا المحافظة والمدينة الأساسية.
@@ -112,6 +116,7 @@ class HeadSupervisorRecord {
       marketScope: marketScope ?? this.marketScope,
       accountId: accountId ??
           (department == null ? this.accountId : accountForDepartment(nextDepartment)),
+      managerKind: managerKind,
     );
   }
 
@@ -159,6 +164,7 @@ class HeadSupervisorRecord {
         'areasText': areasText,
         'marketScope': marketScope,
         'accountId': accountId,
+        'managerKind': managerKind,
       };
 
   factory HeadSupervisorRecord.fromJson(Map<String, dynamic> json) =>
@@ -187,5 +193,6 @@ class HeadSupervisorRecord {
         areasText: json['areasText'] as String? ?? '',
         marketScope: json['marketScope'] as String? ?? 'متاجر الإلكترونيات والأجهزة المعتمدة',
         accountId: json['accountId'] as String? ?? 'merchant',
+        managerKind: json['managerKind'] as String? ?? '',
       );
 }

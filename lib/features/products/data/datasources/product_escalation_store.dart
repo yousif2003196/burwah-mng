@@ -22,9 +22,9 @@ enum ProductEscalationKind {
 
 enum ProductEscalationStatus {
   pendingHead('بانتظار القرار'),
-  returned('أعادها الرئيس للمراجعة'),
-  escalatedToAdmin('رفعها الرئيس للأدمن'),
-  decided('حسمها الرئيس');
+  returned('رجعت لك للمراجعة'),
+  escalatedToAdmin('اترفعت للأدمن'),
+  decided('اتحسمت');
 
   final String labelAr;
   const ProductEscalationStatus(this.labelAr);

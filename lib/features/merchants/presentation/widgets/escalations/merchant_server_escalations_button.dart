@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:barwah_app/core/auth/supervisor_scope.dart';
 import 'package:barwah_app/core/di/injection_container.dart';
 import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/supervisor_escalations_api.dart';
@@ -39,10 +40,10 @@ class _MerchantServerEscalationsButtonState extends State<MerchantServerEscalati
   @override
   Widget build(BuildContext context) {
     final subtitle = _returned > 0
-        ? '$_returned رجعتلك من الرئيس • $_pending عنده'
+        ? '$_returned رجعتلك • $_pending مستنية قرار'
         : _pending > 0
-            ? '$_pending تصعيد بانتظار قرار المدير التنفيذي'
-            : 'صعّد مشكلة تاجر للمدير التنفيذي وتابع قراره';
+            ? '$_pending تصعيد مستني قرار'
+            : 'صعّد مشكلة تاجر ل${SupervisorScope.targetAr} وتابع قراره';
     return Material(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(16),
@@ -73,7 +74,7 @@ class _MerchantServerEscalationsButtonState extends State<MerchantServerEscalati
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('التصعيدات للمدير التنفيذي',
+                    Text('التصعيدات',
                         style: TextStyle(color: AppColors.ink, fontSize: 14, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 2),
                     Text(subtitle, style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),

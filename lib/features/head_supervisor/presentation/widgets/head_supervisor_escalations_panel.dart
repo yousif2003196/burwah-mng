@@ -5,10 +5,12 @@ import 'package:barwah_app/core/theme/app_colors.dart';
 import 'package:barwah_app/core/widgets/full_data_view.dart';
 import 'package:barwah_app/core/widgets/motion_icon.dart';
 import 'package:barwah_app/core/widgets/notice_focus.dart';
+import 'package:barwah_app/core/widgets/ops_ui.dart' show OpsButtonKind;
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/cod_approvals_screen.dart' show CodOrderDetailsScreen;
 import 'package:barwah_app/features/couriers_supervisor/presentation/screens/courier_order_review_screen.dart' show CourierOrderReviewDetailsScreen;
 import 'package:barwah_app/features/head_supervisor/domain/entities/boss_status.dart';
 import 'package:barwah_app/features/head_supervisor/domain/entities/merchant_complaint.dart';
+import 'package:barwah_app/features/head_supervisor/presentation/screens/escalation_details_screen.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/screens/head_supervisor_complaint_details_screen.dart';
 import 'package:barwah_app/features/head_supervisor/data/datasources/supervisor_escalations_api.dart';
 import 'package:barwah_app/features/head_supervisor/presentation/utils/boss_formatters.dart';
@@ -67,7 +69,8 @@ class _HeadSupervisorEscalationsPanelState
     }
   }
 
-  Future<void> _decide(SupervisorEscalationRecord item, String decision) async {
+  /// true = القرار اتسجل على السيرفر.
+  Future<bool> _decide(SupervisorEscalationRecord item, String decision) async {
     final (titleAr, titleEn, hintAr) = switch (decision) {
       'return' => ('رجوع للمشرف', 'Return to supervisor', 'اكتب التوجيه اللي المشرف هيكمل بيه'),
       'escalate_admin' => ('رفع للأدمن', 'Escalate to admin', 'اكتب ليه محتاج قرار الأدمن'),
@@ -102,24 +105,48 @@ class _HeadSupervisorEscalationsPanelState
         ],
       ),
     );
-    if (note == null || !mounted) return;
+    if (note == null || !mounted) return false;
     setState(() => _busyId = item.id);
+    var done = false;
     String message;
     try {
       message = await sl<SupervisorEscalationsApi>()
           .decide(item.id, decision: decision, note: note);
+      done = true;
     } on SupervisorEscalationRejection catch (rejection) {
       message = rejection.message;
     } catch (_) {
       message = headSupervisorText(context,
           arabic: 'تعذر إرسال القرار. حاول مرة أخرى.', english: 'Could not send the decision.');
     }
-    if (!mounted) return;
+    if (!mounted) return done;
     setState(() => _busyId = null);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
     await _load();
+    return done;
+  }
+
+  /// الموضوع نفسه بصوره وبياناته وأطرافه وخط سيره، وقرارات المدير التنفيذي تحته.
+  void _openDetails(SupervisorEscalationRecord item) {
+    String t(String ar, String en) => headSupervisorText(context, arabic: ar, english: en);
+    Navigator.of(context).push(MaterialPageRoute<bool>(
+      builder: (_) => EscalationDetailsScreen(
+        id: item.id,
+        actions: [
+          EscalationAction(label: t('حسم', 'Resolve'), run: () => _decide(item, 'resolve')),
+          EscalationAction(
+              label: t('رجوع للمشرف', 'Return to supervisor'),
+              kind: OpsButtonKind.outline,
+              run: () => _decide(item, 'return')),
+          EscalationAction(
+              label: t('رفع للأدمن', 'Escalate to admin'),
+              kind: OpsButtonKind.warning,
+              run: () => _decide(item, 'escalate_admin')),
+        ],
+      ),
+    ));
   }
 
   /// The escalated merchant's file: the head views it, suspends / activates the
@@ -165,8 +192,8 @@ class _HeadSupervisorEscalationsPanelState
         ]),
         Text(
             headSupervisorText(context,
-                arabic: 'من مشرفي المنتجات والتجار والخدمات والمناديب',
-                english: 'From the products, merchants, services and couriers supervisors'),
+                arabic: 'اللي رفعه مديرين الحركة، واللي مشرفه ملوش مدير حركة شغال',
+                english: 'Raised by traffic managers, or from supervisors without one'),
             textAlign: TextAlign.right,
             style: TextStyle(fontSize: 11, color: AppColors.textSecondary)),
         const SizedBox(height: 10),
@@ -196,6 +223,7 @@ class _HeadSupervisorEscalationsPanelState
                 item: item,
                 busy: _busyId == item.id,
                 onDecide: (decision) => _decide(item, decision),
+                onDetails: () => _openDetails(item),
                 onReload: () {
                   if (mounted) _load();
                 },
@@ -268,6 +296,9 @@ class _EscalationTile extends StatelessWidget {
   final bool busy;
   final ValueChanged<String> onDecide;
 
+  /// تفاصيل العنصر المتصعّد وخط سيره.
+  final VoidCallback onDetails;
+
   /// بعد ما يفتح الطلب المتصعّد ممكن يكون قرر فيه.
   final VoidCallback onReload;
 
@@ -278,6 +309,7 @@ class _EscalationTile extends StatelessWidget {
     required this.item,
     required this.busy,
     required this.onDecide,
+    required this.onDetails,
     required this.onReload,
     this.onOpenMerchant,
   });
@@ -397,6 +429,19 @@ class _EscalationTile extends StatelessWidget {
             ),
           ),
         ],
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          onPressed: busy ? null : onDetails,
+          icon: const MotionIcon(Icons.route_outlined, size: 16),
+          label: Text(
+              headSupervisorText(context, arabic: 'التفاصيل وخط السير', english: 'Details & path'),
+              style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.infoDark,
+            minimumSize: const Size(0, 38),
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        ),
         const SizedBox(height: 8),
         if (busy)
           const Center(child: Padding(

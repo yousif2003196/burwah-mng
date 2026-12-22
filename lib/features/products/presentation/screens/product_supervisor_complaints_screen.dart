@@ -829,7 +829,7 @@ class _ProductSupervisorComplaintsScreenState
                         spacing: 7,
                         children: [
                           FilterChip(
-                            label: Text(_copy(isArabic, 'عند الرئيس', 'With head')),
+                            label: Text(_copy(isArabic, 'متصعّدة', 'Escalated')),
                             selected: _onlyWithHead,
                             onSelected: (v) => setState(() => _onlyWithHead = v),
                           ),

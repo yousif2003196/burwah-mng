@@ -191,6 +191,7 @@ class _HeadSupervisorSupervisorsScreenState
         supervisor.name,
         supervisor.id,
         supervisor.department,
+        headManagerKindLabel(context, supervisor.managerKind),
         supervisor.email,
         supervisor.phone,
         supervisor.area,

@@ -93,7 +93,7 @@ class _ServicesEscalationsEntryState extends State<ServicesEscalationsEntry> {
                     Text(
                       _failed
                           ? 'تعذر تحميل العدادات'
-                          : 'عند الرئيس: $_pending · أُعيدت: $_returned · متأخرة: $_overdue',
+                          : 'مستنية قرار: $_pending · أُعيدت: $_returned · متأخرة: $_overdue',
                       style: TextStyle(
                         color: alert
                             ? AppColors.dangerDark

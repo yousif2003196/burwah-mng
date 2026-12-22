@@ -182,7 +182,7 @@ class _MerchantEscalationSheetState extends State<MerchantEscalationSheet> {
     if ((followUp == null && title.isEmpty) || reason.length < 5) {
       setState(() => _error = followUp == null
           ? 'اكتب العنوان والسبب (السبب 5 حروف على الأقل)'
-          : 'اكتب ردك على توجيه الرئيس (5 حروف على الأقل)');
+          : 'اكتب ردك على التوجيه (5 حروف على الأقل)');
       return;
     }
     setState(() {
@@ -197,7 +197,7 @@ class _MerchantEscalationSheetState extends State<MerchantEscalationSheet> {
       refKey = followUp.refKey;
       fullTitle = 'متابعة #${followUp.id}: ${followUp.title}';
       fullReason = 'رد المشرف: $reason'
-          '${followUp.decisionNote.isEmpty ? '' : '\nتوجيه الرئيس: ${followUp.decisionNote}'}';
+          '${followUp.decisionNote.isEmpty ? '' : '\nالتوجيه: ${followUp.decisionNote}'}';
     } else {
       refKey = SupervisorEscalationRecord.buildRefKey(
         merchantId: _merchantId,
@@ -254,10 +254,10 @@ class _MerchantEscalationSheetState extends State<MerchantEscalationSheet> {
             children: [
               Text(
                   followUp != null
-                      ? 'الرد على توجيه المدير التنفيذي'
+                      ? 'الرد على التوجيه'
                       : ticket != null
-                          ? 'تصعيد شكوى #TCK-${ticket.id} للمدير التنفيذي'
-                          : 'تصعيد جديد للمدير التنفيذي',
+                          ? 'تصعيد شكوى #TCK-${ticket.id} ل${SupervisorScope.targetAr}'
+                          : 'تصعيد جديد ل${SupervisorScope.targetAr}',
                   style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800, color: AppColors.ink)),
               const SizedBox(height: 12),
               if (followUp != null) ...[
@@ -266,7 +266,7 @@ class _MerchantEscalationSheetState extends State<MerchantEscalationSheet> {
                   decoration: BoxDecoration(color: AppColors.warningLight, borderRadius: BorderRadius.circular(12)),
                   child: Text(
                     '${followUp.title}\n'
-                    'توجيه الرئيس: ${followUp.decisionNote.isEmpty ? followUp.statusText : followUp.decisionNote}',
+                    'التوجيه: ${followUp.decisionNote.isEmpty ? followUp.statusText : followUp.decisionNote}',
                     style: TextStyle(fontSize: 12, height: 1.5, color: AppColors.warningDark, fontWeight: FontWeight.w700),
                   ),
                 ),
