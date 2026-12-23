@@ -85,9 +85,21 @@ class AuthSession {
     RealtimeHub.instance.start();
   }
 
+  /// The general admin's PIN has just passed: the server refuses the live connection
+  /// and the push registration of an admin session until then, so both start here.
+  static void secondFactorPassed() {
+    if (!isSignedIn) return;
+    RealtimeHub.instance.start();
+    PushService.instance.register();
+  }
+
+  /// Done when the last sign-out has taken this phone off the account's push
+  /// notifications; the session must not be ended on the server before that.
+  static Future<void> pushUnregistered = Future<void>.value();
+
   static void clear() {
     // نشيل الجهاز من إشعارات الحساب ده قبل ما التوكن يتمسح.
-    PushService.instance.unregister(accessToken);
+    pushUnregistered = PushService.instance.unregister(accessToken);
     accessToken = null;
     refreshToken = null;
     name = '';

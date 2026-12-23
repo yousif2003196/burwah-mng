@@ -1,5 +1,6 @@
 import 'package:dio/dio.dart';
 
+import 'package:barwah_app/core/auth/auth_session.dart';
 import 'package:barwah_app/core/errors/failure_mapper.dart';
 import 'package:barwah_app/core/network/api_consumer.dart';
 
@@ -26,8 +27,11 @@ class AdminAccountApi {
   Future<String> changePassword({required String currentPassword, required String newPassword}) =>
       _message('$_base/change-password', {'currentPassword': currentPassword, 'newPassword': newPassword});
 
-  Future<String> setPin({required String pin, required String currentPassword}) =>
-      _message('$_base/pin/set', {'pin': pin, 'currentPassword': currentPassword});
+  Future<String> setPin({required String pin, required String currentPassword}) async {
+    final message = await _message('$_base/pin/set', {'pin': pin, 'currentPassword': currentPassword});
+    AuthSession.secondFactorPassed();
+    return message;
+  }
 
   Future<String> changePin({required String newPin, String? oldPin, String? currentPassword}) =>
       _message('$_base/pin/change', {
@@ -44,6 +48,7 @@ class AdminAccountApi {
   Future<AdminPinCheck> verifyPin(String pin) async {
     try {
       await _api.post<Object?>(pinVerifyPath, data: {'pin': pin});
+      AuthSession.secondFactorPassed();
       return const AdminPinCheck.ok();
     } on DioException catch (error) {
       final body = error.response?.data;

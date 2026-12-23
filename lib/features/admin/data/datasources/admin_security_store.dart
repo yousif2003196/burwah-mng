@@ -3,21 +3,25 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import 'package:barwah_app/core/security/password_hasher.dart';
 import 'package:barwah_app/features/admin/domain/entities/admin_login_attempt.dart';
 
-/// Local admin account security: password, second-factor PIN, lockout after
-/// failed attempts, idle timeout, and the sign-in attempts log.
-/// The password and PIN are stored as salted SHA-256 hashes, not plain text. A
-/// stopgap until the server owns authentication.
+/// What this phone keeps about the admin's sign-ins: lockout after failed
+/// attempts, idle timeout, and the sign-in attempts log. The password and the
+/// second-factor PIN live on the server only (see `AdminAccountApi`).
 class AdminSecurityStore {
   static const _storageKey = 'admin_security_v1';
   static const _logKey = 'admin_login_log_v1';
   static const maxFailedAttempts = 5;
   static const lockDuration = Duration(minutes: 15);
-  static const _defaultPassword = 'Admin@2026';
-  static const _defaultPin = '123456';
   static const _maxLogEntries = 100;
+  static const _oldSecrets = {
+    'passwordSalt',
+    'passwordHash',
+    'defaultPassword',
+    'pinSalt',
+    'pinHash',
+    'defaultPin',
+  };
 
   static final ValueNotifier<int> revision = ValueNotifier<int>(0);
 
@@ -26,25 +30,12 @@ class AdminSecurityStore {
     final encoded = preferences.getString(_storageKey);
     if (encoded != null) {
       final decoded = jsonDecode(encoded);
-      if (decoded is Map<String, dynamic> &&
-          decoded['passwordSalt'] is String &&
-          decoded['passwordHash'] is String &&
-          decoded['pinSalt'] is String &&
-          decoded['pinHash'] is String) {
-        return decoded;
+      if (decoded is Map<String, dynamic>) {
+        // Older versions kept a password and a PIN here.
+        return decoded..removeWhere((key, _) => _oldSecrets.contains(key));
       }
-      // Old or corrupt data: fall back to the defaults instead of failing the
-      // sign-in.
     }
-    final salt = PasswordHasher.newSalt();
-    final pinSalt = PasswordHasher.newSalt();
     final fresh = <String, dynamic>{
-      'passwordSalt': salt,
-      'passwordHash': PasswordHasher.hash(_defaultPassword, salt),
-      'defaultPassword': true,
-      'pinSalt': pinSalt,
-      'pinHash': PasswordHasher.hash(_defaultPin, pinSalt),
-      'defaultPin': true,
       'twoFactor': true,
       'idleMinutes': 10,
       'failed': 0,
@@ -59,51 +50,6 @@ class AdminSecurityStore {
     final saved = await preferences.setString(_storageKey, jsonEncode(data));
     if (!saved) throw StateError('Could not save admin security settings.');
     if (notify) revision.value++;
-  }
-
-  Future<bool> verifyPassword(String password) async {
-    final data = await _read();
-    return PasswordHasher.hash(password, data['passwordSalt'] as String) ==
-        data['passwordHash'];
-  }
-
-  Future<bool> verifyPin(String pin) async {
-    final data = await _read();
-    // While the PIN hasn't been changed, the default PIN is always accepted
-    // (protects against stale data).
-    if ((data['defaultPin'] as bool? ?? false) && pin == _defaultPin) return true;
-    return PasswordHasher.hash(pin, data['pinSalt'] as String) == data['pinHash'];
-  }
-
-  Future<void> setPassword(String password) async {
-    final data = await _read();
-    final salt = PasswordHasher.newSalt();
-    data['passwordSalt'] = salt;
-    data['passwordHash'] = PasswordHasher.hash(password, salt);
-    data['defaultPassword'] = false;
-    await _write(data);
-  }
-
-  Future<void> setPin(String pin) async {
-    final data = await _read();
-    final salt = PasswordHasher.newSalt();
-    data['pinSalt'] = salt;
-    data['pinHash'] = PasswordHasher.hash(pin, salt);
-    data['defaultPin'] = false;
-    await _write(data);
-  }
-
-  /// The device PIN is still the default one (the account password lives on
-  /// the server, see `api/Account/ChangePassword`).
-  Future<bool> usesDefaultPin() async {
-    final data = await _read();
-    return data['defaultPin'] as bool? ?? false;
-  }
-
-  Future<bool> usesDefaultCredentials() async {
-    final data = await _read();
-    return (data['defaultPassword'] as bool? ?? false) ||
-        (data['defaultPin'] as bool? ?? false);
   }
 
   Future<bool> twoFactorEnabled() async =>

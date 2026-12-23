@@ -57,6 +57,7 @@ class AuthRepositoryImpl implements AuthRepository {
   /// expires on its own.
   Future<void> _revokeServerSession(String accessToken) async {
     try {
+      await AuthSession.pushUnregistered.timeout(const Duration(seconds: 15), onTimeout: () {});
       await api.logout(accessToken: accessToken);
     } on Object catch (error) {
       debugPrint('Revoking the server session failed: $error');

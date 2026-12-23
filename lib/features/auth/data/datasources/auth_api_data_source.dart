@@ -144,6 +144,15 @@ class AuthApiDataSource {
         AuthSession.suspendedMessage = suspended;
         throw ApiLoginRejected(suspended);
       }
+      // Too many wrong attempts: the account is locked for a while. The next
+      // route is not tried, and the server's message says how long is left.
+      if (error.response?.statusCode == 429) {
+        final body = error.response?.data;
+        final message = body is Map ? '${body['message'] ?? ''}'.trim() : '';
+        throw ApiLoginRejected(
+          message.isEmpty ? 'محاولات كتير. استنى شوية وجرّب تاني.' : message,
+        );
+      }
       return (_outcomeForError(error, route), null);
     }
   }
